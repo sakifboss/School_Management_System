@@ -25,6 +25,7 @@ docker compose up -d postgres redis
 cd backend
 cp .env.example .env
 make migrate-up
+make seed           # demo schools and users (see docs/modules/auth.md)
 make dev            # live reload with air; `make run` for a plain run
 ```
 
@@ -52,6 +53,8 @@ Run the whole stack in containers instead: `docker compose --profile full up -d 
 | `seed` | Load demo data |
 
 ## Manual API testing
+
+Demo login: `admin@dms.edu.bd` / `Admin@12345` (more users in [docs/modules/auth.md](../docs/modules/auth.md#seed-data-make-seed)).
 
 - **Thunder Client (VS Code):** Collections → ⋯ → Import → choose `api/thunder/school-management.postman_collection.json`.
 - **Bruno:** open the `api/bruno/` folder and pick the `local` environment.

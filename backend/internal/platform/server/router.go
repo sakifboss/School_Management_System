@@ -24,6 +24,8 @@ type Deps struct {
 	FrontendOrigins []string
 	EnableDocs      bool
 	ReadyChecks     map[string]Pinger
+	// APIRoutes register module routes under /api/v1, one func per module.
+	APIRoutes []func(chi.Router)
 }
 
 // NewRouter builds the root http.Handler.
@@ -33,6 +35,7 @@ func NewRouter(d Deps) http.Handler {
 	// Order matters: RequestID first so every later log line has the ID,
 	// then logging, then panic recovery closest to the handlers.
 	r.Use(middleware.RequestID)
+	r.Use(httpx.WithRequestMeta)
 	r.Use(httpx.RequestLogger(d.Logger))
 	r.Use(httpx.Recoverer)
 	r.Use(cors.Handler(cors.Options{
@@ -57,11 +60,14 @@ func NewRouter(d Deps) http.Handler {
 		r.Get("/docs/openapi.yaml", docsSpec)
 	}
 
-	// Versioned API. Module routes are mounted here starting in Phase 1.
+	// Versioned API: every module mounts its routes here.
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/ping", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.JSON(w, http.StatusOK, map[string]string{"message": "pong"})
 		})
+		for _, register := range d.APIRoutes {
+			register(api)
+		}
 	})
 
 	return r

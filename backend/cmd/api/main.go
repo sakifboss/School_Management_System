@@ -12,8 +12,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/redis/go-redis/v9"
 
+	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/logger"
@@ -53,6 +56,31 @@ func run() error {
 	rdb := redis.NewClient(redisOpts)
 	defer func() { _ = rdb.Close() }()
 
+	// ---- platform services shared by modules
+	tokens, err := auth.NewTokenIssuer(cfg.JWTSecret, cfg.AccessTokenTTL)
+	if err != nil {
+		return fmt.Errorf("token issuer: %w", err)
+	}
+	hasher := auth.NewPasswordHasher(cfg.BcryptCost)
+
+	// ---- modules
+	authSvc := authmod.NewService(authmod.Deps{
+		Pool:     pool,
+		Hasher:   hasher,
+		Tokens:   tokens,
+		Notifier: authmod.ConsoleNotifier{Log: log},
+		Config: authmod.Config{
+			RefreshTTL: cfg.RefreshTokenTTL,
+			ResetTTL:   cfg.ResetTokenTTL,
+			ResetURL:   cfg.FrontendURL + "/reset-password",
+		},
+		Logger: log,
+	})
+	authHandler := authmod.NewHandler(authSvc, authmod.CookieConfig{Secure: cfg.CookieSecure})
+
+	// authn verifies the access token and loads the caller's permissions.
+	authn := auth.Authenticate(tokens, authSvc)
+
 	handler := server.NewRouter(server.Deps{
 		Logger:          log,
 		FrontendOrigins: cfg.FrontendOrigins,
@@ -60,6 +88,9 @@ func run() error {
 		ReadyChecks: map[string]server.Pinger{
 			"postgres": pool,
 			"redis":    server.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
+		},
+		APIRoutes: []func(chi.Router){
+			func(r chi.Router) { authHandler.Routes(r, authn) },
 		},
 	})
 
