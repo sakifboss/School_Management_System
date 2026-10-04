@@ -1,0 +1,21 @@
+{
+  "info": {
+    "name": "School Management API",
+    "description": "Import into Thunder Client: Collections -> menu -> Import -> Postman. Set the collection variable baseUrl if your API is not on localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        { "name": "healthz", "request": { "method": "GET", "url": "{{baseUrl}}/healthz" } },
+        { "name": "readyz", "request": { "method": "GET", "url": "{{baseUrl}}/readyz" } },
+        { "name": "ping", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/ping" } },
+        { "name": "not found (error envelope)", "request": { "method": "GET", "url": "{{baseUrl}}/does-not-exist" } }
+      ]
+    }
+  ]
+}
