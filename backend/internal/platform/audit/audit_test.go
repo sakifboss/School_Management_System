@@ -1,0 +1,55 @@
+package audit_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/testutil"
+)
+
+func TestRecord(t *testing.T) {
+	pool, _ := testutil.Postgres(t)
+	ctx := context.Background()
+	entityID := uuid.New()
+
+	err := audit.Record(ctx, pool, audit.Entry{
+		Action: "update", Entity: "marks", EntityID: &entityID,
+		Before: map[string]int{"cq": 40}, After: map[string]int{"cq": 45},
+	})
+	require.NoError(t, err)
+
+	var action, entity string
+	var before, after map[string]int
+	err = pool.QueryRow(ctx,
+		`SELECT action, entity, before, after FROM audit_logs WHERE entity_id = $1`, entityID,
+	).Scan(&action, &entity, &before, &after)
+	require.NoError(t, err)
+	assert.Equal(t, "update", action)
+	assert.Equal(t, "marks", entity)
+	assert.Equal(t, 40, before["cq"])
+	assert.Equal(t, 45, after["cq"])
+
+	t.Run("nil before is stored as SQL NULL", func(t *testing.T) {
+		id := uuid.New()
+		require.NoError(t, audit.Record(ctx, pool, audit.Entry{Action: "create", Entity: "x", EntityID: &id, After: 1}))
+		var isNull bool
+		require.NoError(t, pool.QueryRow(ctx, `SELECT before IS NULL FROM audit_logs WHERE entity_id = $1`, id).Scan(&isNull))
+		assert.True(t, isNull)
+	})
+
+	t.Run("action and entity are required", func(t *testing.T) {
+		require.Error(t, audit.Record(ctx, pool, audit.Entry{Entity: "x"}))
+	})
+
+	t.Run("rows are append-only", func(t *testing.T) {
+		_, err := pool.Exec(ctx, `UPDATE audit_logs SET action = 'tampered'`)
+		require.ErrorContains(t, err, "append-only")
+		_, err = pool.Exec(ctx, `DELETE FROM audit_logs`)
+		require.ErrorContains(t, err, "append-only")
+	})
+}
