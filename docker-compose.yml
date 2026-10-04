@@ -1,0 +1,63 @@
+# Local development stack. Run from the repo root: docker compose up -d
+# For day-to-day coding run only the dependencies and start the API with
+# `make dev` from backend/:  docker compose up -d postgres redis
+name: school-management
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: school
+      POSTGRES_DB: school
+      TZ: Asia/Dhaka
+    ports:
+      - "5433:5432" # 5433 on the host so a local Postgres on 5432 doesn't clash
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U school -d school"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "16379:6379" # 16379 on the host: Windows (Hyper-V) often reserves 6323-6422
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Headless Chrome used by chromedp to render Bangla PDFs (from Phase 6).
+  headless-shell:
+    image: chromedp/headless-shell:latest
+    ports:
+      - "9222:9222"
+    shm_size: 1gb
+
+  api:
+    build: ./backend
+    profiles: ["full"] # only starts with: docker compose --profile full up -d
+    environment:
+      APP_ENV: dev
+      HTTP_ADDR: ":8080"
+      LOG_LEVEL: info
+      DATABASE_URL: postgres://school:school@postgres:5432/school?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_ORIGINS: http://localhost:5173
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
