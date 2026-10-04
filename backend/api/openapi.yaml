@@ -1,0 +1,177 @@
+openapi: 3.1.0
+info:
+  title: School Management System API
+  version: 0.1.0
+  description: |
+    Multi-tenant School Management System for schools in Bangladesh.
+
+    **Conventions**
+    - All business endpoints live under `/api/v1`.
+    - Errors always use the `Error` envelope.
+    - Lists accept `?page=&page_size=` and return `{"data": [...], "meta": {...}}`.
+    - Money is integer poisha (1 BDT = 100 poisha).
+servers:
+  - url: http://localhost:8080
+    description: Local dev
+
+tags:
+  - name: system
+    description: Health and readiness
+
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      operationId: healthz
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Process is up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+
+  /readyz:
+    get:
+      tags: [system]
+      operationId: readyz
+      summary: Readiness probe (checks Postgres and Redis)
+      responses:
+        "200":
+          description: All dependencies reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+                checks:
+                  postgres: up
+                  redis: up
+        "503":
+          description: At least one dependency is down
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: unavailable
+                checks:
+                  postgres: up
+                  redis: down
+
+  /api/v1/ping:
+    get:
+      tags: [system]
+      operationId: ping
+      summary: Simple API reachability check
+      responses:
+        "200":
+          description: Pong
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+              example:
+                message: pong
+
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [up, down]
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              example: validation_failed
+            message:
+              type: string
+              example: some fields are invalid
+            details:
+              type: object
+              additionalProperties: true
+              example:
+                email: must be a valid email
+
+    PageMeta:
+      type: object
+      required: [page, page_size, total, total_pages]
+      properties:
+        page: { type: integer, example: 1 }
+        page_size: { type: integer, example: 20 }
+        total: { type: integer, format: int64, example: 125 }
+        total_pages: { type: integer, example: 7 }
+
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: bad_request, message: request body is not valid JSON, details: {} }
+    ValidationFailed:
+      description: Validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error:
+              code: validation_failed
+              message: some fields are invalid
+              details: { email: must be a valid email }
+    Unauthorized:
+      description: Missing or invalid access token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: unauthorized, message: authentication required, details: {} }
+    Forbidden:
+      description: Missing permission
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: forbidden, message: you do not have permission to do this, details: {} }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: not_found, message: resource not found, details: {} }
