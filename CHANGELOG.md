@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 1: Auth, RBAC, tenants, audit
+- Tables: `schools`, `users`, `permissions`, `roles`, `role_permissions`, `user_roles`, `refresh_tokens`, `password_reset_tokens`, `audit_logs` (append-only via trigger).
+- Built-in system roles (super_admin, school_admin, teacher, student, guardian, accountant, librarian) and Phase 1 permissions seeded by migration.
+- Endpoints: `POST /api/v1/auth/{login,refresh,logout,forgot-password,reset-password,change-password}`, `GET /api/v1/me`.
+- JWT access tokens (15 min) + rotating refresh tokens in an httpOnly, SameSite=Lax cookie with reuse detection.
+- `platform/auth`: password hashing, token issuer, `Authenticate` and `RequirePermission` middleware.
+- `platform/tenant`: school ID from the verified token only; `platform/audit`: transactional `Record` helper.
+- `httpx.WithRequestMeta` (client IP, user agent, request ID for audit and sessions).
+- Seed: two demo schools with admin, teacher and accountant users.
+- Tests: tenant isolation, token rotation/reuse/concurrency, password flows, permission checks, HTTP end-to-end.
+- Thunder Client and Bruno requests for every auth endpoint.
+
 ### Added — Phase 0: Backend scaffold
 - Go module layout: `cmd/api`, `cmd/seed`, `internal/platform/{config,logger,db,httpx,server,testutil}`, `migrations`, `api`.
 - Env-based config, slog logger (text in dev, JSON otherwise), pgx pool, chi router, graceful shutdown.
