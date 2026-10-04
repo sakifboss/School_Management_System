@@ -1,32 +1,123 @@
 // Command seed loads demo data for local development and manual testing.
-// Phase 0 only checks the connection; each later phase adds its own seed data.
+// It is idempotent: running it again skips anything that already exists.
 package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 
+	"github.com/google/uuid"
+
+	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/logger"
 )
 
+type demoUser struct {
+	email, password, name, role string
+}
+
+type demoSchool struct {
+	name, code, address, phone string
+	users                      []demoUser
+}
+
+// Two schools so tenant isolation can be checked by hand.
+var schools = []demoSchool{
+	{
+		name: "Dhaka Model School", code: "dms", address: "Mirpur 10, Dhaka", phone: "+8801700000001",
+		users: []demoUser{
+			{"admin@dms.edu.bd", "Admin@12345", "Rahim Uddin", "school_admin"},
+			{"teacher@dms.edu.bd", "Teacher@12345", "Karim Hossain", "teacher"},
+			{"accountant@dms.edu.bd", "Accountant@12345", "Nasrin Akter", "accountant"},
+		},
+	},
+	{
+		name: "Chattogram Ideal School", code: "cis", address: "Agrabad, Chattogram", phone: "+8801700000002",
+		users: []demoUser{
+			{"admin@cis.edu.bd", "Admin@12345", "Fatema Begum", "school_admin"},
+		},
+	},
+}
+
 func main() {
-	cfg, err := config.Load()
-	if err != nil {
-		slog.Error("load config", "err", err)
+	if err := run(); err != nil {
+		slog.Error("seed failed", "err", err)
 		os.Exit(1)
 	}
-	log := logger.New(cfg.AppEnv, cfg.LogLevel)
+}
 
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	log := logger.New(cfg.AppEnv, cfg.LogLevel)
 	ctx := context.Background()
+
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL, 2)
 	if err != nil {
-		log.Error("connect database", "err", err)
-		os.Exit(1)
+		return err
 	}
 	defer pool.Close()
 
-	log.Info("seed: nothing to seed yet (Phase 0)")
+	tokens, err := auth.NewTokenIssuer(cfg.JWTSecret, cfg.AccessTokenTTL)
+	if err != nil {
+		return err
+	}
+	svc := authmod.NewService(authmod.Deps{
+		Pool:     pool,
+		Hasher:   auth.NewPasswordHasher(cfg.BcryptCost),
+		Tokens:   tokens,
+		Notifier: authmod.ConsoleNotifier{Log: log},
+		Config:   authmod.Config{RefreshTTL: cfg.RefreshTokenTTL, ResetTTL: cfg.ResetTokenTTL},
+		Logger:   log,
+	})
+
+	for _, ds := range schools {
+		schoolID, err := ensureSchool(ctx, svc, ds)
+		if err != nil {
+			return err
+		}
+		for _, du := range ds.users {
+			_, err := svc.CreateUser(ctx, authmod.CreateUserInput{
+				SchoolID: &schoolID, Email: du.email, Password: du.password, FullName: du.name, Roles: []string{du.role},
+			})
+			switch {
+			case errors.Is(err, authmod.ErrEmailTaken):
+				log.Info("user exists, skipped", "email", du.email)
+			case err != nil:
+				return fmt.Errorf("create user %s: %w", du.email, err)
+			default:
+				log.Info("user created", "email", du.email, "password", du.password, "role", du.role)
+			}
+		}
+	}
+	log.Info("seed complete")
+	return nil
+}
+
+func ensureSchool(ctx context.Context, svc authmod.Service, ds demoSchool) (uuid.UUID, error) {
+	existing, err := svc.GetSchoolByCode(ctx, ds.code)
+	if err == nil {
+		slog.Info("school exists, skipped", "code", ds.code)
+		return existing.ID, nil
+	}
+	if !errors.Is(err, httpx.ErrNotFound) {
+		return uuid.Nil, fmt.Errorf("find school %s: %w", ds.code, err)
+	}
+	sc, err := svc.CreateSchool(ctx, authmod.CreateSchoolInput{
+		Name: ds.name, Code: ds.code, Address: ds.address, Phone: ds.phone,
+	})
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("create school %s: %w", ds.code, err)
+	}
+	slog.Info("school created", "code", ds.code, "name", ds.name)
+	return sc.ID, nil
 }

@@ -26,6 +26,19 @@ type Config struct {
 	FrontendOrigins []string `env:"FRONTEND_ORIGINS" envSeparator:"," envDefault:"http://localhost:5173"`
 
 	ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"15s"`
+
+	// Auth. JWT_SECRET must be a long random string (>= 32 chars).
+	JWTSecret       string        `env:"JWT_SECRET,required"`
+	AccessTokenTTL  time.Duration `env:"ACCESS_TOKEN_TTL" envDefault:"15m"`
+	RefreshTokenTTL time.Duration `env:"REFRESH_TOKEN_TTL" envDefault:"720h"`
+	ResetTokenTTL   time.Duration `env:"RESET_TOKEN_TTL" envDefault:"30m"`
+	BcryptCost      int           `env:"BCRYPT_COST" envDefault:"12"`
+	// CookieSecure marks the refresh cookie Secure (HTTPS only). Keep true in
+	// production; set false locally so HTTP tools like Thunder Client work.
+	CookieSecure bool `env:"COOKIE_SECURE" envDefault:"true"`
+
+	// FrontendURL is used to build links in emails/SMS (e.g. password reset).
+	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:5173"`
 }
 
 // IsDev reports whether the app runs in local development mode.
