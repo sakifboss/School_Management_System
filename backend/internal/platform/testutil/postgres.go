@@ -4,6 +4,9 @@ package testutil
 
 import (
 	"context"
+	"os"
+	"runtime"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,6 +18,20 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
 )
 
+var dockerHostOnce sync.Once
+
+// ensureDockerHost works around a flaky testcontainers-go provider lookup on
+// Windows ("rootless Docker is not supported on Windows") by pointing it
+// straight at Docker Desktop's named pipe. No effect on Linux/macOS or when
+// DOCKER_HOST is already set.
+func ensureDockerHost() {
+	dockerHostOnce.Do(func() {
+		if runtime.GOOS == "windows" && os.Getenv("DOCKER_HOST") == "" {
+			_ = os.Setenv("DOCKER_HOST", "npipe:////./pipe/docker_engine")
+		}
+	})
+}
+
 // Postgres starts a throwaway PostgreSQL 16 container, applies every
 // migration and returns a connected pool plus its URL. The container is
 // removed automatically when the test finishes (t.Cleanup).
@@ -25,6 +42,7 @@ func Postgres(t *testing.T) (*pgxpool.Pool, string) {
 	if testing.Short() {
 		t.Skip("skipping integration test in -short mode")
 	}
+	ensureDockerHost()
 	ctx := context.Background()
 
 	ctr, err := tcpostgres.Run(ctx, "postgres:16-alpine",
@@ -56,3 +74,7 @@ func Postgres(t *testing.T) (*pgxpool.Pool, string) {
 	t.Cleanup(pool.Close)
 	return pool, url
 }
+
+// EnsureDocker applies the same Windows workaround for tests that start
+// other containers (e.g. Redis) directly.
+func EnsureDocker() { ensureDockerHost() }

@@ -69,6 +69,7 @@ func TestReadyz(t *testing.T) {
 func TestReadyzRealDependencies(t *testing.T) {
 	pool, _ := testutil.Postgres(t)
 
+	testutil.EnsureDocker()
 	ctx := context.Background()
 	rc, err := tcredis.Run(ctx, "redis:7-alpine")
 	require.NoError(t, err)
