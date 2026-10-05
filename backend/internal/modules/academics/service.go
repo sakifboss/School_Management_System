@@ -48,12 +48,18 @@ type Service interface {
 var _ Service = (*service)(nil)
 
 type service struct {
-	repo *repository
+	repo  *repository
+	usage UsageChecker
 }
 
-// NewService builds the academics service.
-func NewService(pool *pgxpool.Pool) Service {
-	return &service{repo: newRepository(pool)}
+// NewService builds the academics service. Options are variadic so existing
+// callers (tests, seed) keep working without passing anything.
+func NewService(pool *pgxpool.Pool, opts ...Option) Service {
+	s := &service{repo: newRepository(pool), usage: UsageFuncs{}}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 // ------------------------------------------------------- academic years
@@ -192,6 +198,13 @@ func (s *service) DeleteAcademicYear(ctx context.Context, id uuid.UUID) error {
 	}
 	if y.IsActive {
 		return ErrActiveYearDelete
+	}
+	inUse, err := s.usage.AcademicYearInUse(ctx, id)
+	if err != nil {
+		return wrap("check year usage", err)
+	}
+	if inUse {
+		return ErrYearInUse
 	}
 	sid, _ := tenant.SchoolID(ctx) // already checked by GetAcademicYear
 	if err := s.repo.q.SoftDeleteAcademicYear(ctx, academicsdb.SoftDeleteAcademicYearParams{ID: id, SchoolID: sid}); err != nil {
@@ -395,6 +408,13 @@ func (s *service) UpdateSection(ctx context.Context, id uuid.UUID, in SectionInp
 func (s *service) DeleteSection(ctx context.Context, id uuid.UUID) error {
 	if _, err := s.GetSection(ctx, id); err != nil {
 		return err
+	}
+	inUse, err := s.usage.SectionInUse(ctx, id)
+	if err != nil {
+		return wrap("check section usage", err)
+	}
+	if inUse {
+		return ErrSectionInUse
 	}
 	sid, _ := tenant.SchoolID(ctx)
 	if err := s.repo.q.SoftDeleteSection(ctx, academicsdb.SoftDeleteSectionParams{ID: id, SchoolID: sid}); err != nil {

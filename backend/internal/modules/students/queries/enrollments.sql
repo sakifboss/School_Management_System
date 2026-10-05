@@ -39,3 +39,12 @@ WHERE student_id = ANY(sqlc.arg(student_ids)::uuid[]) AND academic_year_id = sql
 -- name: SoftDeleteStudentEnrollments :exec
 UPDATE enrollments SET deleted_at = now()
 WHERE student_id = $1 AND school_id = $2 AND deleted_at IS NULL;
+
+-- Usage checks for the academics module (before deleting a section/year).
+-- name: CountEnrollmentsInSection :one
+SELECT count(*) FROM enrollments
+WHERE section_id = $1 AND school_id = $2 AND deleted_at IS NULL;
+
+-- name: CountEnrollmentsInYear :one
+SELECT count(*) FROM enrollments
+WHERE academic_year_id = $1 AND school_id = $2 AND deleted_at IS NULL;

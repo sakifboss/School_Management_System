@@ -11,6 +11,41 @@ import (
 	"github.com/google/uuid"
 )
 
+const countEnrollmentsInSection = `-- name: CountEnrollmentsInSection :one
+SELECT count(*) FROM enrollments
+WHERE section_id = $1 AND school_id = $2 AND deleted_at IS NULL
+`
+
+type CountEnrollmentsInSectionParams struct {
+	SectionID uuid.UUID `json:"section_id"`
+	SchoolID  uuid.UUID `json:"school_id"`
+}
+
+// Usage checks for the academics module (before deleting a section/year).
+func (q *Queries) CountEnrollmentsInSection(ctx context.Context, arg CountEnrollmentsInSectionParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countEnrollmentsInSection, arg.SectionID, arg.SchoolID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countEnrollmentsInYear = `-- name: CountEnrollmentsInYear :one
+SELECT count(*) FROM enrollments
+WHERE academic_year_id = $1 AND school_id = $2 AND deleted_at IS NULL
+`
+
+type CountEnrollmentsInYearParams struct {
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+	SchoolID       uuid.UUID `json:"school_id"`
+}
+
+func (q *Queries) CountEnrollmentsInYear(ctx context.Context, arg CountEnrollmentsInYearParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countEnrollmentsInYear, arg.AcademicYearID, arg.SchoolID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createEnrollment = `-- name: CreateEnrollment :one
 INSERT INTO enrollments (id, school_id, student_id, academic_year_id, class_id, section_id, roll, promoted_from_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

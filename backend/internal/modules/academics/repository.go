@@ -40,6 +40,10 @@ func pgConstraint(err error) string {
 	return ""
 }
 
+// wrap adds context to err; it returns nil for a nil err.
 func wrap(op string, err error) error {
+	if err == nil {
+		return nil
+	}
 	return fmt.Errorf("%s: %w", op, err)
 }
