@@ -13,15 +13,18 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/logger"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/server"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 )
 
 func main() {
@@ -79,7 +82,24 @@ func run() error {
 	})
 	authHandler := authmod.NewHandler(authSvc, authmod.CookieConfig{Secure: cfg.CookieSecure})
 
-	academicsHandler := academics.NewHandler(academics.NewService(pool))
+	store, err := storage.NewLocal(cfg.StorageDir)
+	if err != nil {
+		return err
+	}
+
+	// academics and students reference each other: students needs academics
+	// to validate placements, and academics asks students whether a section
+	// or year is still in use before deleting it. The closures below read
+	// studentsSvc when called (after it is assigned), which breaks the cycle.
+	var studentsSvc students.Service
+	academicsSvc := academics.NewService(pool, academics.WithUsageChecker(academics.UsageFuncs{
+		Section: func(ctx context.Context, id uuid.UUID) (bool, error) { return studentsSvc.SectionInUse(ctx, id) },
+		Year:    func(ctx context.Context, id uuid.UUID) (bool, error) { return studentsSvc.AcademicYearInUse(ctx, id) },
+	}))
+	studentsSvc = students.NewService(pool, academicsSvc, store)
+
+	academicsHandler := academics.NewHandler(academicsSvc)
+	studentsHandler := students.NewHandler(studentsSvc)
 
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(tokens, authSvc)
@@ -95,6 +115,7 @@ func run() error {
 		APIRoutes: []func(chi.Router){
 			func(r chi.Router) { authHandler.Routes(r, authn) },
 			func(r chi.Router) { academicsHandler.Routes(r, authn) },
+			func(r chi.Router) { studentsHandler.Routes(r, authn) },
 		},
 	})
 
