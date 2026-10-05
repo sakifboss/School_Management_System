@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 2: Academic setup
+- Tables: `academic_years` (one active per school via partial unique index), `classes` (with `numeric_level`), `sections`, `subjects` (CQ/MCQ/practical full + pass marks with DB checks), `class_subjects` (with `is_optional`, `display_order`).
+- Permissions `academics:read` / `academics:write` mapped to system roles.
+- CRUD endpoints for academic years, classes, sections and subjects; `POST /academic-years/{id}/activate`; `GET /academic-years/active`; `GET/PUT /classes/{id}/subjects` (atomic replace).
+- `httpx.Date` (YYYY-MM-DD JSON dates) and `httpx.PathUUID`.
+- `testutil.NewAPI` (router + fake principals for module HTTP tests), `testutil.CreateSchool`, `testutil.SchoolCtx`.
+- Seed: 2026 active year, Classes 6–10 with sections and SSC-style subjects for Dhaka Model School.
+
+### Removed
+- Thunder Client collection (the free tier can't import collections). Use Swagger UI at `/docs` or the Bruno collection.
+
 ### Added — Phase 1: Auth, RBAC, tenants, audit
 - Tables: `schools`, `users`, `permissions`, `roles`, `role_permissions`, `user_roles`, `refresh_tokens`, `password_reset_tokens`, `audit_logs` (append-only via trigger).
 - Built-in system roles (super_admin, school_admin, teacher, student, guardian, accountant, librarian) and Phase 1 permissions seeded by migration.

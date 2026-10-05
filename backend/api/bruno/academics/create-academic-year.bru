@@ -1,0 +1,23 @@
+meta {
+  name: create-academic-year
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/academic-years
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "name": "2027", "start_date": "2027-01-01", "end_date": "2027-12-31"
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("yearId", res.body.id);
+}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
@@ -80,10 +81,19 @@ func run() error {
 		Logger:   log,
 	})
 
-	for _, ds := range schools {
+	academicsSvc := academics.NewService(pool)
+
+	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
 		if err != nil {
 			return err
+		}
+		// Full academic structure only for the first demo school; the second
+		// stays empty so tenant isolation is easy to see by hand.
+		if i == 0 {
+			if err := seedAcademics(ctx, academicsSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed academics: %w", err)
+			}
 		}
 		for _, du := range ds.users {
 			_, err := svc.CreateUser(ctx, authmod.CreateUserInput{

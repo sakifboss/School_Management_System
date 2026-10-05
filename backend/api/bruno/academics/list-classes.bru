@@ -1,0 +1,15 @@
+meta {
+  name: list-classes
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/classes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

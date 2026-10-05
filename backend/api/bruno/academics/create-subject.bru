@@ -1,0 +1,23 @@
+meta {
+  name: create-subject
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/subjects
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "code": "111", "name": "Religion", "name_bn": "ধর্ম", "cq_full_marks": 70, "cq_pass_marks": 23, "mcq_full_marks": 30, "mcq_pass_marks": 10
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("subjectId", res.body.id);
+}

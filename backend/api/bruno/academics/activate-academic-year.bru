@@ -1,0 +1,15 @@
+meta {
+  name: activate-academic-year
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/academic-years/{{yearId}}/activate
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

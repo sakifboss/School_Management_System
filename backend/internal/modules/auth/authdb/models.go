@@ -10,6 +10,18 @@ import (
 	"github.com/google/uuid"
 )
 
+type AcademicYear struct {
+	ID        uuid.UUID  `json:"id"`
+	SchoolID  uuid.UUID  `json:"school_id"`
+	Name      string     `json:"name"`
+	StartDate time.Time  `json:"start_date"`
+	EndDate   time.Time  `json:"end_date"`
+	IsActive  bool       `json:"is_active"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
+}
+
 type AuditLog struct {
 	ID        uuid.UUID  `json:"id"`
 	SchoolID  *uuid.UUID `json:"school_id"`
@@ -23,6 +35,27 @@ type AuditLog struct {
 	RequestID string     `json:"request_id"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type Class struct {
+	ID           uuid.UUID  `json:"id"`
+	SchoolID     uuid.UUID  `json:"school_id"`
+	Name         string     `json:"name"`
+	NumericLevel int16      `json:"numeric_level"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	DeletedAt    *time.Time `json:"deleted_at"`
+}
+
+type ClassSubject struct {
+	ID           uuid.UUID `json:"id"`
+	SchoolID     uuid.UUID `json:"school_id"`
+	ClassID      uuid.UUID `json:"class_id"`
+	SubjectID    uuid.UUID `json:"subject_id"`
+	IsOptional   bool      `json:"is_optional"`
+	DisplayOrder int16     `json:"display_order"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 type PasswordResetToken struct {
@@ -89,6 +122,34 @@ type School struct {
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
+}
+
+type Section struct {
+	ID        uuid.UUID  `json:"id"`
+	SchoolID  uuid.UUID  `json:"school_id"`
+	ClassID   uuid.UUID  `json:"class_id"`
+	Name      string     `json:"name"`
+	Capacity  *int32     `json:"capacity"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
+}
+
+type Subject struct {
+	ID                 uuid.UUID  `json:"id"`
+	SchoolID           uuid.UUID  `json:"school_id"`
+	Code               string     `json:"code"`
+	Name               string     `json:"name"`
+	NameBn             string     `json:"name_bn"`
+	CqFullMarks        int16      `json:"cq_full_marks"`
+	CqPassMarks        int16      `json:"cq_pass_marks"`
+	McqFullMarks       int16      `json:"mcq_full_marks"`
+	McqPassMarks       int16      `json:"mcq_pass_marks"`
+	PracticalFullMarks int16      `json:"practical_full_marks"`
+	PracticalPassMarks int16      `json:"practical_pass_marks"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	DeletedAt          *time.Time `json:"deleted_at"`
 }
 
 type User struct {

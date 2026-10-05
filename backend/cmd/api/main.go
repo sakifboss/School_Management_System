@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
@@ -78,6 +79,8 @@ func run() error {
 	})
 	authHandler := authmod.NewHandler(authSvc, authmod.CookieConfig{Secure: cfg.CookieSecure})
 
+	academicsHandler := academics.NewHandler(academics.NewService(pool))
+
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(tokens, authSvc)
 
@@ -91,6 +94,7 @@ func run() error {
 		},
 		APIRoutes: []func(chi.Router){
 			func(r chi.Router) { authHandler.Routes(r, authn) },
+			func(r chi.Router) { academicsHandler.Routes(r, authn) },
 		},
 	})
 

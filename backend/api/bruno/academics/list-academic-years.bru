@@ -1,0 +1,15 @@
+meta {
+  name: list-academic-years
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/academic-years
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

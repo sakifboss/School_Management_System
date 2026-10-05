@@ -3,6 +3,5 @@ bin/
 tmp/
 coverage/
 api/bruno/
-api/thunder/
 *.md
 .claude/
