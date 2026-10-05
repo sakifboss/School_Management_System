@@ -56,5 +56,6 @@ Run the whole stack in containers instead: `docker compose --profile full up -d 
 
 Demo login: `admin@dms.edu.bd` / `Admin@12345` (more users in [docs/modules/auth.md](../docs/modules/auth.md#seed-data-make-seed)).
 
-- **Thunder Client (VS Code):** Collections → ⋯ → Import → choose `api/thunder/school-management.postman_collection.json`.
+- **Swagger UI:** http://localhost:8080/docs → `POST /api/v1/auth/login` → copy `access_token` → **Authorize** → try any endpoint.
+- **Any HTTP client** (Thunder Client free, curl): send `Authorization: Bearer <access_token>`.
 - **Bruno:** open the `api/bruno/` folder and pick the `local` environment.
