@@ -16,7 +16,7 @@ var (
 	ErrActiveYearDelete = httpx.NewError(http.StatusConflict, "academic_year_active", "the active academic year cannot be deleted; activate another year first")
 	ErrClassHasSections = httpx.NewError(http.StatusConflict, "class_has_sections", "delete the class's sections first")
 	ErrSubjectInUse     = httpx.NewError(http.StatusConflict, "subject_in_use", "remove this subject from all classes first")
-	ErrSectionInUse     = httpx.NewError(http.StatusConflict, "section_in_use", "students are enrolled in this section")
+	ErrSectionInUse     = httpx.NewError(http.StatusConflict, "section_in_use", "this section is still in use (enrolled students or teacher assignments)")
 	ErrYearInUse        = httpx.NewError(http.StatusConflict, "academic_year_in_use", "students are enrolled in this academic year")
 )
 
