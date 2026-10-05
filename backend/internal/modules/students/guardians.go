@@ -16,6 +16,11 @@ func (s *service) ListGuardians(ctx context.Context, search string, p httpx.Page
 	if err != nil {
 		return nil, 0, err
 	}
+	if all, _, err := s.scopeSet(ctx); err != nil {
+		return nil, 0, err
+	} else if !all {
+		return nil, 0, errNeedsAllSections
+	}
 	search = strings.TrimSpace(search)
 	rows, err := s.repo.q.ListGuardians(ctx, studentsdb.ListGuardiansParams{SchoolID: sid, Search: search, Lim: p.Limit(), Off: p.Offset()})
 	if err != nil {
@@ -36,6 +41,11 @@ func (s *service) GetGuardian(ctx context.Context, id uuid.UUID) (Guardian, []Li
 	sid, err := tenant.SchoolID(ctx)
 	if err != nil {
 		return Guardian{}, nil, err
+	}
+	if all, _, err := s.scopeSet(ctx); err != nil {
+		return Guardian{}, nil, err
+	} else if !all {
+		return Guardian{}, nil, errNeedsAllSections
 	}
 	g, err := s.repo.q.GetGuardian(ctx, studentsdb.GetGuardianParams{ID: id, SchoolID: sid})
 	if isNotFound(err) {

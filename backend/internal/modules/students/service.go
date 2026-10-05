@@ -53,12 +53,17 @@ type service struct {
 	repo      *repository
 	academics Academics
 	store     storage.Storage
+	scope     SectionScope
 	now       func() time.Time
 }
 
 // NewService builds the students service. store holds uploaded documents.
-func NewService(pool *pgxpool.Pool, ac Academics, store storage.Storage) Service {
-	return &service{repo: newRepository(pool), academics: ac, store: store, now: time.Now}
+func NewService(pool *pgxpool.Pool, ac Academics, store storage.Storage, opts ...Option) Service {
+	s := &service{repo: newRepository(pool), academics: ac, store: store, scope: allSections{}, now: time.Now}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 // ------------------------------------------------------------ admission
@@ -189,16 +194,34 @@ func (s *service) ListStudents(ctx context.Context, f ListFilter, p httpx.Page) 
 		yearID = y.ID
 	}
 
+	// Teachers only see their own sections. nil = no restriction; an empty
+	// (non-nil) slice matches nothing.
+	var sectionIDs []uuid.UUID
+	all, allowed, err := s.scopeSet(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !all {
+		if f.SectionID != nil && !allowed[*f.SectionID] {
+			return nil, 0, errSectionNotAssigned
+		}
+		sectionIDs = make([]uuid.UUID, 0, len(allowed))
+		for id := range allowed {
+			sectionIDs = append(sectionIDs, id)
+		}
+	}
+
 	search := strings.TrimSpace(f.Search)
 	rows, err := s.repo.q.ListStudents(ctx, studentsdb.ListStudentsParams{
-		SchoolID: sid, AcademicYearID: yearID, ClassID: f.ClassID, SectionID: f.SectionID,
+		SchoolID: sid, AcademicYearID: yearID, ClassID: f.ClassID, SectionID: f.SectionID, SectionIds: sectionIDs,
 		Status: f.Status, Search: search, Lim: p.Limit(), Off: p.Offset(),
 	})
 	if err != nil {
 		return nil, 0, wrap("list students", err)
 	}
 	total, err := s.repo.q.CountStudents(ctx, studentsdb.CountStudentsParams{
-		SchoolID: sid, AcademicYearID: yearID, ClassID: f.ClassID, SectionID: f.SectionID, Status: f.Status, Search: search,
+		SchoolID: sid, AcademicYearID: yearID, ClassID: f.ClassID, SectionID: f.SectionID, SectionIds: sectionIDs,
+		Status: f.Status, Search: search,
 	})
 	if err != nil {
 		return nil, 0, wrap("count students", err)
@@ -249,6 +272,9 @@ func (s *service) GetStudent(ctx context.Context, id uuid.UUID) (Profile, error)
 	enrRows, err := s.repo.q.ListStudentEnrollments(ctx, studentsdb.ListStudentEnrollmentsParams{StudentID: id, SchoolID: sid})
 	if err != nil {
 		return Profile{}, wrap("list enrollments", err)
+	}
+	if err := s.checkStudentInScope(ctx, enrRows); err != nil {
+		return Profile{}, err
 	}
 	cat, err := s.loadCatalog(ctx)
 	if err != nil {
@@ -307,6 +333,21 @@ func (s *service) UpdateStudent(ctx context.Context, id uuid.UUID, in StudentInp
 		return Student{}, wrap("update student", err)
 	}
 	return toStudent(st), nil
+}
+
+// checkStudentInScope hides students outside the caller's sections. It
+// answers 404 (not 403) so a teacher cannot probe which IDs exist.
+func (s *service) checkStudentInScope(ctx context.Context, enrollments []studentsdb.Enrollment) error {
+	all, allowed, err := s.scopeSet(ctx)
+	if err != nil || all {
+		return err
+	}
+	for _, e := range enrollments {
+		if allowed[e.SectionID] {
+			return nil
+		}
+	}
+	return ErrStudentNotFound
 }
 
 // DeleteStudent soft-deletes the student and their enrollments together.

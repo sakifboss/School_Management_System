@@ -38,6 +38,7 @@ WHERE s.school_id = sqlc.arg(school_id) AND s.deleted_at IS NULL
   AND e.academic_year_id = sqlc.arg(academic_year_id)
   AND (sqlc.narg(class_id)::uuid IS NULL OR e.class_id = sqlc.narg(class_id))
   AND (sqlc.narg(section_id)::uuid IS NULL OR e.section_id = sqlc.narg(section_id))
+  AND (sqlc.narg(section_ids)::uuid[] IS NULL OR e.section_id = ANY(sqlc.narg(section_ids)::uuid[]))
   AND (sqlc.arg(status)::text = '' OR s.status = sqlc.arg(status))
   AND (sqlc.arg(search)::text = '' OR s.full_name ILIKE '%' || sqlc.arg(search) || '%'
        OR s.full_name_bn ILIKE '%' || sqlc.arg(search) || '%' OR s.student_code ILIKE sqlc.arg(search) || '%')
@@ -52,6 +53,7 @@ WHERE s.school_id = sqlc.arg(school_id) AND s.deleted_at IS NULL
   AND e.academic_year_id = sqlc.arg(academic_year_id)
   AND (sqlc.narg(class_id)::uuid IS NULL OR e.class_id = sqlc.narg(class_id))
   AND (sqlc.narg(section_id)::uuid IS NULL OR e.section_id = sqlc.narg(section_id))
+  AND (sqlc.narg(section_ids)::uuid[] IS NULL OR e.section_id = ANY(sqlc.narg(section_ids)::uuid[]))
   AND (sqlc.arg(status)::text = '' OR s.status = sqlc.arg(status))
   AND (sqlc.arg(search)::text = '' OR s.full_name ILIKE '%' || sqlc.arg(search) || '%'
        OR s.full_name_bn ILIKE '%' || sqlc.arg(search) || '%' OR s.student_code ILIKE sqlc.arg(search) || '%');

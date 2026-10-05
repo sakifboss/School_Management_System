@@ -25,6 +25,13 @@ func (s *service) GetEnrollment(ctx context.Context, id uuid.UUID) (Enrollment, 
 	if err != nil {
 		return Enrollment{}, wrap("get enrollment", err)
 	}
+	all, allowed, err := s.scopeSet(ctx)
+	if err != nil {
+		return Enrollment{}, err
+	}
+	if !all && !allowed[e.SectionID] {
+		return Enrollment{}, ErrEnrollmentNotFound
+	}
 	out := toEnrollment(e)
 	if cat, err := s.loadCatalog(ctx); err == nil {
 		cat.name(&out)
