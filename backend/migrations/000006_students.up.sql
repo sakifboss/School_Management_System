@@ -113,7 +113,7 @@ CREATE TABLE student_documents (
     content_type  text        NOT NULL,
     size_bytes    bigint      NOT NULL CHECK (size_bytes > 0),
     storage_key   text        NOT NULL UNIQUE,
-    uploaded_by   uuid REFERENCES users (id),
+    uploaded_by   uuid,                                   -- user id (no FK: kept even if the user is removed)
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),
     deleted_at    timestamptz

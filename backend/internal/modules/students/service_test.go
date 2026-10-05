@@ -13,6 +13,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/testutil"
 )
 
@@ -52,7 +53,9 @@ func newEnv(t *testing.T) *env {
 		Section: func(ctx context.Context, id uuid.UUID) (bool, error) { return st.SectionInUse(ctx, id) },
 		Year:    func(ctx context.Context, id uuid.UUID) (bool, error) { return st.AcademicYearInUse(ctx, id) },
 	}))
-	st = students.NewService(pool, ac)
+	store, err := storage.NewLocal(t.TempDir())
+	require.NoError(t, err)
+	st = students.NewService(pool, ac, store)
 	return &env{pool: pool, ac: ac, st: st}
 }
 

@@ -154,6 +154,37 @@ func (q *Queries) GetStudent(ctx context.Context, arg GetStudentParams) (Student
 	return i, err
 }
 
+const listExistingStudentCodes = `-- name: ListExistingStudentCodes :many
+SELECT student_code FROM students
+WHERE student_code = ANY($1::text[]) AND school_id = $2 AND deleted_at IS NULL
+`
+
+type ListExistingStudentCodesParams struct {
+	Codes    []string  `json:"codes"`
+	SchoolID uuid.UUID `json:"school_id"`
+}
+
+// Which of these admission numbers are already used (CSV import pre-check).
+func (q *Queries) ListExistingStudentCodes(ctx context.Context, arg ListExistingStudentCodesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listExistingStudentCodes, arg.Codes, arg.SchoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var student_code string
+		if err := rows.Scan(&student_code); err != nil {
+			return nil, err
+		}
+		items = append(items, student_code)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStudents = `-- name: ListStudents :many
 SELECT s.id, s.school_id, s.student_code, s.full_name, s.full_name_bn, s.date_of_birth, s.gender, s.blood_group, s.religion, s.birth_registration_no, s.phone, s.email, s.present_address, s.permanent_address, s.admission_date, s.status, s.created_at, s.updated_at, s.deleted_at, e.id AS enrollment_id, e.class_id, e.section_id, e.roll, e.status AS enrollment_status
 FROM students s

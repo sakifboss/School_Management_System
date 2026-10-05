@@ -3,6 +3,7 @@ package students
 import (
 	"context"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students/studentsdb"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/tenant"
 )
 
@@ -34,6 +36,12 @@ type Service interface {
 	UpdatePlacement(ctx context.Context, enrollmentID, sectionID uuid.UUID, roll int) (Enrollment, error)
 	Promote(ctx context.Context, in PromotionInput) ([]Enrollment, error)
 
+	ImportStudents(ctx context.Context, r io.Reader, opts ImportOptions) (ImportResult, error)
+
+	UploadDocument(ctx context.Context, studentID uuid.UUID, up DocumentUpload) (Document, error)
+	OpenDocument(ctx context.Context, studentID, docID uuid.UUID) (Document, io.ReadCloser, error)
+	DeleteDocument(ctx context.Context, studentID, docID uuid.UUID) error
+
 	// Usage checks used by the academics module before deletes.
 	SectionInUse(ctx context.Context, sectionID uuid.UUID) (bool, error)
 	AcademicYearInUse(ctx context.Context, yearID uuid.UUID) (bool, error)
@@ -44,12 +52,13 @@ var _ Service = (*service)(nil)
 type service struct {
 	repo      *repository
 	academics Academics
+	store     storage.Storage
 	now       func() time.Time
 }
 
-// NewService builds the students service.
-func NewService(pool *pgxpool.Pool, ac Academics) Service {
-	return &service{repo: newRepository(pool), academics: ac, now: time.Now}
+// NewService builds the students service. store holds uploaded documents.
+func NewService(pool *pgxpool.Pool, ac Academics, store storage.Storage) Service {
+	return &service{repo: newRepository(pool), academics: ac, store: store, now: time.Now}
 }
 
 // ------------------------------------------------------------ admission

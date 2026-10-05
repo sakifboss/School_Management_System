@@ -55,3 +55,8 @@ WHERE s.school_id = sqlc.arg(school_id) AND s.deleted_at IS NULL
   AND (sqlc.arg(status)::text = '' OR s.status = sqlc.arg(status))
   AND (sqlc.arg(search)::text = '' OR s.full_name ILIKE '%' || sqlc.arg(search) || '%'
        OR s.full_name_bn ILIKE '%' || sqlc.arg(search) || '%' OR s.student_code ILIKE sqlc.arg(search) || '%');
+
+-- Which of these admission numbers are already used (CSV import pre-check).
+-- name: ListExistingStudentCodes :many
+SELECT student_code FROM students
+WHERE student_code = ANY(sqlc.arg(codes)::text[]) AND school_id = sqlc.arg(school_id) AND deleted_at IS NULL;
