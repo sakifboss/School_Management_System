@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -132,6 +133,48 @@ func (a *API) Do(method, path, token string, body any) Response {
 	w := httptest.NewRecorder()
 	a.h.ServeHTTP(w, req)
 	return Response{ResponseRecorder: w, t: a.t}
+}
+
+// DoRaw sends a request with an explicit content type and body, e.g. a
+// multipart/form-data upload built with Multipart.
+func (a *API) DoRaw(method, path, token, contentType string, body io.Reader) Response {
+	a.t.Helper()
+	req := httptest.NewRequestWithContext(context.Background(), method, path, body)
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	w := httptest.NewRecorder()
+	a.h.ServeHTTP(w, req)
+	return Response{ResponseRecorder: w, t: a.t}
+}
+
+// Multipart builds a multipart/form-data body with text fields and at most
+// one file. It returns the body and its Content-Type (with boundary).
+func Multipart(t *testing.T, fields map[string]string, fileField, fileName string, file []byte) (io.Reader, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	for k, v := range fields {
+		if err := mw.WriteField(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if fileField != "" {
+		fw, err := mw.CreateFormFile(fileField, fileName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := fw.Write(file); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return &buf, mw.FormDataContentType()
 }
 
 type fakeLoader struct {
