@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -29,7 +29,12 @@ tags:
   - name: auth
     description: Login, sessions and passwords
   - name: academics
-    description: Academic years, classes, sections, subjects
+    description: |
+      Academic years, classes, sections, subjects. Deleting a section or an
+      academic year that has enrollments returns 409 (`section_in_use`,
+      `academic_year_in_use`).
+  - name: students
+    description: Students, guardians, enrollments, documents, CSV import, promotion
 
 paths:
   /healthz:
@@ -798,6 +803,535 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: subject_in_use, message: remove this subject from all classes first, details: {} } }
 
+  /api/v1/students:
+    get:
+      tags: [students]
+      operationId: listStudents
+      summary: List students enrolled in an academic year
+      description: |
+        Permission: `students:read`. Defaults to the active academic year.
+        With `section_id` the list is in roll order; otherwise by admission number.
+        `q` searches English/Bangla name and admission number prefix.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+        - { name: section_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [active, transferred, graduated, dropped] } }
+        - { name: q, in: query, schema: { type: string }, example: rafiq }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page of students with their enrollment in that year
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/StudentListItem" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - id: 01927b00-0000-7000-8000-000000000001
+                    student_code: "20260001"
+                    full_name: Rafiq Islam
+                    full_name_bn: রফিক ইসলাম
+                    date_of_birth: "2014-02-01"
+                    gender: male
+                    blood_group: B+
+                    religion: Islam
+                    birth_registration_no: ""
+                    phone: ""
+                    email: null
+                    present_address: ""
+                    permanent_address: ""
+                    admission_date: "2026-01-05"
+                    status: active
+                    created_at: "2026-01-05T04:00:00Z"
+                    updated_at: "2026-01-05T04:00:00Z"
+                    enrollment: { id: 01927b00-0000-7000-8000-000000000101, student_id: 01927b00-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1, status: active, promoted_from_id: null }
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No active academic year (when academic_year_id is omitted)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: no_active_academic_year, message: no academic year is active, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/students/admissions:
+    post:
+      tags: [students]
+      operationId: admitStudent
+      summary: Admit a student (student + guardians + enrollment in one transaction)
+      description: |
+        Permission: `students:write`. Each guardian entry gives either
+        `guardian_id` (an existing guardian, e.g. for a sibling) or `guardian`
+        (a new one). The first guardian becomes primary unless another is
+        marked `is_primary`. `student_code` is generated (`<year><0001>`) when
+        omitted. `enrollment.academic_year_id` defaults to the active year.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdmissionRequest" }
+            example:
+              student: { full_name: Nusrat Jahan, full_name_bn: নুসরাত জাহান, gender: female, date_of_birth: "2014-05-20", blood_group: A+ }
+              guardians:
+                - { guardian: { full_name: Abdul Karim, phone: "01755000001" }, relation: father }
+              enrollment: { class_id: 01927a00-0000-7000-8000-000000000010, section_id: 01927a00-0000-7000-8000-000000000020, roll: 4 }
+      responses:
+        "201":
+          description: Admitted; returns the full profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentProfile" }
+              example:
+                id: 01927b00-0000-7000-8000-000000000009
+                student_code: "20260008"
+                full_name: Nusrat Jahan
+                full_name_bn: নুসরাত জাহান
+                date_of_birth: "2014-05-20"
+                gender: female
+                blood_group: A+
+                religion: ""
+                birth_registration_no: ""
+                phone: ""
+                email: null
+                present_address: ""
+                permanent_address: ""
+                admission_date: "2026-10-05"
+                status: active
+                created_at: "2026-10-05T10:00:00Z"
+                updated_at: "2026-10-05T10:00:00Z"
+                guardians:
+                  - { id: 01927b00-0000-7000-8000-000000000201, full_name: Abdul Karim, full_name_bn: "", phone: "01755000001", email: null, occupation: "", nid: "", address: "", created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z", relation: father, is_primary: true }
+                enrollments:
+                  - { id: 01927b00-0000-7000-8000-000000000109, student_id: 01927b00-0000-7000-8000-000000000009, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 4, status: active, promoted_from_id: null }
+                documents: []
+        "409":
+          description: Roll taken, admission number used, or guardian phone already registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                roll:
+                  value: { error: { code: roll_taken, message: this roll number is already used in the section, details: { enrollment.roll: 4 } } }
+                guardian:
+                  value: { error: { code: guardian_phone_taken, message: "a guardian with this phone already exists; link it by guardian_id", details: { "guardians[0].phone": is already registered, existing_guardian_id: 01927b00-0000-7000-8000-000000000201 } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/students/import:
+    post:
+      tags: [students]
+      operationId: importStudents
+      summary: Bulk admit students from a CSV file
+      description: |
+        Permission: `students:write`. Upload `multipart/form-data` with `file`
+        (CSV, UTF-8; Excel's BOM is fine) and optional `academic_year_id`.
+        Class and section are given by **name**. Every row is validated first;
+        if any row has an error nothing is imported and every error is returned
+        with its spreadsheet row number. `?dry_run=true` only validates and
+        always returns 200. Guardians are reused by phone (siblings).
+        Columns: see `GET /students/import/template`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: dry_run, in: query, schema: { type: boolean, default: false } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                academic_year_id: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Imported (or dry-run result)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+              examples:
+                imported:
+                  value: { total_rows: 2, valid_rows: 2, created: 2, dry_run: false, errors: [] }
+                dryRun:
+                  value: { total_rows: 2, valid_rows: 1, created: 0, dry_run: true, errors: [{ row: 3, field: gender, message: "must be one of: male female other" }] }
+        "413": { description: File too large }
+        "422":
+          description: The file has errors; nothing was imported
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                error:
+                  code: import_failed
+                  message: the file has errors; nothing was imported
+                  details:
+                    total_rows: 2
+                    valid_rows: 1
+                    rows: [{ row: 3, field: roll, message: roll 1 is also used on row 2 }]
+
+  /api/v1/students/import/template:
+    get:
+      tags: [students]
+      operationId: studentImportTemplate
+      summary: Download the CSV import template
+      description: "Permission: `students:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: CSV with all columns and one example row
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename="student-import-template.csv"
+          content:
+            text/csv:
+              schema: { type: string }
+
+  /api/v1/students/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [students]
+      operationId: getStudent
+      summary: Student profile with guardians, enrollments (newest first) and documents
+      description: "Permission: `students:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentProfile" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [students]
+      operationId: updateStudent
+      summary: Replace a student's personal data
+      description: "Permission: `students:write`. `admission_date` and `status` keep their value when omitted."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentInput" }
+            example: { full_name: Nusrat Jahan, gender: female, blood_group: A+, status: active }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [students]
+      operationId: deleteStudent
+      summary: Delete a student and their enrollments (soft delete)
+      description: "Permission: `students:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/students/{id}/guardians:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [students]
+      operationId: linkGuardian
+      summary: Link an existing or new guardian to a student
+      description: "Permission: `students:write`. `is_primary: true` moves the primary flag to this guardian."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuardianLink" }
+            examples:
+              newGuardian:
+                value: { guardian: { full_name: Shirin Akter, phone: "01755000002" }, relation: mother, is_primary: true }
+              existing:
+                value: { guardian_id: 01927b00-0000-7000-8000-000000000201, relation: uncle }
+      responses:
+        "201":
+          description: The student's guardians (primary first)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedGuardianList" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already linked or phone taken
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: guardian_already_linked, message: this guardian is already linked to the student, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/students/{id}/guardians/{guardianId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: guardianId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [students]
+      operationId: unlinkGuardian
+      summary: Remove a guardian from a student
+      description: "Permission: `students:write`. The last guardian can't be removed; removing the primary promotes another."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Remaining guardians
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedGuardianList" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Last guardian
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: last_guardian, message: a student must keep at least one guardian, details: {} } }
+
+  /api/v1/students/{id}/guardians/{guardianId}/primary:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: guardianId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [students]
+      operationId: setPrimaryGuardian
+      summary: Make a linked guardian the primary contact (receives SMS)
+      description: "Permission: `students:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Guardians, new primary first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedGuardianList" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/students/{id}/documents:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [students]
+      operationId: uploadStudentDocument
+      summary: Upload a document (PDF, JPEG or PNG, max 5 MB)
+      description: |
+        Permission: `students:write`. The type is detected from the file bytes;
+        the client's Content-Type and file extension are not trusted.
+        Documents are listed in the student profile.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, kind]
+              properties:
+                file: { type: string, format: binary }
+                kind: { type: string, enum: [birth_certificate, photo, transfer_certificate, marksheet, other] }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentDocument" }
+              example: { id: 01927b00-0000-7000-8000-000000000301, kind: birth_certificate, file_name: birth-certificate.pdf, content_type: application/pdf, size_bytes: 182044, created_at: "2026-10-05T10:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { description: File too large }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/students/{id}/documents/{docId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: docId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [students]
+      operationId: downloadStudentDocument
+      summary: Download a document
+      description: "Permission: `students:read`. Fetch as a blob and save with the filename from Content-Disposition."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The file
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename=birth-certificate.pdf
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [students]
+      operationId: deleteStudentDocument
+      summary: Delete a document
+      description: "Permission: `students:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/guardians:
+    get:
+      tags: [students]
+      operationId: listGuardians
+      summary: Search guardians by name or phone
+      description: "Permission: `students:read`. Use before admission to link a sibling's guardian."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string }, example: "01711" }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page of guardians
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Guardian" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+
+  /api/v1/guardians/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [students]
+      operationId: getGuardian
+      summary: Guardian with their linked students
+      description: "Permission: `students:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Guardian
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuardianDetail" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [students]
+      operationId: updateGuardian
+      summary: Replace a guardian's details
+      description: "Permission: `students:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuardianInput" }
+            example: { full_name: Abdul Karim, phone: "01755000001", occupation: Businessman }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Guardian" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/enrollments/promote:
+    post:
+      tags: [students]
+      operationId: promoteEnrollments
+      summary: Promote students of one class into a new academic year
+      description: |
+        Permission: `students:write`. All items must be active enrollments of
+        the same class and year. `to_class_id` defaults to the next class by
+        numeric level. `roll_mode`: `keep` (same roll), `sequential` (1, 2, 3…
+        in item order, skipping taken rolls) or `manual` (each item's `roll`).
+        All-or-nothing; old enrollments become `promoted`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromotionRequest" }
+            example:
+              to_academic_year_id: 01927a00-0000-7000-8000-000000000002
+              to_section_id: 01927a00-0000-7000-8000-000000000021
+              roll_mode: sequential
+              items: [{ enrollment_id: 01927b00-0000-7000-8000-000000000101 }, { enrollment_id: 01927b00-0000-7000-8000-000000000102 }]
+      responses:
+        "201":
+          description: The new enrollments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Enrollment" } }
+        "409":
+          description: Roll collision, already enrolled in the target year, or an enrollment is not active
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: roll_taken, message: this roll number is already used in the section, details: { "items[0].roll": 1 } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/enrollments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [students]
+      operationId: getEnrollment
+      summary: Get an enrollment
+      description: "Permission: `students:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Enrollment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Enrollment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [students]
+      operationId: updateEnrollment
+      summary: Change section (same class) and/or roll of an active enrollment
+      description: "Permission: `students:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [section_id, roll]
+              additionalProperties: false
+              properties:
+                section_id: { type: string, format: uuid }
+                roll: { type: integer, minimum: 1, maximum: 9999 }
+            example: { section_id: 01927a00-0000-7000-8000-000000000021, roll: 9 }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Enrollment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Roll taken or enrollment not active
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: roll_taken, message: this roll number is already used in the section, details: { roll: 9 } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -997,6 +1531,225 @@ components:
       required: [data]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/ClassSubject" } }
+
+    StudentInput:
+      type: object
+      required: [full_name, gender]
+      additionalProperties: false
+      properties:
+        full_name: { type: string, maxLength: 150 }
+        full_name_bn: { type: string, maxLength: 150 }
+        date_of_birth: { type: [string, "null"], format: date }
+        gender: { type: string, enum: [male, female, other] }
+        blood_group: { type: string, enum: ["", A+, A-, B+, B-, AB+, AB-, O+, O-] }
+        religion: { type: string, maxLength: 50 }
+        birth_registration_no: { type: string, pattern: "^[0-9]{17}$", description: 17-digit birth registration number }
+        phone: { type: string, maxLength: 20 }
+        email: { type: [string, "null"], format: email }
+        present_address: { type: string, maxLength: 500 }
+        permanent_address: { type: string, maxLength: 500 }
+        admission_date: { type: [string, "null"], format: date, description: Defaults to today (Asia/Dhaka) }
+        status: { type: string, enum: [active, transferred, graduated, dropped] }
+
+    Student:
+      type: object
+      required: [id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        student_code: { type: string, description: Admission number }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        date_of_birth: { type: [string, "null"], format: date }
+        gender: { type: string, enum: [male, female, other] }
+        blood_group: { type: string }
+        religion: { type: string }
+        birth_registration_no: { type: string }
+        phone: { type: string }
+        email: { type: [string, "null"] }
+        present_address: { type: string }
+        permanent_address: { type: string }
+        admission_date: { type: string, format: date }
+        status: { type: string, enum: [active, transferred, graduated, dropped] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    Enrollment:
+      type: object
+      required: [id, student_id, academic_year_id, academic_year_name, class_id, class_name, section_id, section_name, roll, status, promoted_from_id]
+      properties:
+        id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        academic_year_id: { type: string, format: uuid }
+        academic_year_name: { type: string }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        roll: { type: integer }
+        status: { type: string, enum: [active, promoted, completed, transferred, dropped] }
+        promoted_from_id: { type: [string, "null"], format: uuid }
+
+    StudentListItem:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          required: [enrollment]
+          properties:
+            enrollment: { $ref: "#/components/schemas/Enrollment" }
+
+    GuardianInput:
+      type: object
+      required: [full_name, phone]
+      additionalProperties: false
+      properties:
+        full_name: { type: string, maxLength: 150 }
+        full_name_bn: { type: string, maxLength: 150 }
+        phone: { type: string, description: "Bangladeshi mobile, e.g. 01712345678 (+88 accepted)" }
+        email: { type: [string, "null"], format: email }
+        occupation: { type: string, maxLength: 100 }
+        nid: { type: string, maxLength: 20 }
+        address: { type: string, maxLength: 500 }
+
+    Guardian:
+      type: object
+      required: [id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        phone: { type: string }
+        email: { type: [string, "null"] }
+        occupation: { type: string }
+        nid: { type: string }
+        address: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    LinkedGuardian:
+      allOf:
+        - $ref: "#/components/schemas/Guardian"
+        - type: object
+          required: [relation, is_primary]
+          properties:
+            relation: { type: string, enum: [father, mother, guardian, brother, sister, uncle, aunt, grandparent, other] }
+            is_primary: { type: boolean }
+
+    LinkedGuardianList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/LinkedGuardian" } }
+
+    GuardianDetail:
+      allOf:
+        - $ref: "#/components/schemas/Guardian"
+        - type: object
+          required: [students]
+          properties:
+            students:
+              type: array
+              items:
+                type: object
+                required: [id, student_code, full_name, full_name_bn, relation, is_primary]
+                properties:
+                  id: { type: string, format: uuid }
+                  student_code: { type: string }
+                  full_name: { type: string }
+                  full_name_bn: { type: string }
+                  relation: { type: string }
+                  is_primary: { type: boolean }
+
+    GuardianLink:
+      type: object
+      required: [relation]
+      additionalProperties: false
+      description: Give exactly one of guardian_id or guardian.
+      properties:
+        guardian_id: { type: string, format: uuid }
+        guardian: { $ref: "#/components/schemas/GuardianInput" }
+        relation: { type: string, enum: [father, mother, guardian, brother, sister, uncle, aunt, grandparent, other] }
+        is_primary: { type: boolean, default: false }
+
+    AdmissionRequest:
+      type: object
+      required: [student, guardians, enrollment]
+      additionalProperties: false
+      properties:
+        student_code: { type: string, maxLength: 30, description: Optional admission number; generated when omitted }
+        student: { $ref: "#/components/schemas/StudentInput" }
+        guardians:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items: { $ref: "#/components/schemas/GuardianLink" }
+        enrollment:
+          type: object
+          required: [class_id, section_id, roll]
+          additionalProperties: false
+          properties:
+            academic_year_id: { type: string, format: uuid, description: Defaults to the active year }
+            class_id: { type: string, format: uuid }
+            section_id: { type: string, format: uuid }
+            roll: { type: integer, minimum: 1, maximum: 9999 }
+
+    StudentDocument:
+      type: object
+      required: [id, kind, file_name, content_type, size_bytes, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [birth_certificate, photo, transfer_certificate, marksheet, other] }
+        file_name: { type: string }
+        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        size_bytes: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+
+    StudentProfile:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          required: [guardians, enrollments, documents]
+          properties:
+            guardians: { type: array, items: { $ref: "#/components/schemas/LinkedGuardian" } }
+            enrollments: { type: array, items: { $ref: "#/components/schemas/Enrollment" }, description: Newest first }
+            documents: { type: array, items: { $ref: "#/components/schemas/StudentDocument" } }
+
+    PromotionRequest:
+      type: object
+      required: [to_academic_year_id, to_section_id, roll_mode, items]
+      additionalProperties: false
+      properties:
+        to_academic_year_id: { type: string, format: uuid }
+        to_class_id: { type: string, format: uuid, description: Defaults to the next class by numeric level }
+        to_section_id: { type: string, format: uuid }
+        roll_mode: { type: string, enum: [keep, sequential, manual] }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [enrollment_id]
+            properties:
+              enrollment_id: { type: string, format: uuid }
+              roll: { type: integer, minimum: 1, description: Required when roll_mode is manual }
+
+    ImportResult:
+      type: object
+      required: [total_rows, valid_rows, created, dry_run, errors]
+      properties:
+        total_rows: { type: integer }
+        valid_rows: { type: integer }
+        created: { type: integer }
+        dry_run: { type: boolean }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [row, field, message]
+            properties:
+              row: { type: integer, description: Spreadsheet row (header = 1) }
+              field: { type: string }
+              message: { type: string }
 
     LoginRequest:
       type: object

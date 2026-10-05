@@ -60,3 +60,15 @@ sql:
         emit_json_tags: true
         emit_pointers_for_null_types: true
         emit_empty_slices: true
+
+  - engine: postgresql
+    schema: migrations
+    queries: internal/modules/students/queries
+    gen:
+      go:
+        package: studentsdb
+        out: internal/modules/students/studentsdb
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true

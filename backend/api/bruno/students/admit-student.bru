@@ -1,0 +1,23 @@
+meta {
+  name: admit-student
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/students/admissions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "student": {"full_name": "Nusrat Jahan", "gender": "female", "date_of_birth": "2014-05-20"}, "guardians": [{"guardian": {"full_name": "Abdul Karim", "phone": "01755000001"}, "relation": "father"}], "enrollment": {"class_id": "{{classId}}", "section_id": "{{sectionId}}", "roll": 30}
+}
+
+script:post-response {
+  if (res.body.id) { bru.setEnvVar("studentId", res.body.id); bru.setEnvVar("enrollmentId", res.body.enrollments[0].id); bru.setEnvVar("guardianId", res.body.guardians[0].id); }
+}

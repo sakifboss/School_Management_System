@@ -29,3 +29,12 @@ func CreateSchool(t *testing.T, pool *pgxpool.Pool, code string) uuid.UUID {
 func SchoolCtx(schoolID uuid.UUID) context.Context {
 	return tenant.WithSchoolID(context.Background(), schoolID)
 }
+
+// SchoolIDFrom returns the school ID stored in a SchoolCtx context.
+func SchoolIDFrom(ctx context.Context) uuid.UUID {
+	id, err := tenant.SchoolID(ctx)
+	if err != nil {
+		panic("testutil: context has no school")
+	}
+	return id
+}

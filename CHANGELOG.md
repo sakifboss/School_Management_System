@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 3: Students, guardians, enrollments
+- Tables: `students`, `student_code_counters`, `guardians` (phone unique per school), `student_guardians` (one primary), `enrollments` (unique per student/year, roll unique per year/section), `student_documents`.
+- Permissions `students:read` / `students:write`.
+- Admission endpoint creating student + guardians + enrollment in one transaction; auto admission numbers (`20260001`).
+- Student list with year/class/section/status/search filters and class/section names; full profile.
+- Guardian search, update, link/unlink, primary switch; siblings share guardians.
+- Enrollment section/roll change; promotion with `keep` / `sequential` / `manual` rolls (all-or-nothing).
+- CSV import with row-level errors, dry run and template download.
+- Document upload/download/delete (PDF/JPEG/PNG ≤ 5 MB, type sniffed from bytes) via new `platform/storage` (local disk, `STORAGE_DIR`).
+- Academics now refuses to delete sections/years that have enrollments (`UsageChecker`).
+- `testutil.DoRaw`, `testutil.Multipart`, `testutil.SchoolIDFrom`.
+- Seed: 7 demo students incl. a sibling pair.
+
+### Fixed
+- `wrap()` in the academics module returned a non-nil error for a nil input.
+
 ### Added — Phase 2: Academic setup
 - Tables: `academic_years` (one active per school via partial unique index), `classes` (with `numeric_level`), `sections`, `subjects` (CQ/MCQ/practical full + pass marks with DB checks), `class_subjects` (with `is_optional`, `display_order`).
 - Permissions `academics:read` / `academics:write` mapped to system roles.

@@ -58,6 +58,36 @@ type ClassSubject struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
+type Enrollment struct {
+	ID             uuid.UUID  `json:"id"`
+	SchoolID       uuid.UUID  `json:"school_id"`
+	StudentID      uuid.UUID  `json:"student_id"`
+	AcademicYearID uuid.UUID  `json:"academic_year_id"`
+	ClassID        uuid.UUID  `json:"class_id"`
+	SectionID      uuid.UUID  `json:"section_id"`
+	Roll           int32      `json:"roll"`
+	Status         string     `json:"status"`
+	PromotedFromID *uuid.UUID `json:"promoted_from_id"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	DeletedAt      *time.Time `json:"deleted_at"`
+}
+
+type Guardian struct {
+	ID         uuid.UUID  `json:"id"`
+	SchoolID   uuid.UUID  `json:"school_id"`
+	FullName   string     `json:"full_name"`
+	FullNameBn string     `json:"full_name_bn"`
+	Phone      string     `json:"phone"`
+	Email      *string    `json:"email"`
+	Occupation string     `json:"occupation"`
+	Nid        string     `json:"nid"`
+	Address    string     `json:"address"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+	DeletedAt  *time.Time `json:"deleted_at"`
+}
+
 type PasswordResetToken struct {
 	ID        uuid.UUID  `json:"id"`
 	UserID    uuid.UUID  `json:"user_id"`
@@ -133,6 +163,61 @@ type Section struct {
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
+}
+
+type Student struct {
+	ID                  uuid.UUID  `json:"id"`
+	SchoolID            uuid.UUID  `json:"school_id"`
+	StudentCode         string     `json:"student_code"`
+	FullName            string     `json:"full_name"`
+	FullNameBn          string     `json:"full_name_bn"`
+	DateOfBirth         *time.Time `json:"date_of_birth"`
+	Gender              string     `json:"gender"`
+	BloodGroup          string     `json:"blood_group"`
+	Religion            string     `json:"religion"`
+	BirthRegistrationNo string     `json:"birth_registration_no"`
+	Phone               string     `json:"phone"`
+	Email               *string    `json:"email"`
+	PresentAddress      string     `json:"present_address"`
+	PermanentAddress    string     `json:"permanent_address"`
+	AdmissionDate       time.Time  `json:"admission_date"`
+	Status              string     `json:"status"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
+	DeletedAt           *time.Time `json:"deleted_at"`
+}
+
+type StudentCodeCounter struct {
+	SchoolID  uuid.UUID `json:"school_id"`
+	Year      int32     `json:"year"`
+	LastValue int32     `json:"last_value"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type StudentDocument struct {
+	ID          uuid.UUID  `json:"id"`
+	SchoolID    uuid.UUID  `json:"school_id"`
+	StudentID   uuid.UUID  `json:"student_id"`
+	Kind        string     `json:"kind"`
+	FileName    string     `json:"file_name"`
+	ContentType string     `json:"content_type"`
+	SizeBytes   int64      `json:"size_bytes"`
+	StorageKey  string     `json:"storage_key"`
+	UploadedBy  *uuid.UUID `json:"uploaded_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
+}
+
+type StudentGuardian struct {
+	StudentID  uuid.UUID `json:"student_id"`
+	GuardianID uuid.UUID `json:"guardian_id"`
+	SchoolID   uuid.UUID `json:"school_id"`
+	Relation   string    `json:"relation"`
+	IsPrimary  bool      `json:"is_primary"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type Subject struct {

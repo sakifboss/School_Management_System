@@ -13,11 +13,13 @@ import (
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/logger"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 )
 
 type demoUser struct {
@@ -82,6 +84,11 @@ func run() error {
 	})
 
 	academicsSvc := academics.NewService(pool)
+	store, err := storage.NewLocal(cfg.StorageDir)
+	if err != nil {
+		return err
+	}
+	studentsSvc := students.NewService(pool, academicsSvc, store)
 
 	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
@@ -93,6 +100,9 @@ func run() error {
 		if i == 0 {
 			if err := seedAcademics(ctx, academicsSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed academics: %w", err)
+			}
+			if err := seedStudents(ctx, academicsSvc, studentsSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed students: %w", err)
 			}
 		}
 		for _, du := range ds.users {

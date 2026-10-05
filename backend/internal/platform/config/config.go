@@ -37,6 +37,9 @@ type Config struct {
 	// production; set false locally so HTTP tools like Thunder Client work.
 	CookieSecure bool `env:"COOKIE_SECURE" envDefault:"true"`
 
+	// StorageDir is where uploaded files are kept (local disk storage).
+	StorageDir string `env:"STORAGE_DIR" envDefault:"storage"`
+
 	// FrontendURL is used to build links in emails/SMS (e.g. password reset).
 	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:5173"`
 }
