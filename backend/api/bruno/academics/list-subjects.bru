@@ -1,0 +1,15 @@
+meta {
+  name: list-subjects
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/subjects?q=math
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

@@ -1,0 +1,19 @@
+meta {
+  name: update-section
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/v1/sections/{{sectionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "name": "Padma", "capacity": null
+}

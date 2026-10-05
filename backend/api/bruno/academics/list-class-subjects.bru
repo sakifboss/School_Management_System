@@ -1,0 +1,15 @@
+meta {
+  name: list-class-subjects
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/classes/{{classId}}/subjects
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

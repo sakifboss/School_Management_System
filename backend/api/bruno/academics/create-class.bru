@@ -1,0 +1,23 @@
+meta {
+  name: create-class
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/classes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "name": "Class 5", "numeric_level": 5
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("classId", res.body.id);
+}

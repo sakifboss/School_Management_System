@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -28,6 +28,8 @@ tags:
     description: Health and readiness
   - name: auth
     description: Login, sessions and passwords
+  - name: academics
+    description: Academic years, classes, sections, subjects
 
 paths:
   /healthz:
@@ -298,6 +300,504 @@ paths:
               example:
                 error: { code: account_disabled, message: this account is disabled, details: {} }
 
+  /api/v1/academic-years:
+    get:
+      tags: [academics]
+      operationId: listAcademicYears
+      summary: List academic years (newest first)
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page of academic years
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/AcademicYear" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - { id: 01927a00-0000-7000-8000-000000000001, name: "2026", start_date: "2026-01-01", end_date: "2026-12-31", is_active: true, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [academics]
+      operationId: createAcademicYear
+      summary: Create an academic year (inactive until activated)
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearRequest" }
+            example: { name: "2027", start_date: "2027-01-01", end_date: "2027-12-31" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+              example: { id: 01927a00-0000-7000-8000-000000000002, name: "2027", start_date: "2027-01-01", end_date: "2027-12-31", is_active: false, created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/academic-years/active:
+    get:
+      tags: [academics]
+      operationId: getActiveAcademicYear
+      summary: The school's active academic year
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Active year
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+              example: { id: 01927a00-0000-7000-8000-000000000001, name: "2026", start_date: "2026-01-01", end_date: "2026-12-31", is_active: true, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+        "404":
+          description: No year is active
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: no_active_academic_year, message: no academic year is active, details: {} } }
+
+  /api/v1/academic-years/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [academics]
+      operationId: getAcademicYear
+      summary: Get an academic year
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Academic year
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+              example: { id: 01927a00-0000-7000-8000-000000000001, name: "2026", start_date: "2026-01-01", end_date: "2026-12-31", is_active: true, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [academics]
+      operationId: updateAcademicYear
+      summary: Replace an academic year's name and dates
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearRequest" }
+            example: { name: "2026 Session", start_date: "2026-01-01", end_date: "2026-12-31" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+              example: { id: 01927a00-0000-7000-8000-000000000001, name: "2026 Session", start_date: "2026-01-01", end_date: "2026-12-31", is_active: true, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [academics]
+      operationId: deleteAcademicYear
+      summary: Delete an inactive academic year
+      description: "Permission: `academics:write`. The active year cannot be deleted."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Year is active
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: academic_year_active, message: "the active academic year cannot be deleted; activate another year first", details: {} } }
+
+  /api/v1/academic-years/{id}/activate:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [academics]
+      operationId: activateAcademicYear
+      summary: Make this the only active academic year
+      description: "Permission: `academics:write`. Any previously active year is deactivated in the same transaction."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Now active
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+              example: { id: 01927a00-0000-7000-8000-000000000002, name: "2027", start_date: "2027-01-01", end_date: "2027-12-31", is_active: true, created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:05:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/classes:
+    get:
+      tags: [academics]
+      operationId: listClasses
+      summary: List classes with their sections (ordered by level)
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page of classes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Class" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - id: 01927a00-0000-7000-8000-000000000010
+                    name: Class 6
+                    numeric_level: 6
+                    sections:
+                      - { id: 01927a00-0000-7000-8000-000000000020, class_id: 01927a00-0000-7000-8000-000000000010, name: A, capacity: 45, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+                    created_at: "2026-01-01T00:00:00Z"
+                    updated_at: "2026-01-01T00:00:00Z"
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [academics]
+      operationId: createClass
+      summary: Create a class
+      description: "Permission: `academics:write`. `numeric_level`: Play = -2, Nursery = -1, KG = 0, Class 1 = 1 ..."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassRequest" }
+            example: { name: Class 6, numeric_level: 6 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Class" }
+              example: { id: 01927a00-0000-7000-8000-000000000010, name: Class 6, numeric_level: 6, sections: [], created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/classes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [academics]
+      operationId: getClass
+      summary: Get a class with its sections
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Class
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Class" }
+              example: { id: 01927a00-0000-7000-8000-000000000010, name: Class 6, numeric_level: 6, sections: [], created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [academics]
+      operationId: updateClass
+      summary: Replace a class's name and level
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassRequest" }
+            example: { name: Class Six, numeric_level: 6 }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Class" }
+              example: { id: 01927a00-0000-7000-8000-000000000010, name: Class Six, numeric_level: 6, sections: [], created_at: "2026-01-01T00:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+    delete:
+      tags: [academics]
+      operationId: deleteClass
+      summary: Delete a class that has no sections
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Class still has sections
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: class_has_sections, message: "delete the class's sections first", details: {} } }
+
+  /api/v1/classes/{id}/sections:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [academics]
+      operationId: listClassSections
+      summary: List a class's sections
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Sections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Section" } }
+              example:
+                data:
+                  - { id: 01927a00-0000-7000-8000-000000000020, class_id: 01927a00-0000-7000-8000-000000000010, name: A, capacity: 45, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [academics]
+      operationId: createSection
+      summary: Add a section to a class
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SectionRequest" }
+            example: { name: A, capacity: 45 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Section" }
+              example: { id: 01927a00-0000-7000-8000-000000000020, class_id: 01927a00-0000-7000-8000-000000000010, name: A, capacity: 45, created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/classes/{id}/subjects:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [academics]
+      operationId: listClassSubjects
+      summary: Subjects studied in a class
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Class subjects in display order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassSubjectList" }
+              example:
+                data:
+                  - { subject_id: 01927a00-0000-7000-8000-000000000030, code: "126", name: Higher Mathematics, name_bn: উচ্চতর গণিত, is_optional: true, display_order: 0, cq_full_marks: 50, cq_pass_marks: 17, mcq_full_marks: 25, mcq_pass_marks: 8, practical_full_marks: 25, practical_pass_marks: 8, total_full_marks: 100 }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [academics]
+      operationId: setClassSubjects
+      summary: Replace the class's whole subject list
+      description: |
+        Permission: `academics:write`. The array order becomes the display
+        order. Send an empty array to clear. All subjects must belong to the school.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassSubjectsRequest" }
+            example:
+              subjects:
+                - { subject_id: 01927a00-0000-7000-8000-000000000031, is_optional: false }
+                - { subject_id: 01927a00-0000-7000-8000-000000000030, is_optional: true }
+      responses:
+        "200":
+          description: The new list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassSubjectList" }
+              example:
+                data:
+                  - { subject_id: 01927a00-0000-7000-8000-000000000030, code: "126", name: Higher Mathematics, name_bn: উচ্চতর গণিত, is_optional: true, display_order: 1, cq_full_marks: 50, cq_pass_marks: 17, mcq_full_marks: 25, mcq_pass_marks: 8, practical_full_marks: 25, practical_pass_marks: 8, total_full_marks: 100 }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/sections/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [academics]
+      operationId: getSection
+      summary: Get a section
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Section" }
+              example: { id: 01927a00-0000-7000-8000-000000000020, class_id: 01927a00-0000-7000-8000-000000000010, name: A, capacity: 45, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [academics]
+      operationId: updateSection
+      summary: Replace a section's name and capacity
+      description: "Permission: `academics:write`. Send `capacity: null` to remove the limit."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SectionRequest" }
+            example: { name: Padma, capacity: null }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Section" }
+              example: { id: 01927a00-0000-7000-8000-000000000020, class_id: 01927a00-0000-7000-8000-000000000010, name: Padma, capacity: null, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+    delete:
+      tags: [academics]
+      operationId: deleteSection
+      summary: Delete a section
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/subjects:
+    get:
+      tags: [academics]
+      operationId: listSubjects
+      summary: List subjects (ordered by code)
+      description: "Permission: `academics:read`. `q` searches code, English and Bangla names."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string }, example: math }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page of subjects
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Subject" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - { id: 01927a00-0000-7000-8000-000000000031, code: "109", name: Mathematics, name_bn: গণিত, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0, total_full_marks: 100, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+    post:
+      tags: [academics]
+      operationId: createSubject
+      summary: Create a subject
+      description: "Permission: `academics:write`. Parts the subject doesn't have stay 0/0; pass marks may not exceed full marks."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectRequest" }
+            example: { code: "109", name: Mathematics, name_bn: গণিত, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Subject" }
+              example: { id: 01927a00-0000-7000-8000-000000000031, code: "109", name: Mathematics, name_bn: গণিত, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0, total_full_marks: 100, created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/subjects/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [academics]
+      operationId: getSubject
+      summary: Get a subject
+      description: "Permission: `academics:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Subject
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Subject" }
+              example: { id: 01927a00-0000-7000-8000-000000000031, code: "109", name: Mathematics, name_bn: গণিত, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0, total_full_marks: 100, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [academics]
+      operationId: updateSubject
+      summary: Replace a subject
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectRequest" }
+            example: { code: "109", name: General Mathematics, name_bn: সাধারণ গণিত, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0 }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Subject" }
+              example: { id: 01927a00-0000-7000-8000-000000000031, code: "109", name: General Mathematics, name_bn: সাধারণ গণিত, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0, total_full_marks: 100, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-10-05T10:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [academics]
+      operationId: deleteSubject
+      summary: Delete a subject not used by any class
+      description: "Permission: `academics:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Subject is assigned to a class
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: subject_in_use, message: remove this subject from all classes first, details: {} } }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -310,6 +810,11 @@ components:
       name: refresh_token
 
   parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Page:
       name: page
       in: query
@@ -361,6 +866,137 @@ components:
         page_size: { type: integer, example: 20 }
         total: { type: integer, format: int64, example: 125 }
         total_pages: { type: integer, example: 7 }
+
+    AcademicYearRequest:
+      type: object
+      required: [name, start_date, end_date]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 50 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, description: Must be after start_date }
+
+    AcademicYear:
+      type: object
+      required: [id, name, start_date, end_date, is_active, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ClassRequest:
+      type: object
+      required: [name, numeric_level]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 50 }
+        numeric_level: { type: integer, minimum: -5, maximum: 20, description: "Play=-2, Nursery=-1, KG=0, Class N=N" }
+
+    Class:
+      type: object
+      required: [id, name, numeric_level, sections, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        numeric_level: { type: integer }
+        sections: { type: array, items: { $ref: "#/components/schemas/Section" } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SectionRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 30 }
+        capacity: { type: [integer, "null"], minimum: 1, maximum: 500 }
+
+    Section:
+      type: object
+      required: [id, class_id, name, capacity, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
+        name: { type: string }
+        capacity: { type: [integer, "null"] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SubjectRequest:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code: { type: string, maxLength: 20 }
+        name: { type: string, maxLength: 100 }
+        name_bn: { type: string, maxLength: 100 }
+        cq_full_marks: { type: integer, minimum: 0, default: 0 }
+        cq_pass_marks: { type: integer, minimum: 0, default: 0 }
+        mcq_full_marks: { type: integer, minimum: 0, default: 0 }
+        mcq_pass_marks: { type: integer, minimum: 0, default: 0 }
+        practical_full_marks: { type: integer, minimum: 0, default: 0 }
+        practical_pass_marks: { type: integer, minimum: 0, default: 0 }
+
+    Subject:
+      type: object
+      required: [id, code, name, name_bn, cq_full_marks, cq_pass_marks, mcq_full_marks, mcq_pass_marks, practical_full_marks, practical_pass_marks, total_full_marks, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        name_bn: { type: string }
+        cq_full_marks: { type: integer }
+        cq_pass_marks: { type: integer }
+        mcq_full_marks: { type: integer }
+        mcq_pass_marks: { type: integer }
+        practical_full_marks: { type: integer }
+        practical_pass_marks: { type: integer }
+        total_full_marks: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ClassSubjectsRequest:
+      type: object
+      required: [subjects]
+      additionalProperties: false
+      properties:
+        subjects:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [subject_id]
+            properties:
+              subject_id: { type: string, format: uuid }
+              is_optional: { type: boolean, default: false, description: The optional "4th subject" }
+
+    ClassSubject:
+      type: object
+      required: [subject_id, code, name, name_bn, is_optional, display_order, cq_full_marks, cq_pass_marks, mcq_full_marks, mcq_pass_marks, practical_full_marks, practical_pass_marks, total_full_marks]
+      properties:
+        subject_id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        name_bn: { type: string }
+        is_optional: { type: boolean }
+        display_order: { type: integer }
+        cq_full_marks: { type: integer }
+        cq_pass_marks: { type: integer }
+        mcq_full_marks: { type: integer }
+        mcq_pass_marks: { type: integer }
+        practical_full_marks: { type: integer }
+        practical_pass_marks: { type: integer }
+        total_full_marks: { type: integer }
+
+    ClassSubjectList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ClassSubject" } }
 
     LoginRequest:
       type: object
@@ -481,6 +1117,13 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
           example:
             error: { code: forbidden, message: you do not have permission to do this, details: { missing_permissions: [users:write] } }
+    Duplicate:
+      description: A unique field is already used in this school
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: duplicate, message: a class with this name already exists, details: { name: is already used } }
     NotFound:
       description: Resource not found
       content:

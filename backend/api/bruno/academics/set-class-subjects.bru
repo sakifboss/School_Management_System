@@ -1,0 +1,19 @@
+meta {
+  name: set-class-subjects
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/api/v1/classes/{{classId}}/subjects
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "subjects": [{"subject_id": "{{subjectId}}", "is_optional": false}]
+}

@@ -1,0 +1,23 @@
+meta {
+  name: create-section
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/classes/{{classId}}/sections
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "name": "A", "capacity": 40
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("sectionId", res.body.id);
+}
