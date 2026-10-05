@@ -1,0 +1,15 @@
+meta {
+  name: list-students
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/students?q=&page=1&page_size=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

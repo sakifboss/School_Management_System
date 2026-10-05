@@ -1,0 +1,19 @@
+meta {
+  name: update-student
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/students/{{studentId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "full_name": "Nusrat Jahan", "gender": "female", "blood_group": "A+"
+}

@@ -1,0 +1,19 @@
+meta {
+  name: promote
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/enrollments/promote
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "to_academic_year_id": "{{yearId}}", "to_section_id": "{{sectionId}}", "roll_mode": "sequential", "items": [{"enrollment_id": "{{enrollmentId}}"}]
+}

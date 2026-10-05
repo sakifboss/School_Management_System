@@ -1,0 +1,19 @@
+meta {
+  name: update-enrollment
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/v1/enrollments/{{enrollmentId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "section_id": "{{sectionId}}", "roll": 31
+}

@@ -1,0 +1,15 @@
+meta {
+  name: get-guardian
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/guardians/{{guardianId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

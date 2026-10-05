@@ -1,0 +1,19 @@
+meta {
+  name: link-guardian
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/students/{{studentId}}/guardians
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  "guardian": {"full_name": "Shirin Akter", "phone": "01755000002"}, "relation": "mother"
+}
