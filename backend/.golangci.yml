@@ -11,6 +11,10 @@ linters:
     - unconvert
     - gocritic
   settings:
+    staticcheck:
+      # Defaults, minus S1016: we map DTOs <-> domain structs field by field on
+      # purpose, so adding a field to one struct never silently breaks the other.
+      checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022", "-S1016"]
     gosec:
       excludes:
         - G115 # int -> int32 conversions are bounded by validation (e.g. page_size <= 100)

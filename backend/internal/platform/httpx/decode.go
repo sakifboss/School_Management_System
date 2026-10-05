@@ -128,6 +128,8 @@ func decodeError(err error) error {
 		field := strings.Trim(strings.TrimPrefix(err.Error(), "json: unknown field "), `"`)
 		return NewError(http.StatusBadRequest, CodeBadRequest, "unknown field in request body").
 			WithDetails(map[string]any{field: "is not allowed"})
+	case strings.HasPrefix(err.Error(), "date must"):
+		return NewError(http.StatusBadRequest, CodeBadRequest, err.Error())
 	default:
 		return NewError(http.StatusBadRequest, CodeBadRequest, "could not read request body")
 	}

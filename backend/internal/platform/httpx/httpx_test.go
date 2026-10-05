@@ -151,3 +151,20 @@ func TestRecoverer(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &env))
 	assert.Equal(t, "internal_error", env.Error.Code)
 }
+
+func TestDateJSON(t *testing.T) {
+	var v struct {
+		D httpx.Date `json:"d"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(`{"d":"2026-01-31"}`), &v))
+	assert.Equal(t, 2026, v.D.Year())
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"d":"2026-01-31"}`, string(b))
+
+	assert.Error(t, json.Unmarshal([]byte(`{"d":"31/01/2026"}`), &v))
+	assert.Error(t, json.Unmarshal([]byte(`{"d":20260131}`), &v))
+
+	b, _ = json.Marshal(struct{ D httpx.Date }{})
+	assert.JSONEq(t, `{"D":null}`, string(b))
+}
