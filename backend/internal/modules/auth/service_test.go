@@ -259,7 +259,11 @@ func TestAuthService(t *testing.T) {
 		assert.Equal(t, users["teacher"].Email, me.User.Email)
 		require.NotNil(t, me.School)
 		assert.Equal(t, sc.ID, me.School.ID)
-		assert.Equal(t, []string{"school:read"}, me.Permissions)
+		// Later phases grant teachers more permissions, so check membership
+		// rather than the exact list.
+		assert.Equal(t, teacher.Permissions, me.Permissions)
+		assert.Contains(t, me.Permissions, "school:read")
+		assert.NotContains(t, me.Permissions, "users:write")
 	})
 
 	t.Run("tenant isolation: school A user cannot act in school B", func(t *testing.T) {
