@@ -67,6 +67,20 @@ func (a *API) As(schoolID uuid.UUID, perms ...string) string {
 	return tok
 }
 
+// AsUser is like As but for a specific user ID (e.g. a real user linked to
+// a staff record), so code that looks the user up finds them.
+func (a *API) AsUser(schoolID, userID uuid.UUID, perms ...string) string {
+	a.t.Helper()
+	sorted := slices.Clone(perms)
+	slices.Sort(sorted)
+	a.loader.add(&auth.Principal{UserID: userID, SchoolID: &schoolID, Permissions: sorted})
+	tok, _, err := a.tokens.Issue(auth.Claims{UserID: userID, SchoolID: &schoolID})
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return tok
+}
+
 // Response wraps a recorded response with JSON helpers.
 type Response struct {
 	*httptest.ResponseRecorder

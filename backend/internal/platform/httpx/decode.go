@@ -25,6 +25,11 @@ func newValidator() *validator.Validate {
 	// Report field names using their json tag ("full_name") instead of the
 	// Go field name ("FullName") so the frontend can map errors to inputs.
 	v.RegisterTagNameFunc(func(f reflect.StructField) string {
+		// Embedded structs have no JSON name of their own (their fields are
+		// promoted), so mark them and drop them from the path later.
+		if f.Anonymous && f.Tag.Get("json") == "" {
+			return embeddedMarker
+		}
 		name := strings.SplitN(f.Tag.Get("json"), ",", 2)[0]
 		if name == "-" {
 			return ""
@@ -76,13 +81,24 @@ func Validate(v any) error {
 	return NewError(http.StatusUnprocessableEntity, CodeValidation, "some fields are invalid").WithDetails(details)
 }
 
-// fieldPath drops the top-level struct name: "CreateReq.guardian.phone" -> "guardian.phone".
+// embeddedMarker names embedded structs in validator paths so fieldPath can
+// remove them: "createStaffRequest.~.employee_code" -> "employee_code".
+const embeddedMarker = "~"
+
+// fieldPath drops the top-level struct name and embedded-struct segments:
+// "CreateReq.guardian.phone" -> "guardian.phone".
 func fieldPath(fe validator.FieldError) string {
-	ns := fe.Namespace()
-	if i := strings.Index(ns, "."); i >= 0 {
-		return ns[i+1:]
+	parts := strings.Split(fe.Namespace(), ".")
+	if len(parts) > 1 {
+		parts = parts[1:]
 	}
-	return fe.Field()
+	out := parts[:0]
+	for _, p := range parts {
+		if p != embeddedMarker {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, ".")
 }
 
 func message(fe validator.FieldError) string {

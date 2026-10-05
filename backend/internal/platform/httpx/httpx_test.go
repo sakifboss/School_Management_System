@@ -72,6 +72,21 @@ func TestDecode(t *testing.T) {
 	}
 }
 
+type embeddedBase struct {
+	Name string `json:"name" validate:"required"`
+}
+
+type withEmbedded struct {
+	embeddedBase
+	Extra string `json:"extra" validate:"required"`
+}
+
+func TestValidationPathsSkipEmbeddedStructs(t *testing.T) {
+	ae := httpx.AsAppError(httpx.Validate(&withEmbedded{}))
+	assert.Equal(t, "is required", ae.Details["name"])
+	assert.Equal(t, "is required", ae.Details["extra"])
+}
+
 func TestValidationDetailsUseJSONNames(t *testing.T) {
 	err := httpx.Validate(&createReq{FullName: "", Email: "x", Age: 1})
 	ae := httpx.AsAppError(err)
