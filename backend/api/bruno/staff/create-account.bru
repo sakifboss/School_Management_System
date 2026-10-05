@@ -1,0 +1,19 @@
+meta {
+  name: create-account
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/staff/{{staffId}}/account
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"email": "farhana@dms.edu.bd", "password": "Teacher@12345"}
+}

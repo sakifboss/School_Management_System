@@ -1,0 +1,19 @@
+meta {
+  name: set-section-matrix
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/v1/teacher-assignments/sections/{{sectionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"items": [{"subject_id": "{{subjectId}}", "staff_id": "{{staffId}}"}]}
+}

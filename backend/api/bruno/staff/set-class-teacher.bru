@@ -1,0 +1,19 @@
+meta {
+  name: set-class-teacher
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/api/v1/class-teachers/{{sectionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"staff_id": "{{staffId}}"}
+}

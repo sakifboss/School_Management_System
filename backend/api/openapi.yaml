@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -34,7 +34,14 @@ tags:
       academic year that has enrollments returns 409 (`section_in_use`,
       `academic_year_in_use`).
   - name: students
-    description: Students, guardians, enrollments, documents, CSV import, promotion
+    description: |
+      Students, guardians, enrollments, documents, CSV import, promotion.
+      Users without `sections:all` (teachers) only see students of sections
+      they teach or are class teacher of (active year); other students are
+      404, filtering by another section is 403 `section_not_assigned`, and the
+      guardian directory is 403.
+  - name: staff
+    description: Staff, login accounts, teacher-subject assignments, class teachers
 
 paths:
   /healthz:
@@ -1332,6 +1339,375 @@ paths:
               example: { error: { code: roll_taken, message: this roll number is already used in the section, details: { roll: 9 } } }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
+  /api/v1/staff:
+    get:
+      tags: [staff]
+      operationId: listStaff
+      summary: List staff (ordered by name)
+      description: "Permission: `staff:read`. `q` searches name, employee code and phone."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: staff_type, in: query, schema: { type: string, enum: [teacher, admin, accountant, librarian, support] } }
+        - { name: status, in: query, schema: { type: string, enum: [active, on_leave, resigned, retired] } }
+        - { name: q, in: query, schema: { type: string } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page of staff
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Staff" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: "2020-01-15", nid: "", qualification: "", address: "", status: active, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [staff]
+      operationId: createStaff
+      summary: Add a staff member
+      description: "Permission: `staff:write`. `user_id` optionally links an existing login of the same school."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateStaffRequest" }
+            example: { employee_code: T-004, full_name: Farhana Yasmin, staff_type: teacher, designation: Assistant Teacher, gender: female, phone: "01700000020", joining_date: "2026-01-10" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/staff/me:
+    get:
+      tags: [staff]
+      operationId: getMyStaffProfile
+      summary: My staff record, teaching assignments and class-teacher sections
+      description: Any logged-in user linked to a staff record ("my classes"). Uses the active academic year.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffProfile" }
+              example:
+                id: 01927c00-0000-7000-8000-000000000001
+                user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd
+                has_login: true
+                employee_code: T-001
+                full_name: Karim Hossain
+                full_name_bn: করিম হোসেন
+                staff_type: teacher
+                designation: Assistant Teacher
+                gender: male
+                phone: "01700000011"
+                email: null
+                date_of_birth: null
+                joining_date: null
+                nid: ""
+                qualification: ""
+                address: ""
+                status: active
+                created_at: "2026-01-01T00:00:00Z"
+                updated_at: "2026-01-01T00:00:00Z"
+                assignments:
+                  - { id: 01927c00-0000-7000-8000-000000000101, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, academic_year_id: 01927a00-0000-7000-8000-000000000001, class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000031, subject_code: "109", subject_name: Mathematics }
+                class_teacher_of:
+                  - { id: 01927c00-0000-7000-8000-000000000201, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, academic_year_id: 01927a00-0000-7000-8000-000000000001, class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A }
+        "404":
+          description: The user has no staff record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_staff, message: your account is not linked to a staff record, details: {} } }
+
+  /api/v1/staff/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [staff]
+      operationId: getStaff
+      summary: Staff profile with current-year assignments and class-teacher sections
+      description: "Permission: `staff:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffProfile" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [staff]
+      operationId: updateStaff
+      summary: Replace a staff record
+      description: "Permission: `staff:write`. `status` keeps its value when omitted."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffInput" }
+            example: { employee_code: T-001, full_name: Karim Hossain, staff_type: teacher, designation: Senior Teacher, gender: male, status: active }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [staff]
+      operationId: deleteStaff
+      summary: Delete a staff member with no assignments
+      description: "Permission: `staff:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Still has teaching assignments or class-teacher roles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: staff_has_assignments, message: "remove this person's teaching assignments and class-teacher roles first", details: {} } }
+
+  /api/v1/staff/{id}/account:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [staff]
+      operationId: createStaffAccount
+      summary: Create a login for a staff member
+      description: |
+        Permission: `staff:write`. The role follows the staff type: teacher →
+        teacher, admin → school_admin, accountant → accountant, librarian →
+        librarian. Support staff don't get logins.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 72 }
+            example: { email: shirin@dms.edu.bd, password: Teacher@12345 }
+      responses:
+        "201":
+          description: Login created and linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already has a login, or the email is taken
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: account_exists, message: this staff member already has a login, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/teacher-assignments:
+    get:
+      tags: [staff]
+      operationId: listTeacherAssignments
+      summary: Teaching assignments (defaults to the active year)
+      description: "Permission: `staff:read`"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+        - { name: staff_id, in: query, schema: { type: string, format: uuid } }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+        - { name: section_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Assignments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/TeacherAssignment" } }
+    post:
+      tags: [staff]
+      operationId: createTeacherAssignment
+      summary: Assign a teacher to a subject in a section
+      description: |
+        Permission: `staff:write`. The subject must be taught in the section's
+        class; the staff member must be an active teacher (or admin type).
+        One teacher per subject per section per year.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [staff_id, section_id, subject_id]
+              additionalProperties: false
+              properties:
+                staff_id: { type: string, format: uuid }
+                section_id: { type: string, format: uuid }
+                subject_id: { type: string, format: uuid }
+                academic_year_id: { type: string, format: uuid, description: Defaults to the active year }
+            example: { staff_id: 01927c00-0000-7000-8000-000000000001, section_id: 01927a00-0000-7000-8000-000000000020, subject_id: 01927a00-0000-7000-8000-000000000031 }
+      responses:
+        "201":
+          description: Assigned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherAssignment" }
+        "409":
+          description: The subject already has a teacher in the section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: subject_already_assigned, message: this subject already has a teacher in the section, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/teacher-assignments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    delete:
+      tags: [staff]
+      operationId: deleteTeacherAssignment
+      summary: Remove a teaching assignment
+      description: "Permission: `staff:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/teacher-assignments/sections/{sectionId}:
+    parameters:
+      - { name: sectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [staff]
+      operationId: setSectionTeacherAssignments
+      summary: Replace a section's whole subject→teacher matrix
+      description: |
+        Permission: `staff:write`. One transaction. `staff_id: null` (or
+        leaving a subject out) leaves it unassigned.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              additionalProperties: false
+              properties:
+                academic_year_id: { type: string, format: uuid }
+                items:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [subject_id]
+                    properties:
+                      subject_id: { type: string, format: uuid }
+                      staff_id: { type: [string, "null"], format: uuid }
+            example:
+              items:
+                - { subject_id: 01927a00-0000-7000-8000-000000000031, staff_id: 01927c00-0000-7000-8000-000000000001 }
+                - { subject_id: 01927a00-0000-7000-8000-000000000032, staff_id: null }
+      responses:
+        "200":
+          description: The section's assignments after the replace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/TeacherAssignment" } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/class-teachers:
+    get:
+      tags: [staff]
+      operationId: listClassTeachers
+      summary: Class teachers of every section (defaults to the active year)
+      description: "Permission: `staff:read`"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Class teachers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ClassTeacher" } }
+
+  /api/v1/class-teachers/{sectionId}:
+    parameters:
+      - { name: sectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [staff]
+      operationId: setClassTeacher
+      summary: Set (or replace) the class teacher of a section
+      description: "Permission: `staff:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [staff_id]
+              additionalProperties: false
+              properties:
+                staff_id: { type: string, format: uuid }
+                academic_year_id: { type: string, format: uuid }
+            example: { staff_id: 01927c00-0000-7000-8000-000000000001 }
+      responses:
+        "200":
+          description: The class teacher
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassTeacher" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [staff]
+      operationId: removeClassTeacher
+      summary: Remove the class teacher of a section
+      description: "Permission: `staff:write`"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Removed }
+        "404":
+          description: No class teacher set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: class_teacher_not_found, message: this section has no class teacher, details: {} } }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1750,6 +2126,95 @@ components:
               row: { type: integer, description: Spreadsheet row (header = 1) }
               field: { type: string }
               message: { type: string }
+
+    StaffInput:
+      type: object
+      required: [employee_code, full_name, staff_type, gender]
+      additionalProperties: false
+      properties:
+        employee_code: { type: string, maxLength: 30 }
+        full_name: { type: string, maxLength: 150 }
+        full_name_bn: { type: string, maxLength: 150 }
+        staff_type: { type: string, enum: [teacher, admin, accountant, librarian, support] }
+        designation: { type: string, maxLength: 100 }
+        gender: { type: string, enum: [male, female, other] }
+        phone: { type: string, maxLength: 20 }
+        email: { type: [string, "null"], format: email }
+        date_of_birth: { type: [string, "null"], format: date }
+        joining_date: { type: [string, "null"], format: date }
+        nid: { type: string, maxLength: 20 }
+        qualification: { type: string, maxLength: 200 }
+        address: { type: string, maxLength: 500 }
+        status: { type: string, enum: [active, on_leave, resigned, retired] }
+
+    CreateStaffRequest:
+      allOf:
+        - $ref: "#/components/schemas/StaffInput"
+        - type: object
+          properties:
+            user_id: { type: string, format: uuid, description: Link an existing login of the same school }
+
+    Staff:
+      type: object
+      required: [id, user_id, has_login, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: [string, "null"], format: uuid }
+        has_login: { type: boolean }
+        employee_code: { type: string }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        staff_type: { type: string, enum: [teacher, admin, accountant, librarian, support] }
+        designation: { type: string }
+        gender: { type: string }
+        phone: { type: string }
+        email: { type: [string, "null"] }
+        date_of_birth: { type: [string, "null"], format: date }
+        joining_date: { type: [string, "null"], format: date }
+        nid: { type: string }
+        qualification: { type: string }
+        address: { type: string }
+        status: { type: string, enum: [active, on_leave, resigned, retired] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    TeacherAssignment:
+      type: object
+      required: [id, staff_id, staff_name, academic_year_id, class_id, class_name, section_id, section_name, subject_id, subject_code, subject_name]
+      properties:
+        id: { type: string, format: uuid }
+        staff_id: { type: string, format: uuid }
+        staff_name: { type: string }
+        academic_year_id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        subject_id: { type: string, format: uuid }
+        subject_code: { type: string }
+        subject_name: { type: string }
+
+    ClassTeacher:
+      type: object
+      required: [id, staff_id, staff_name, academic_year_id, class_id, class_name, section_id, section_name]
+      properties:
+        id: { type: string, format: uuid }
+        staff_id: { type: string, format: uuid }
+        staff_name: { type: string }
+        academic_year_id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+
+    StaffProfile:
+      allOf:
+        - $ref: "#/components/schemas/Staff"
+        - type: object
+          required: [assignments, class_teacher_of]
+          properties:
+            assignments: { type: array, items: { $ref: "#/components/schemas/TeacherAssignment" } }
+            class_teacher_of: { type: array, items: { $ref: "#/components/schemas/ClassTeacher" } }
 
     LoginRequest:
       type: object
