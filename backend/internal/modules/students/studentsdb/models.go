@@ -58,6 +58,17 @@ type ClassSubject struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
+type ClassTeacher struct {
+	ID             uuid.UUID `json:"id"`
+	SchoolID       uuid.UUID `json:"school_id"`
+	StaffID        uuid.UUID `json:"staff_id"`
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+	ClassID        uuid.UUID `json:"class_id"`
+	SectionID      uuid.UUID `json:"section_id"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
 type Enrollment struct {
 	ID             uuid.UUID  `json:"id"`
 	SchoolID       uuid.UUID  `json:"school_id"`
@@ -165,6 +176,29 @@ type Section struct {
 	DeletedAt *time.Time `json:"deleted_at"`
 }
 
+type Staff struct {
+	ID            uuid.UUID  `json:"id"`
+	SchoolID      uuid.UUID  `json:"school_id"`
+	UserID        *uuid.UUID `json:"user_id"`
+	EmployeeCode  string     `json:"employee_code"`
+	FullName      string     `json:"full_name"`
+	FullNameBn    string     `json:"full_name_bn"`
+	StaffType     string     `json:"staff_type"`
+	Designation   string     `json:"designation"`
+	Gender        string     `json:"gender"`
+	Phone         string     `json:"phone"`
+	Email         *string    `json:"email"`
+	DateOfBirth   *time.Time `json:"date_of_birth"`
+	JoiningDate   *time.Time `json:"joining_date"`
+	Nid           string     `json:"nid"`
+	Qualification string     `json:"qualification"`
+	Address       string     `json:"address"`
+	Status        string     `json:"status"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	DeletedAt     *time.Time `json:"deleted_at"`
+}
+
 type Student struct {
 	ID                  uuid.UUID  `json:"id"`
 	SchoolID            uuid.UUID  `json:"school_id"`
@@ -235,6 +269,18 @@ type Subject struct {
 	CreatedAt          time.Time  `json:"created_at"`
 	UpdatedAt          time.Time  `json:"updated_at"`
 	DeletedAt          *time.Time `json:"deleted_at"`
+}
+
+type TeacherSubjectAssignment struct {
+	ID             uuid.UUID `json:"id"`
+	SchoolID       uuid.UUID `json:"school_id"`
+	StaffID        uuid.UUID `json:"staff_id"`
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+	ClassID        uuid.UUID `json:"class_id"`
+	SectionID      uuid.UUID `json:"section_id"`
+	SubjectID      uuid.UUID `json:"subject_id"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type User struct {

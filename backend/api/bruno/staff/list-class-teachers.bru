@@ -1,0 +1,15 @@
+meta {
+  name: list-class-teachers
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/class-teachers
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

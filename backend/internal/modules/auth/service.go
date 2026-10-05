@@ -15,6 +15,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
 	pauth "github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/tenant"
 )
 
 // Service is the auth module's public API. Other modules and the HTTP
@@ -32,6 +33,8 @@ type Service interface {
 	CreateSchool(ctx context.Context, in CreateSchoolInput) (School, error)
 	GetSchoolByCode(ctx context.Context, code string) (School, error)
 	CreateUser(ctx context.Context, in CreateUserInput) (User, error)
+	// FindUserByEmail finds a user of the caller's school (seed, staff linking).
+	FindUserByEmail(ctx context.Context, email string) (User, error)
 
 	// LoadPrincipal implements platform/auth.PrincipalLoader.
 	LoadPrincipal(ctx context.Context, userID uuid.UUID, schoolID *uuid.UUID) (*pauth.Principal, error)
@@ -520,6 +523,22 @@ func (s *service) CreateUser(ctx context.Context, in CreateUserInput) (User, err
 		return User{}, err
 	}
 	return toUser(created), nil
+}
+
+func (s *service) FindUserByEmail(ctx context.Context, email string) (User, error) {
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return User{}, err
+	}
+	u, err := s.repo.q.GetUserByEmailForLogin(ctx, email)
+	// A user of another school is reported as not found.
+	if isNotFound(err) || (err == nil && (u.SchoolID == nil || *u.SchoolID != sid)) {
+		return User{}, httpx.ErrNotFound
+	}
+	if err != nil {
+		return User{}, wrap("find user by email", err)
+	}
+	return toUser(u), nil
 }
 
 // -------------------------------------------------------------- mapping

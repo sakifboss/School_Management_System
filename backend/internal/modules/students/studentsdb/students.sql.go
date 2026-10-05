@@ -20,18 +20,20 @@ WHERE s.school_id = $1 AND s.deleted_at IS NULL
   AND e.academic_year_id = $2
   AND ($3::uuid IS NULL OR e.class_id = $3)
   AND ($4::uuid IS NULL OR e.section_id = $4)
-  AND ($5::text = '' OR s.status = $5)
-  AND ($6::text = '' OR s.full_name ILIKE '%' || $6 || '%'
-       OR s.full_name_bn ILIKE '%' || $6 || '%' OR s.student_code ILIKE $6 || '%')
+  AND ($5::uuid[] IS NULL OR e.section_id = ANY($5::uuid[]))
+  AND ($6::text = '' OR s.status = $6)
+  AND ($7::text = '' OR s.full_name ILIKE '%' || $7 || '%'
+       OR s.full_name_bn ILIKE '%' || $7 || '%' OR s.student_code ILIKE $7 || '%')
 `
 
 type CountStudentsParams struct {
-	SchoolID       uuid.UUID  `json:"school_id"`
-	AcademicYearID uuid.UUID  `json:"academic_year_id"`
-	ClassID        *uuid.UUID `json:"class_id"`
-	SectionID      *uuid.UUID `json:"section_id"`
-	Status         string     `json:"status"`
-	Search         string     `json:"search"`
+	SchoolID       uuid.UUID   `json:"school_id"`
+	AcademicYearID uuid.UUID   `json:"academic_year_id"`
+	ClassID        *uuid.UUID  `json:"class_id"`
+	SectionID      *uuid.UUID  `json:"section_id"`
+	SectionIds     []uuid.UUID `json:"section_ids"`
+	Status         string      `json:"status"`
+	Search         string      `json:"search"`
 }
 
 func (q *Queries) CountStudents(ctx context.Context, arg CountStudentsParams) (int64, error) {
@@ -40,6 +42,7 @@ func (q *Queries) CountStudents(ctx context.Context, arg CountStudentsParams) (i
 		arg.AcademicYearID,
 		arg.ClassID,
 		arg.SectionID,
+		arg.SectionIds,
 		arg.Status,
 		arg.Search,
 	)
@@ -193,22 +196,24 @@ WHERE s.school_id = $1 AND s.deleted_at IS NULL
   AND e.academic_year_id = $2
   AND ($3::uuid IS NULL OR e.class_id = $3)
   AND ($4::uuid IS NULL OR e.section_id = $4)
-  AND ($5::text = '' OR s.status = $5)
-  AND ($6::text = '' OR s.full_name ILIKE '%' || $6 || '%'
-       OR s.full_name_bn ILIKE '%' || $6 || '%' OR s.student_code ILIKE $6 || '%')
+  AND ($5::uuid[] IS NULL OR e.section_id = ANY($5::uuid[]))
+  AND ($6::text = '' OR s.status = $6)
+  AND ($7::text = '' OR s.full_name ILIKE '%' || $7 || '%'
+       OR s.full_name_bn ILIKE '%' || $7 || '%' OR s.student_code ILIKE $7 || '%')
 ORDER BY CASE WHEN $4::uuid IS NOT NULL THEN e.roll END, s.student_code
-LIMIT $8 OFFSET $7
+LIMIT $9 OFFSET $8
 `
 
 type ListStudentsParams struct {
-	SchoolID       uuid.UUID  `json:"school_id"`
-	AcademicYearID uuid.UUID  `json:"academic_year_id"`
-	ClassID        *uuid.UUID `json:"class_id"`
-	SectionID      *uuid.UUID `json:"section_id"`
-	Status         string     `json:"status"`
-	Search         string     `json:"search"`
-	Off            int32      `json:"off"`
-	Lim            int32      `json:"lim"`
+	SchoolID       uuid.UUID   `json:"school_id"`
+	AcademicYearID uuid.UUID   `json:"academic_year_id"`
+	ClassID        *uuid.UUID  `json:"class_id"`
+	SectionID      *uuid.UUID  `json:"section_id"`
+	SectionIds     []uuid.UUID `json:"section_ids"`
+	Status         string      `json:"status"`
+	Search         string      `json:"search"`
+	Off            int32       `json:"off"`
+	Lim            int32       `json:"lim"`
 }
 
 type ListStudentsRow struct {
@@ -246,6 +251,7 @@ func (q *Queries) ListStudents(ctx context.Context, arg ListStudentsParams) ([]L
 		arg.AcademicYearID,
 		arg.ClassID,
 		arg.SectionID,
+		arg.SectionIds,
 		arg.Status,
 		arg.Search,
 		arg.Off,

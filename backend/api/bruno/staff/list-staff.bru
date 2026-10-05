@@ -1,0 +1,15 @@
+meta {
+  name: list-staff
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/staff?staff_type=teacher
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

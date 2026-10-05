@@ -18,6 +18,7 @@ import (
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
@@ -87,19 +88,30 @@ func run() error {
 		return err
 	}
 
-	// academics and students reference each other: students needs academics
-	// to validate placements, and academics asks students whether a section
-	// or year is still in use before deleting it. The closures below read
-	// studentsSvc when called (after it is assigned), which breaks the cycle.
-	var studentsSvc students.Service
+	// academics is used by students and staff, and asks them in turn whether
+	// a section or year is still in use before deleting it. The closures read
+	// studentsSvc/staffSvc when called (after they are assigned), which
+	// breaks the construction cycle.
+	var (
+		studentsSvc students.Service
+		staffSvc    staff.Service
+	)
 	academicsSvc := academics.NewService(pool, academics.WithUsageChecker(academics.UsageFuncs{
-		Section: func(ctx context.Context, id uuid.UUID) (bool, error) { return studentsSvc.SectionInUse(ctx, id) },
-		Year:    func(ctx context.Context, id uuid.UUID) (bool, error) { return studentsSvc.AcademicYearInUse(ctx, id) },
+		Section: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			if used, err := studentsSvc.SectionInUse(ctx, id); err != nil || used {
+				return used, err
+			}
+			return staffSvc.SectionInUse(ctx, id)
+		},
+		Year: func(ctx context.Context, id uuid.UUID) (bool, error) { return studentsSvc.AcademicYearInUse(ctx, id) },
 	}))
-	studentsSvc = students.NewService(pool, academicsSvc, store)
+	staffSvc = staff.NewService(pool, academicsSvc, authSvc)
+	// Teachers only see students of their own sections (staff decides which).
+	studentsSvc = students.NewService(pool, academicsSvc, store, students.WithSectionScope(staffSvc))
 
 	academicsHandler := academics.NewHandler(academicsSvc)
 	studentsHandler := students.NewHandler(studentsSvc)
+	staffHandler := staff.NewHandler(staffSvc)
 
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(tokens, authSvc)
@@ -116,6 +128,7 @@ func run() error {
 			func(r chi.Router) { authHandler.Routes(r, authn) },
 			func(r chi.Router) { academicsHandler.Routes(r, authn) },
 			func(r chi.Router) { studentsHandler.Routes(r, authn) },
+			func(r chi.Router) { staffHandler.Routes(r, authn) },
 		},
 	})
 

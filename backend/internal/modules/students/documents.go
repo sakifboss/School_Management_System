@@ -11,6 +11,7 @@ import (
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students/studentsdb"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/tenant"
 )
@@ -97,6 +98,13 @@ func (s *service) UploadDocument(ctx context.Context, studentID uuid.UUID, up Do
 // OpenDocument returns the document's metadata and its content. The caller
 // must close the reader.
 func (s *service) OpenDocument(ctx context.Context, studentID, docID uuid.UUID) (Document, io.ReadCloser, error) {
+	// GetStudent applies the section scope (404 for other sections' students).
+	if _, err := s.GetStudent(ctx, studentID); err != nil {
+		if httpx.AsAppError(err).Status == 404 {
+			return Document{}, nil, ErrDocumentNotFound
+		}
+		return Document{}, nil, err
+	}
 	doc, err := s.getDocument(ctx, studentID, docID)
 	if err != nil {
 		return Document{}, nil, err

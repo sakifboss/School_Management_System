@@ -1,0 +1,23 @@
+meta {
+  name: create-staff
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/staff
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"employee_code": "T-004", "full_name": "Farhana Yasmin", "staff_type": "teacher", "designation": "Assistant Teacher", "gender": "female", "phone": "01700000020"}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("staffId", res.body.id);
+}

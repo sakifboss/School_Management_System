@@ -1,0 +1,19 @@
+meta {
+  name: create-assignment
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/teacher-assignments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"staff_id": "{{staffId}}", "section_id": "{{sectionId}}", "subject_id": "{{subjectId}}"}
+}

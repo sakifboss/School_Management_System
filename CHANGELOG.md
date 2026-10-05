@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 4: Teachers & staff
+- Tables: `staff` (optional linked login), `teacher_subject_assignments` (one teacher per subject/section/year), `class_teachers`.
+- Permissions `staff:read`, `staff:write` and `sections:all`.
+- Staff CRUD, `POST /staff/{id}/account` (login with role from staff type), `GET /staff/me` ("my classes").
+- Teacher assignments: create/delete, list with filters, replace a section's subject→teacher matrix in one transaction.
+- Class teachers per section per year.
+- Section scope enforced in services: teachers only see students of their own sections (403/404 otherwise); `CanTeachSubject` for later phases.
+- Academics refuses to delete sections that have assignments or a class teacher.
+- Auth `FindUserByEmail` (tenant scoped); `testutil.AsUser`.
+- Seed: 6 staff, 7 assignments, 3 class teachers.
+
+### Fixed
+- Validation error paths no longer include embedded Go struct names (e.g. `staffBody.employee_code` → `employee_code`).
+
 ### Added — Phase 3: Students, guardians, enrollments
 - Tables: `students`, `student_code_counters`, `guardians` (phone unique per school), `student_guardians` (one primary), `enrollments` (unique per student/year, roll unique per year/section), `student_documents`.
 - Permissions `students:read` / `students:write`.

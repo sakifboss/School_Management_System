@@ -13,6 +13,7 @@ import (
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
@@ -89,6 +90,7 @@ func run() error {
 		return err
 	}
 	studentsSvc := students.NewService(pool, academicsSvc, store)
+	staffSvc := staff.NewService(pool, academicsSvc, svc)
 
 	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
@@ -103,6 +105,9 @@ func run() error {
 			}
 			if err := seedStudents(ctx, academicsSvc, studentsSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed students: %w", err)
+			}
+			if err := seedStaff(ctx, academicsSvc, svc, staffSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed staff: %w", err)
 			}
 		}
 		for _, du := range ds.users {
