@@ -34,3 +34,7 @@ RETURNING *;
 -- name: SoftDeleteAcademicYear :exec
 UPDATE academic_years SET deleted_at = now()
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL;
+
+-- name: GetActiveAcademicYear :one
+SELECT * FROM academic_years
+WHERE school_id = $1 AND is_active AND deleted_at IS NULL;

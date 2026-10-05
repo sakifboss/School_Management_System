@@ -126,6 +126,28 @@ func (q *Queries) GetAcademicYear(ctx context.Context, arg GetAcademicYearParams
 	return i, err
 }
 
+const getActiveAcademicYear = `-- name: GetActiveAcademicYear :one
+SELECT id, school_id, name, start_date, end_date, is_active, created_at, updated_at, deleted_at FROM academic_years
+WHERE school_id = $1 AND is_active AND deleted_at IS NULL
+`
+
+func (q *Queries) GetActiveAcademicYear(ctx context.Context, schoolID uuid.UUID) (AcademicYear, error) {
+	row := q.db.QueryRow(ctx, getActiveAcademicYear, schoolID)
+	var i AcademicYear
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.Name,
+		&i.StartDate,
+		&i.EndDate,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const listAcademicYears = `-- name: ListAcademicYears :many
 SELECT id, school_id, name, start_date, end_date, is_active, created_at, updated_at, deleted_at FROM academic_years
 WHERE school_id = $1 AND deleted_at IS NULL
