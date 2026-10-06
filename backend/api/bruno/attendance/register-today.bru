@@ -1,0 +1,15 @@
+meta {
+  name: register-today
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/attendance/sections/{{sectionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

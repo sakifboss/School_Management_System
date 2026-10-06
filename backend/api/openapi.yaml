@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -42,6 +42,8 @@ tags:
       guardian directory is 403.
   - name: staff
     description: Staff, login accounts, teacher-subject assignments, class teachers
+  - name: attendance
+    description: Daily student attendance, edit rules and reports
 
 paths:
   /healthz:
@@ -1708,6 +1710,176 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: class_teacher_not_found, message: this section has no class teacher, details: {} } }
 
+  /api/v1/attendance/sections/{sectionId}:
+    parameters:
+      - { name: sectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [attendance]
+      operationId: getAttendanceRegister
+      summary: A section's register for one day
+      description: |
+        Permission: `attendance:read`. Every active student of the section in
+        roll order; `status` is null for students not marked yet. `editable`
+        tells the UI whether the caller may save this day. Teachers only see
+        their own sections (403 `section_not_assigned`).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: Defaults to today (Asia/Dhaka) }
+      responses:
+        "200":
+          description: Register
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceRegister" }
+              example:
+                date: "2026-03-10"
+                academic_year_id: 01927a00-0000-7000-8000-000000000001
+                class_id: 01927a00-0000-7000-8000-000000000010
+                class_name: Class 6
+                section_id: 01927a00-0000-7000-8000-000000000020
+                section_name: A
+                editable: true
+                summary: { present: 1, absent: 1, late: 0, leave: 0, marked: 2, percentage: 50 }
+                unmarked: 1
+                entries:
+                  - { enrollment_id: 01927b00-0000-7000-8000-000000000101, student_id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, roll: 1, status: present, remarks: "" }
+                  - { enrollment_id: 01927b00-0000-7000-8000-000000000102, student_id: 01927b00-0000-7000-8000-000000000002, student_code: "20260002", full_name: Ayesha Siddika, full_name_bn: আয়েশা সিদ্দিকা, roll: 2, status: absent, remarks: fever }
+                  - { enrollment_id: 01927b00-0000-7000-8000-000000000103, student_id: 01927b00-0000-7000-8000-000000000003, student_code: "20260003", full_name: Tanvir Ahmed, full_name_bn: তানভীর আহমেদ, roll: 3, status: null, remarks: "" }
+        "403":
+          description: Not assigned to this section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: section_not_assigned, message: you are not assigned to this section, details: {} } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    put:
+      tags: [attendance]
+      operationId: markAttendance
+      summary: Mark a whole section for one day
+      description: |
+        Permission: `attendance:write`. Saves (upserts) the given students'
+        statuses in one transaction; send every student for a full register.
+        - Today: allowed for teachers of the section.
+        - Past days: also needs `attendance:edit_past` (admins); each save is
+          written to the audit log with before/after statuses.
+        - Future days and days outside the active academic year are refused.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarkAttendanceRequest" }
+            example:
+              date: "2026-03-10"
+              records:
+                - { enrollment_id: 01927b00-0000-7000-8000-000000000101, status: present }
+                - { enrollment_id: 01927b00-0000-7000-8000-000000000102, status: absent, remarks: fever }
+                - { enrollment_id: 01927b00-0000-7000-8000-000000000103, status: late }
+      responses:
+        "200":
+          description: The register after saving
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceRegister" }
+        "403":
+          description: Not assigned to the section, or a past day without attendance:edit_past
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: past_edit_forbidden, message: only an admin can change attendance of a past day, details: {} } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/attendance/reports/daily:
+    get:
+      tags: [attendance]
+      operationId: dailyAttendanceReport
+      summary: Per-section summary for one day
+      description: "Permission: `attendance:read`. Teachers get only their own sections."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: Defaults to today }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Daily summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DailyAttendanceReport" }
+              example:
+                date: "2026-03-10"
+                data:
+                  - { class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, enrolled: 3, unmarked: 0, present: 2, absent: 1, late: 0, leave: 0, marked: 3, percentage: 66.67 }
+                total: { present: 2, absent: 1, late: 0, leave: 0, marked: 3, percentage: 66.67 }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/attendance/reports/monthly:
+    get:
+      tags: [attendance]
+      operationId: monthlyAttendanceReport
+      summary: Per-student totals for a month (JSON or CSV)
+      description: |
+        Permission: `attendance:read`. `percentage` = (present + late) /
+        (marked days − leave) × 100, 2 decimals; null when nothing to measure.
+        `format=csv` downloads a UTF-8 CSV (Excel-friendly) named
+        `attendance-<class>-<section>-<YYYY-MM>.csv`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: section_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: month, in: query, schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" }, example: "2026-03", description: Defaults to the current month }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv], default: json } }
+      responses:
+        "200":
+          description: Monthly report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonthlyAttendanceReport" }
+              example:
+                month: "2026-03"
+                class_name: Class 6
+                section_id: 01927a00-0000-7000-8000-000000000020
+                section_name: A
+                data:
+                  - { enrollment_id: 01927b00-0000-7000-8000-000000000101, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, roll: 1, present: 18, absent: 1, late: 1, leave: 2, marked: 22, percentage: 95 }
+            text/csv:
+              schema: { type: string }
+        "403":
+          description: Not assigned to this section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: section_not_assigned, message: you are not assigned to this section, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/attendance/enrollments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [attendance]
+      operationId: studentAttendance
+      summary: One student's daily records (profile tab)
+      description: "Permission: `attendance:read`. Default range: the current month so far. Max one year."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Records and summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentAttendance" }
+              example:
+                enrollment_id: 01927b00-0000-7000-8000-000000000102
+                from: "2026-03-01"
+                to: "2026-03-10"
+                summary: { present: 6, absent: 1, late: 0, leave: 0, marked: 7, percentage: 85.71 }
+                days:
+                  - { date: "2026-03-09", status: absent, remarks: fever }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2215,6 +2387,126 @@ components:
           properties:
             assignments: { type: array, items: { $ref: "#/components/schemas/TeacherAssignment" } }
             class_teacher_of: { type: array, items: { $ref: "#/components/schemas/ClassTeacher" } }
+
+    AttendanceCounts:
+      type: object
+      required: [present, absent, late, leave, marked, percentage]
+      properties:
+        present: { type: integer }
+        absent: { type: integer }
+        late: { type: integer }
+        leave: { type: integer }
+        marked: { type: integer }
+        percentage:
+          type: [number, "null"]
+          description: (present + late) / (marked − leave) × 100, 2 decimals; null when nothing to measure
+
+    AttendanceEntry:
+      type: object
+      required: [enrollment_id, student_id, student_code, full_name, full_name_bn, roll, status, remarks]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        student_code: { type: string }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        roll: { type: integer }
+        status: { type: [string, "null"], enum: [present, absent, late, leave, null] }
+        remarks: { type: string }
+
+    AttendanceRegister:
+      type: object
+      required: [date, academic_year_id, class_id, class_name, section_id, section_name, editable, summary, unmarked, entries]
+      properties:
+        date: { type: string, format: date }
+        academic_year_id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        editable: { type: boolean }
+        summary: { $ref: "#/components/schemas/AttendanceCounts" }
+        unmarked: { type: integer }
+        entries: { type: array, items: { $ref: "#/components/schemas/AttendanceEntry" } }
+
+    MarkAttendanceRequest:
+      type: object
+      required: [records]
+      additionalProperties: false
+      properties:
+        date: { type: string, format: date, description: Defaults to today (Asia/Dhaka) }
+        records:
+          type: array
+          minItems: 1
+          maxItems: 300
+          items:
+            type: object
+            required: [enrollment_id, status]
+            properties:
+              enrollment_id: { type: string, format: uuid }
+              status: { type: string, enum: [present, absent, late, leave] }
+              remarks: { type: string, maxLength: 200 }
+
+    DailyAttendanceReport:
+      type: object
+      required: [date, data, total]
+      properties:
+        date: { type: string, format: date }
+        data:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/AttendanceCounts"
+              - type: object
+                required: [class_id, class_name, section_id, section_name, enrolled, unmarked]
+                properties:
+                  class_id: { type: string, format: uuid }
+                  class_name: { type: string }
+                  section_id: { type: string, format: uuid }
+                  section_name: { type: string }
+                  enrolled: { type: integer }
+                  unmarked: { type: integer }
+        total: { $ref: "#/components/schemas/AttendanceCounts" }
+
+    MonthlyAttendanceReport:
+      type: object
+      required: [month, class_name, section_id, section_name, data]
+      properties:
+        month: { type: string, example: "2026-03" }
+        class_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        data:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/AttendanceCounts"
+              - type: object
+                required: [enrollment_id, student_code, full_name, full_name_bn, roll]
+                properties:
+                  enrollment_id: { type: string, format: uuid }
+                  student_code: { type: string }
+                  full_name: { type: string }
+                  full_name_bn: { type: string }
+                  roll: { type: integer }
+
+    StudentAttendance:
+      type: object
+      required: [enrollment_id, from, to, summary, days]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        summary: { $ref: "#/components/schemas/AttendanceCounts" }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, status, remarks]
+            properties:
+              date: { type: string, format: date }
+              status: { type: string, enum: [present, absent, late, leave] }
+              remarks: { type: string }
 
     LoginRequest:
       type: object

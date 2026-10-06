@@ -1,0 +1,15 @@
+meta {
+  name: monthly-report-csv
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/attendance/reports/monthly?section_id={{sectionId}}&format=csv
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
