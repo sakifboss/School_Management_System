@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Marksheet</title>
+<style>
+  @font-face {
+    font-family: "Noto Sans Bengali";
+    src: url("{{.FontURL}}") format("truetype");
+    font-weight: 100 900;
+  }
+  @page { size: A4; margin: 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Bengali", sans-serif; font-size: 11pt; color: #111; margin: 0; }
+  header { text-align: center; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+  header h1 { font-size: 18pt; margin: 0; }
+  header .sub { font-size: 10pt; color: #444; }
+  .title { text-align: center; font-size: 13pt; font-weight: 700; margin: 6px 0 10px; }
+  .info { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  .info td { padding: 2px 4px; }
+  .info td.k { color: #444; width: 22%; }
+  table.marks { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  table.marks th, table.marks td { border: 1px solid #555; padding: 4px; text-align: center; }
+  table.marks th { background: #eee; }
+  table.marks td.subject { text-align: left; }
+  .opt { font-size: 8pt; color: #555; }
+  .fail { color: #b00020; font-weight: 700; }
+  .summary { margin-top: 12px; width: 100%; border-collapse: collapse; }
+  .summary td { border: 1px solid #555; padding: 6px; text-align: center; }
+  .summary .big { font-size: 15pt; font-weight: 700; }
+  footer { margin-top: 40px; display: flex; justify-content: space-between; font-size: 10pt; }
+  footer div { border-top: 1px solid #111; padding-top: 4px; width: 30%; text-align: center; }
+  .scale { margin-top: 14px; font-size: 8pt; color: #444; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{.School.Name}}</h1>
+  {{if .School.Address}}<div class="sub">{{.School.Address}}{{if .School.Phone}} · {{.School.Phone}}{{end}}</div>{{end}}
+</header>
+
+<div class="title">একাডেমিক ট্রান্সক্রিপ্ট · Academic Transcript<br>{{.Exam.Name}}</div>
+
+<table class="info">
+  <tr><td class="k">নাম / Name</td><td><b>{{.FullName}}</b>{{if .FullNameBn}} ({{.FullNameBn}}){{end}}</td>
+      <td class="k">ভর্তি নং / Student ID</td><td>{{.StudentCode}}</td></tr>
+  <tr><td class="k">শ্রেণি / Class</td><td>{{.ClassName}}</td>
+      <td class="k">শাখা / Section</td><td>{{.SectionName}}</td></tr>
+  <tr><td class="k">রোল / Roll</td><td>{{.Roll}}</td>
+      <td class="k">মেধাক্রম / Position</td><td>{{if .MeritPosition}}{{deref .MeritPosition}} / {{.SectionSize}}{{else}}—{{end}}</td></tr>
+</table>
+
+<table class="marks">
+  <thead>
+    <tr>
+      <th>বিষয় / Subject</th><th>সৃজনশীল<br>CQ</th><th>বহুনির্বাচনী<br>MCQ</th><th>ব্যবহারিক<br>Practical</th>
+      <th>মোট<br>Total</th><th>পূর্ণমান<br>Full</th><th>গ্রেড<br>Grade</th><th>জিপি<br>GP</th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .Subjects}}
+    <tr>
+      <td class="subject">{{if .NameBn}}{{.NameBn}}<br>{{end}}<span>{{.Code}} · {{.Name}}</span>{{if .Optional}} <span class="opt">(ঐচ্ছিক / optional)</span>{{end}}</td>
+      <td>{{part .CQ .CQFull .Absent}}</td>
+      <td>{{part .MCQ .MCQFull .Absent}}</td>
+      <td>{{part .Practical .PracticalFull .Absent}}</td>
+      <td>{{if .Absent}}অনুপস্থিত{{else}}{{.Obtained}}{{end}}</td>
+      <td>{{.Full}}</td>
+      <td{{if .Failed}} class="fail"{{end}}>{{.Letter}}</td>
+      <td{{if .Failed}} class="fail"{{end}}>{{gpa .GradePoint}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+
+<table class="summary">
+  <tr>
+    <td>মোট নম্বর / Total<br><span class="big">{{.TotalMarks}} / {{.FullMarks}}</span></td>
+    <td>জিপিএ / GPA<br><span class="big{{if not .Passed}} fail{{end}}">{{gpa .GPA}}</span></td>
+    <td>গ্রেড / Grade<br><span class="big{{if not .Passed}} fail{{end}}">{{.Letter}}</span></td>
+    <td>ফলাফল / Result<br><span class="big{{if not .Passed}} fail{{end}}">{{if .Passed}}উত্তীর্ণ · Passed{{else}}অনুত্তীর্ণ · Failed{{end}}</span></td>
+  </tr>
+</table>
+
+<div class="scale">
+  A+ 80–100 = 5.00 · A 70–79 = 4.00 · A- 60–69 = 3.50 · B 50–59 = 3.00 · C 40–49 = 2.00 · D 33–39 = 1.00 · F 0–32 = 0.00.
+  Each part (CQ/MCQ/Practical) must reach its pass mark. Any failed compulsory subject makes the GPA 0.00.
+  For the optional subject only the grade point above 2.00 is added.
+</div>
+
+<footer>
+  <div>শ্রেণি শিক্ষক / Class Teacher</div>
+  <div>অভিভাবক / Guardian</div>
+  <div>প্রধান শিক্ষক / Head Teacher</div>
+</footer>
+</body>
+</html>
