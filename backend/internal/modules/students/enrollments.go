@@ -246,6 +246,27 @@ func assignRolls(in PromotionInput, byID map[uuid.UUID]studentsdb.Enrollment, ta
 	return rolls, nil
 }
 
+func (s *service) ListRoster(ctx context.Context, sectionID, academicYearID uuid.UUID) ([]RosterEntry, error) {
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.repo.q.ListSectionRoster(ctx, studentsdb.ListSectionRosterParams{
+		SchoolID: sid, SectionID: sectionID, AcademicYearID: academicYearID,
+	})
+	if err != nil {
+		return nil, wrap("list roster", err)
+	}
+	out := make([]RosterEntry, len(rows))
+	for i, r := range rows {
+		out[i] = RosterEntry{
+			EnrollmentID: r.EnrollmentID, StudentID: r.StudentID, StudentCode: r.StudentCode,
+			FullName: r.FullName, FullNameBn: r.FullNameBn, Roll: int(r.Roll),
+		}
+	}
+	return out, nil
+}
+
 // SectionInUse reports whether any enrollment uses the section. The
 // academics module calls this before deleting a section.
 func (s *service) SectionInUse(ctx context.Context, sectionID uuid.UUID) (bool, error) {

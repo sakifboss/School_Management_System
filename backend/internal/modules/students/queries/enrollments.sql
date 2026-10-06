@@ -48,3 +48,12 @@ WHERE section_id = $1 AND school_id = $2 AND deleted_at IS NULL;
 -- name: CountEnrollmentsInYear :one
 SELECT count(*) FROM enrollments
 WHERE academic_year_id = $1 AND school_id = $2 AND deleted_at IS NULL;
+
+-- Active enrollments of a section in a year, in roll order (attendance, marks).
+-- name: ListSectionRoster :many
+SELECT e.id AS enrollment_id, e.student_id, e.roll, s.student_code, s.full_name, s.full_name_bn
+FROM enrollments e
+JOIN students s ON s.id = e.student_id AND s.school_id = e.school_id AND s.deleted_at IS NULL
+WHERE e.school_id = sqlc.arg(school_id) AND e.section_id = sqlc.arg(section_id)
+  AND e.academic_year_id = sqlc.arg(academic_year_id) AND e.status = 'active' AND e.deleted_at IS NULL
+ORDER BY e.roll;
