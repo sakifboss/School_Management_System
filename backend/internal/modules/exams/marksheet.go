@@ -22,6 +22,11 @@ type Schools interface {
 	CurrentSchool(ctx context.Context) (SchoolInfo, error)
 }
 
+// SchoolsFunc adapts a function to Schools (main.go wraps the auth module).
+type SchoolsFunc func(ctx context.Context) (SchoolInfo, error)
+
+func (f SchoolsFunc) CurrentSchool(ctx context.Context) (SchoolInfo, error) { return f(ctx) }
+
 // PDFRenderer turns a self-contained HTML page into PDF bytes.
 type PDFRenderer interface {
 	RenderPDF(ctx context.Context, html string) ([]byte, error)

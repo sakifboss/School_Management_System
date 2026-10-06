@@ -17,6 +17,14 @@ jobs:
   build-test:
     name: build & test
     runs-on: ubuntu-latest
+    services:
+      # Headless Chrome for the PDF tests (marksheets).
+      chrome:
+        image: chromedp/headless-shell:latest
+        ports:
+          - 9222:9222
+    env:
+      CHROME_URL: ws://localhost:9222
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6

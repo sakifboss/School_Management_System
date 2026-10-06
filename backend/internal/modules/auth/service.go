@@ -35,6 +35,8 @@ type Service interface {
 	CreateUser(ctx context.Context, in CreateUserInput) (User, error)
 	// FindUserByEmail finds a user of the caller's school (seed, staff linking).
 	FindUserByEmail(ctx context.Context, email string) (User, error)
+	// CurrentSchool returns the caller's school (marksheets, letterheads).
+	CurrentSchool(ctx context.Context) (School, error)
 
 	// LoadPrincipal implements platform/auth.PrincipalLoader.
 	LoadPrincipal(ctx context.Context, userID uuid.UUID, schoolID *uuid.UUID) (*pauth.Principal, error)
@@ -523,6 +525,18 @@ func (s *service) CreateUser(ctx context.Context, in CreateUserInput) (User, err
 		return User{}, err
 	}
 	return toUser(created), nil
+}
+
+func (s *service) CurrentSchool(ctx context.Context) (School, error) {
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return School{}, err
+	}
+	sc, err := s.repo.q.GetSchool(ctx, sid)
+	if err != nil {
+		return School{}, wrap("get school", err)
+	}
+	return toSchool(sc), nil
 }
 
 func (s *service) FindUserByEmail(ctx context.Context, email string) (User, error) {
