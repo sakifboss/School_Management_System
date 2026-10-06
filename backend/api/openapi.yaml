@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.6.0
+  version: 0.7.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -44,6 +44,8 @@ tags:
     description: Staff, login accounts, teacher-subject assignments, class teachers
   - name: attendance
     description: Daily student attendance, edit rules and reports
+  - name: exams
+    description: Exams, marks entry, GPA results, merit lists and marksheet PDFs
 
 paths:
   /healthz:
@@ -1880,6 +1882,453 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
+  /api/v1/exams:
+    get:
+      tags: [exams]
+      operationId: listExams
+      summary: List exams (defaults to the active academic year)
+      description: "Permission: `exams:read`. `subjects` is empty in the list; use GET /exams/{id} for details."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Exams
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Exam" } }
+    post:
+      tags: [exams]
+      operationId: createExam
+      summary: Create an exam for a class
+      description: |
+        Permission: `exams:write`. The class's subjects are copied into the
+        exam with their marks schemes and optional flag (edit them with
+        PUT /exams/{id}/subjects/{examSubjectId} before marks are entered).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id, name]
+              additionalProperties: false
+              properties:
+                class_id: { type: string, format: uuid }
+                academic_year_id: { type: string, format: uuid, description: Defaults to the active year }
+                name: { type: string, maxLength: 100 }
+                start_date: { type: [string, "null"], format: date }
+                end_date: { type: [string, "null"], format: date }
+            example: { class_id: 01927a00-0000-7000-8000-000000000010, name: Half Yearly, start_date: "2026-06-01", end_date: "2026-06-15" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Exam" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/exams/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [exams]
+      operationId: getExam
+      summary: Exam with its subjects and marks schemes
+      description: "Permission: `exams:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Exam
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Exam" }
+              example:
+                id: 01927d00-0000-7000-8000-000000000001
+                academic_year_id: 01927a00-0000-7000-8000-000000000001
+                class_id: 01927a00-0000-7000-8000-000000000010
+                class_name: Class 9
+                name: Half Yearly
+                start_date: "2026-06-01"
+                end_date: "2026-06-15"
+                status: draft
+                published_at: null
+                created_at: "2026-05-20T04:00:00Z"
+                updated_at: "2026-05-20T04:00:00Z"
+                subjects:
+                  - { id: 01927d00-0000-7000-8000-000000000101, subject_id: 01927a00-0000-7000-8000-000000000031, code: "109", name: Mathematics, name_bn: গণিত, exam_date: null, is_optional: false, cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10, practical_full_marks: 0, practical_pass_marks: 0, total_full_marks: 100 }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [exams]
+      operationId: updateExam
+      summary: Rename / re-date a draft exam
+      description: "Permission: `exams:write`. 409 `exam_locked` once published."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 100 }
+                start_date: { type: [string, "null"], format: date }
+                end_date: { type: [string, "null"], format: date }
+            example: { name: Half Yearly 2026, start_date: "2026-06-02" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Exam" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+    delete:
+      tags: [exams]
+      operationId: deleteExam
+      summary: Delete a draft exam without marks
+      description: "Permission: `exams:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "409":
+          description: Published, or marks exist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: exam_has_marks, message: marks have been entered; this can no longer be changed, details: {} } }
+
+  /api/v1/exams/{id}/subjects/{examSubjectId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: examSubjectId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [exams]
+      operationId: updateExamSubject
+      summary: Set an exam subject's date and marks scheme
+      description: "Permission: `exams:write`. The scheme can't change once marks exist for the subject (date can)."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                exam_date: { type: [string, "null"], format: date }
+                cq_full_marks: { type: integer, minimum: 0 }
+                cq_pass_marks: { type: integer, minimum: 0 }
+                mcq_full_marks: { type: integer, minimum: 0 }
+                mcq_pass_marks: { type: integer, minimum: 0 }
+                practical_full_marks: { type: integer, minimum: 0 }
+                practical_pass_marks: { type: integer, minimum: 0 }
+            example: { exam_date: "2026-06-03", cq_full_marks: 70, cq_pass_marks: 23, mcq_full_marks: 30, mcq_pass_marks: 10 }
+      responses:
+        "200":
+          description: Updated subject
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExamSubject" }
+        "409":
+          description: Marks exist / exam published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: exam_has_marks, message: marks have been entered; this can no longer be changed, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/exams/{id}/marks:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [exams]
+      operationId: getMarksGrid
+      summary: Marks of one subject for one section (spreadsheet grid)
+      description: |
+        Permission: `exams:read`. Every active student in roll order; null
+        parts are not entered. Teachers can open any of their sections;
+        `editable` is true only for the subject's own teacher while the exam
+        is a draft.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: exam_subject_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: section_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Grid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarksGrid" }
+        "403":
+          description: Not assigned to the section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: section_not_assigned, message: you are not assigned to this section, details: {} } }
+    put:
+      tags: [exams]
+      operationId: saveMarks
+      summary: Save marks (one row or a whole section)
+      description: |
+        Permission: `marks:write`, and the caller must be the teacher assigned
+        to this subject in this section (or have `sections:all`). Each part
+        must be 0..full marks; parts the subject lacks must be null. Locked
+        after publishing (409 `exam_locked`). Every change is audited.
+        Send one row for per-row autosave.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exam_subject_id, section_id, rows]
+              additionalProperties: false
+              properties:
+                exam_subject_id: { type: string, format: uuid }
+                section_id: { type: string, format: uuid }
+                rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 300
+                  items:
+                    type: object
+                    required: [enrollment_id]
+                    properties:
+                      enrollment_id: { type: string, format: uuid }
+                      cq: { type: [integer, "null"], minimum: 0 }
+                      mcq: { type: [integer, "null"], minimum: 0 }
+                      practical: { type: [integer, "null"], minimum: 0 }
+                      is_absent: { type: boolean, default: false }
+            example:
+              exam_subject_id: 01927d00-0000-7000-8000-000000000101
+              section_id: 01927a00-0000-7000-8000-000000000020
+              rows:
+                - { enrollment_id: 01927b00-0000-7000-8000-000000000101, cq: 62, mcq: 28 }
+                - { enrollment_id: 01927b00-0000-7000-8000-000000000102, is_absent: true }
+      responses:
+        "200":
+          description: The grid after saving
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarksGrid" }
+        "403":
+          description: Not this subject's teacher
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: subject_not_assigned, message: you are not assigned to teach this subject in this section, details: {} } }
+        "409":
+          description: Exam published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: exam_locked, message: results are published; marks are locked until the exam is unlocked, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/exams/{id}/publish:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [exams]
+      operationId: publishExam
+      summary: Compute results, rank sections and lock marks
+      description: |
+        Permission: `exams:publish`. Runs the GPA engine for every student of
+        the class, stores results with merit positions per section, and locks
+        marks. Missing marks block publishing (409 `marks_missing` with counts
+        per subject) unless `allow_missing: true`, which counts them as absent.
+        Body is optional.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                allow_missing: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exam, students, passed, failed]
+                properties:
+                  exam: { $ref: "#/components/schemas/Exam" }
+                  students: { type: integer }
+                  passed: { type: integer }
+                  failed: { type: integer }
+        "409":
+          description: Marks missing, or already published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: marks_missing, message: "3 marks are not entered yet; enter them or publish with allow_missing", details: { missing_total: 3, missing_by_subject: { "107": 2, "109": 1 } } } }
+
+  /api/v1/exams/{id}/unlock:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [exams]
+      operationId: unlockExam
+      summary: Reopen a published exam for corrections (audited)
+      description: "Permission: `exams:publish`. Results are removed until the next publish."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+            example: { reason: English 1st paper scripts re-checked }
+      responses:
+        "200":
+          description: Back to draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Exam" }
+        "409":
+          description: Not published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: exam_not_published, message: results are not published yet, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/exams/{id}/results:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [exams]
+      operationId: sectionResults
+      summary: Merit list of a section
+      description: |
+        Permission: `exams:read`. Published exams only. Order: passed first,
+        then GPA, then total marks; ties share a position (1, 2, 2, 4).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: section_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Merit list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SectionResults" }
+              example:
+                exam_id: 01927d00-0000-7000-8000-000000000001
+                exam_name: Half Yearly
+                section_id: 01927a00-0000-7000-8000-000000000020
+                section_name: A
+                passed: 2
+                failed: 1
+                golden_a_plus: 1
+                data:
+                  - { enrollment_id: 01927b00-0000-7000-8000-000000000101, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, roll: 1, total_marks: 674, full_marks: 775, gpa: "5.00", letter_grade: A+, passed: true, failed_subjects: 0, merit_position: 1 }
+        "409":
+          description: Not published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: exam_not_published, message: results are not published yet, details: {} } }
+
+  /api/v1/exams/{id}/results/{enrollmentId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: enrollmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [exams]
+      operationId: studentMarksheet
+      summary: One student's marksheet (JSON)
+      description: "Permission: `exams:read`. GPA comes only from here; the frontend never computes it."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Marksheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marksheet" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/exams/{id}/results/{enrollmentId}/marksheet.pdf:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: enrollmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [exams]
+      operationId: studentMarksheetPDF
+      summary: Download the marksheet as a Bangla/English PDF
+      description: "Permission: `exams:read`. Rendered by headless Chrome with an embedded Bangla font."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: PDF
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename=marksheet-half-yearly-20260001.pdf
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503":
+          description: PDF rendering not configured (CHROME_URL empty)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: pdf_unavailable, message: PDF rendering is not configured, details: {} } }
+
+  /api/v1/student-results/{enrollmentId}:
+    parameters:
+      - { name: enrollmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [exams]
+      operationId: enrollmentResults
+      summary: Published results of one enrollment (profile tab)
+      description: "Permission: `exams:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Results, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [exam_id, exam_name, published_at, total_marks, full_marks, gpa, letter_grade, passed, merit_position]
+                      properties:
+                        exam_id: { type: string, format: uuid }
+                        exam_name: { type: string }
+                        published_at: { type: [string, "null"], format: date-time }
+                        total_marks: { type: integer }
+                        full_marks: { type: integer }
+                        gpa: { type: string, example: "4.83" }
+                        letter_grade: { type: string }
+                        passed: { type: boolean }
+                        merit_position: { type: [integer, "null"] }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2507,6 +2956,145 @@ components:
               date: { type: string, format: date }
               status: { type: string, enum: [present, absent, late, leave] }
               remarks: { type: string }
+
+    ExamSubject:
+      type: object
+      required: [id, subject_id, code, name, name_bn, exam_date, is_optional, cq_full_marks, cq_pass_marks, mcq_full_marks, mcq_pass_marks, practical_full_marks, practical_pass_marks, total_full_marks]
+      properties:
+        id: { type: string, format: uuid, description: exam_subject_id }
+        subject_id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        name_bn: { type: string }
+        exam_date: { type: [string, "null"], format: date }
+        is_optional: { type: boolean }
+        cq_full_marks: { type: integer }
+        cq_pass_marks: { type: integer }
+        mcq_full_marks: { type: integer }
+        mcq_pass_marks: { type: integer }
+        practical_full_marks: { type: integer }
+        practical_pass_marks: { type: integer }
+        total_full_marks: { type: integer }
+
+    Exam:
+      type: object
+      required: [id, academic_year_id, class_id, class_name, name, start_date, end_date, status, published_at, subjects, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        academic_year_id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        name: { type: string }
+        start_date: { type: [string, "null"], format: date }
+        end_date: { type: [string, "null"], format: date }
+        status: { type: string, enum: [draft, published] }
+        published_at: { type: [string, "null"], format: date-time }
+        subjects: { type: array, items: { $ref: "#/components/schemas/ExamSubject" } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    MarksGrid:
+      type: object
+      required: [exam_id, exam_status, subject, section_id, section_name, editable, rows]
+      properties:
+        exam_id: { type: string, format: uuid }
+        exam_status: { type: string, enum: [draft, published] }
+        subject: { $ref: "#/components/schemas/ExamSubject" }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        editable: { type: boolean }
+        rows:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, student_code, full_name, full_name_bn, roll, cq, mcq, practical, is_absent, entered]
+            properties:
+              enrollment_id: { type: string, format: uuid }
+              student_code: { type: string }
+              full_name: { type: string }
+              full_name_bn: { type: string }
+              roll: { type: integer }
+              cq: { type: [integer, "null"] }
+              mcq: { type: [integer, "null"] }
+              practical: { type: [integer, "null"] }
+              is_absent: { type: boolean }
+              entered: { type: boolean }
+
+    SectionResults:
+      type: object
+      required: [exam_id, exam_name, section_id, section_name, passed, failed, golden_a_plus, data]
+      properties:
+        exam_id: { type: string, format: uuid }
+        exam_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        passed: { type: integer }
+        failed: { type: integer }
+        golden_a_plus: { type: integer, description: Students with GPA 5.00 }
+        data:
+          type: array
+          items:
+            type: object
+            required: [enrollment_id, student_code, full_name, full_name_bn, roll, total_marks, full_marks, gpa, letter_grade, passed, failed_subjects, merit_position]
+            properties:
+              enrollment_id: { type: string, format: uuid }
+              student_code: { type: string }
+              full_name: { type: string }
+              full_name_bn: { type: string }
+              roll: { type: integer }
+              total_marks: { type: integer }
+              full_marks: { type: integer }
+              gpa: { type: string, example: "4.83", description: "2 decimals, computed by the server" }
+              letter_grade: { type: string }
+              passed: { type: boolean }
+              failed_subjects: { type: integer }
+              merit_position: { type: [integer, "null"] }
+
+    Marksheet:
+      type: object
+      required: [exam_id, exam_name, enrollment_id, student_code, full_name, full_name_bn, roll, class_name, section_name, total_marks, full_marks, gpa, letter_grade, passed, failed_subjects, merit_position, section_size, subjects]
+      properties:
+        exam_id: { type: string, format: uuid }
+        exam_name: { type: string }
+        enrollment_id: { type: string, format: uuid }
+        student_code: { type: string }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        roll: { type: integer }
+        class_name: { type: string }
+        section_name: { type: string }
+        total_marks: { type: integer }
+        full_marks: { type: integer }
+        gpa: { type: string }
+        letter_grade: { type: string }
+        passed: { type: boolean }
+        failed_subjects: { type: integer }
+        merit_position: { type: [integer, "null"] }
+        section_size: { type: integer }
+        subjects:
+          type: array
+          items:
+            type: object
+            required: [subject_id, code, name, name_bn, optional, absent, cq, mcq, practical, cq_full, mcq_full, practical_full, obtained, full, grade_point, letter_grade, failed, failed_parts]
+            properties:
+              subject_id: { type: string, format: uuid }
+              code: { type: string }
+              name: { type: string }
+              name_bn: { type: string }
+              optional: { type: boolean }
+              absent: { type: boolean }
+              cq: { type: [integer, "null"] }
+              mcq: { type: [integer, "null"] }
+              practical: { type: [integer, "null"] }
+              cq_full: { type: integer }
+              mcq_full: { type: integer }
+              practical_full: { type: integer }
+              obtained: { type: integer }
+              full: { type: integer }
+              grade_point: { type: string, example: "5.00" }
+              letter_grade: { type: string }
+              failed: { type: boolean }
+              failed_parts: { type: array, items: { type: string, enum: [cq, mcq, practical] } }
 
     LoginRequest:
       type: object

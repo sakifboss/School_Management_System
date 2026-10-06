@@ -1,0 +1,15 @@
+meta {
+  name: student-marksheet
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/results/{{enrollmentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

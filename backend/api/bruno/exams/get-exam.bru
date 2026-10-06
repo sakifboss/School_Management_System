@@ -1,0 +1,15 @@
+meta {
+  name: get-exam
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

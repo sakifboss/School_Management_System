@@ -1,0 +1,15 @@
+meta {
+  name: marksheet-pdf
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/results/{{enrollmentId}}/marksheet.pdf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

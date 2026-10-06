@@ -1,0 +1,19 @@
+meta {
+  name: unlock
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/unlock
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"reason": "re-check scripts"}
+}

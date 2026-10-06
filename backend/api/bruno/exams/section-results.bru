@@ -1,0 +1,15 @@
+meta {
+  name: section-results
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/results?section_id={{sectionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

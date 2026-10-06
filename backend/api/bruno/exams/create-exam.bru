@@ -1,0 +1,23 @@
+meta {
+  name: create-exam
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/exams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"class_id": "{{classId}}", "name": "Annual"}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("examId", res.body.id);
+}
