@@ -221,6 +221,20 @@ type Student struct {
 	DeletedAt           *time.Time `json:"deleted_at"`
 }
 
+type StudentAttendance struct {
+	ID             uuid.UUID  `json:"id"`
+	SchoolID       uuid.UUID  `json:"school_id"`
+	EnrollmentID   uuid.UUID  `json:"enrollment_id"`
+	AcademicYearID uuid.UUID  `json:"academic_year_id"`
+	SectionID      uuid.UUID  `json:"section_id"`
+	Date           time.Time  `json:"date"`
+	Status         string     `json:"status"`
+	Remarks        string     `json:"remarks"`
+	MarkedBy       *uuid.UUID `json:"marked_by"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
 type StudentCodeCounter struct {
 	SchoolID  uuid.UUID `json:"school_id"`
 	Year      int32     `json:"year"`

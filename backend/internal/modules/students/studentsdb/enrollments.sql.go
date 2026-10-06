@@ -165,6 +165,58 @@ func (q *Queries) GetEnrollmentsByIDs(ctx context.Context, arg GetEnrollmentsByI
 	return items, nil
 }
 
+const listSectionRoster = `-- name: ListSectionRoster :many
+SELECT e.id AS enrollment_id, e.student_id, e.roll, s.student_code, s.full_name, s.full_name_bn
+FROM enrollments e
+JOIN students s ON s.id = e.student_id AND s.school_id = e.school_id AND s.deleted_at IS NULL
+WHERE e.school_id = $1 AND e.section_id = $2
+  AND e.academic_year_id = $3 AND e.status = 'active' AND e.deleted_at IS NULL
+ORDER BY e.roll
+`
+
+type ListSectionRosterParams struct {
+	SchoolID       uuid.UUID `json:"school_id"`
+	SectionID      uuid.UUID `json:"section_id"`
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+}
+
+type ListSectionRosterRow struct {
+	EnrollmentID uuid.UUID `json:"enrollment_id"`
+	StudentID    uuid.UUID `json:"student_id"`
+	Roll         int32     `json:"roll"`
+	StudentCode  string    `json:"student_code"`
+	FullName     string    `json:"full_name"`
+	FullNameBn   string    `json:"full_name_bn"`
+}
+
+// Active enrollments of a section in a year, in roll order (attendance, marks).
+func (q *Queries) ListSectionRoster(ctx context.Context, arg ListSectionRosterParams) ([]ListSectionRosterRow, error) {
+	rows, err := q.db.Query(ctx, listSectionRoster, arg.SchoolID, arg.SectionID, arg.AcademicYearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSectionRosterRow{}
+	for rows.Next() {
+		var i ListSectionRosterRow
+		if err := rows.Scan(
+			&i.EnrollmentID,
+			&i.StudentID,
+			&i.Roll,
+			&i.StudentCode,
+			&i.FullName,
+			&i.FullNameBn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStudentEnrollments = `-- name: ListStudentEnrollments :many
 SELECT id, school_id, student_id, academic_year_id, class_id, section_id, roll, status, promoted_from_id, created_at, updated_at, deleted_at FROM enrollments
 WHERE student_id = $1 AND school_id = $2 AND deleted_at IS NULL
