@@ -1,0 +1,15 @@
+meta {
+  name: student-results
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/v1/student-results/{{enrollmentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

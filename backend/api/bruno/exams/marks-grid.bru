@@ -1,0 +1,15 @@
+meta {
+  name: marks-grid
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/marks?exam_subject_id={{examSubjectId}}&section_id={{sectionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

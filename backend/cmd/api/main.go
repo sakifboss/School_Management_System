@@ -19,12 +19,14 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/logger"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/pdf"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/server"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 )
@@ -115,6 +117,18 @@ func run() error {
 	staffHandler := staff.NewHandler(staffSvc)
 	attendanceHandler := attendance.NewHandler(attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc))
 
+	var pdfRenderer exams.PDFRenderer
+	if cfg.ChromeURL != "" {
+		pdfRenderer = pdf.NewChrome(cfg.ChromeURL)
+	}
+	examsHandler := exams.NewHandler(exams.NewService(exams.Deps{
+		Pool: pool, Academics: academicsSvc, Students: studentsSvc, Scope: staffSvc, PDF: pdfRenderer,
+		Schools: exams.SchoolsFunc(func(ctx context.Context) (exams.SchoolInfo, error) {
+			sc, err := authSvc.CurrentSchool(ctx)
+			return exams.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
+		}),
+	}))
+
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(tokens, authSvc)
 
@@ -132,6 +146,7 @@ func run() error {
 			func(r chi.Router) { studentsHandler.Routes(r, authn) },
 			func(r chi.Router) { staffHandler.Routes(r, authn) },
 			func(r chi.Router) { attendanceHandler.Routes(r, authn) },
+			func(r chi.Router) { examsHandler.Routes(r, authn) },
 		},
 	})
 

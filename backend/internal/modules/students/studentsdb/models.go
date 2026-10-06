@@ -84,6 +84,40 @@ type Enrollment struct {
 	DeletedAt      *time.Time `json:"deleted_at"`
 }
 
+type Exam struct {
+	ID             uuid.UUID  `json:"id"`
+	SchoolID       uuid.UUID  `json:"school_id"`
+	AcademicYearID uuid.UUID  `json:"academic_year_id"`
+	ClassID        uuid.UUID  `json:"class_id"`
+	Name           string     `json:"name"`
+	StartDate      *time.Time `json:"start_date"`
+	EndDate        *time.Time `json:"end_date"`
+	Status         string     `json:"status"`
+	PublishedAt    *time.Time `json:"published_at"`
+	PublishedBy    *uuid.UUID `json:"published_by"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	DeletedAt      *time.Time `json:"deleted_at"`
+}
+
+type ExamSubject struct {
+	ID                 uuid.UUID  `json:"id"`
+	SchoolID           uuid.UUID  `json:"school_id"`
+	ExamID             uuid.UUID  `json:"exam_id"`
+	SubjectID          uuid.UUID  `json:"subject_id"`
+	ExamDate           *time.Time `json:"exam_date"`
+	IsOptional         bool       `json:"is_optional"`
+	DisplayOrder       int16      `json:"display_order"`
+	CqFullMarks        int16      `json:"cq_full_marks"`
+	CqPassMarks        int16      `json:"cq_pass_marks"`
+	McqFullMarks       int16      `json:"mcq_full_marks"`
+	McqPassMarks       int16      `json:"mcq_pass_marks"`
+	PracticalFullMarks int16      `json:"practical_full_marks"`
+	PracticalPassMarks int16      `json:"practical_pass_marks"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
 type Guardian struct {
 	ID         uuid.UUID  `json:"id"`
 	SchoolID   uuid.UUID  `json:"school_id"`
@@ -97,6 +131,22 @@ type Guardian struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 	DeletedAt  *time.Time `json:"deleted_at"`
+}
+
+type Mark struct {
+	ID            uuid.UUID  `json:"id"`
+	SchoolID      uuid.UUID  `json:"school_id"`
+	ExamID        uuid.UUID  `json:"exam_id"`
+	ExamSubjectID uuid.UUID  `json:"exam_subject_id"`
+	EnrollmentID  uuid.UUID  `json:"enrollment_id"`
+	SectionID     uuid.UUID  `json:"section_id"`
+	Cq            *int16     `json:"cq"`
+	Mcq           *int16     `json:"mcq"`
+	Practical     *int16     `json:"practical"`
+	IsAbsent      bool       `json:"is_absent"`
+	EnteredBy     *uuid.UUID `json:"entered_by"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
 type PasswordResetToken struct {
@@ -131,6 +181,24 @@ type RefreshToken struct {
 	Ip         string     `json:"ip"`
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+type Result struct {
+	ID             uuid.UUID `json:"id"`
+	SchoolID       uuid.UUID `json:"school_id"`
+	ExamID         uuid.UUID `json:"exam_id"`
+	EnrollmentID   uuid.UUID `json:"enrollment_id"`
+	SectionID      uuid.UUID `json:"section_id"`
+	TotalMarks     int32     `json:"total_marks"`
+	FullMarks      int32     `json:"full_marks"`
+	GpaX100        int16     `json:"gpa_x100"`
+	LetterGrade    string    `json:"letter_grade"`
+	IsPass         bool      `json:"is_pass"`
+	FailedSubjects int16     `json:"failed_subjects"`
+	MeritPosition  *int32    `json:"merit_position"`
+	Subjects       []byte    `json:"subjects"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type Role struct {

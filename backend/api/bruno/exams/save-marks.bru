@@ -1,0 +1,19 @@
+meta {
+  name: save-marks
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/marks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"exam_subject_id": "{{examSubjectId}}", "section_id": "{{sectionId}}", "rows": [{"enrollment_id": "{{enrollmentId}}", "cq": 60, "mcq": 25}]}
+}

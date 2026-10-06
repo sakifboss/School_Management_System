@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 6: Exams & results
+- Tables `exams`, `exam_subjects`, `marks`, `results` (cached GPA in hundredths, per-subject JSON); permissions `exams:read`, `exams:write`, `marks:write`, `exams:publish`.
+- Pure GPA engine (`exams/gpa`): 5.00 scale, part-wise pass marks, compulsory F → 0.00, optional subject bonus above 2.00, cap at 5.00, half-up rounding; table-driven tests.
+- Exams copy class subjects and schemes; marks grid per subject/section; marks entry by the assigned teacher only, every change audited.
+- Publish (results + merit per section, locks marks, blocks on missing marks unless `allow_missing`), audited unlock.
+- Merit list, marksheet JSON, Bangla/English marksheet PDF via headless Chrome with embedded Noto Sans Bengali; student results for the profile tab.
+- `platform/pdf` (chromedp), `CHROME_URL` config, CI headless-shell service; auth `CurrentSchool`.
+- Seed: Class 6 Half Yearly published, Class 9 Half Yearly draft with marks.
+
 ### Added — Phase 5: Attendance
 - Table `student_attendance` (one row per enrollment per day) and permissions `attendance:read`, `attendance:write`, `attendance:edit_past`.
 - Section register and whole-section marking in one request; same-day edits for teachers, past-day edits only with `attendance:edit_past` and audited (before/after per changed student).

@@ -1,0 +1,19 @@
+meta {
+  name: publish
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/exams/{{examId}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"allow_missing": false}
+}
