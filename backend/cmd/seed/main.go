@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
@@ -91,6 +92,7 @@ func run() error {
 	}
 	studentsSvc := students.NewService(pool, academicsSvc, store)
 	staffSvc := staff.NewService(pool, academicsSvc, svc)
+	attendanceSvc := attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc)
 
 	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
@@ -108,6 +110,9 @@ func run() error {
 			}
 			if err := seedStaff(ctx, academicsSvc, svc, staffSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed staff: %w", err)
+			}
+			if err := seedAttendance(ctx, academicsSvc, studentsSvc, attendanceSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed attendance: %w", err)
 			}
 		}
 		for _, du := range ds.users {

@@ -1,0 +1,19 @@
+meta {
+  name: mark-section
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/attendance/sections/{{sectionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"records": [{"enrollment_id": "{{enrollmentId}}", "status": "present"}]}
+}

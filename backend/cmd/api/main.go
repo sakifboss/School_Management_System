@@ -17,6 +17,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
@@ -112,6 +113,7 @@ func run() error {
 	academicsHandler := academics.NewHandler(academicsSvc)
 	studentsHandler := students.NewHandler(studentsSvc)
 	staffHandler := staff.NewHandler(staffSvc)
+	attendanceHandler := attendance.NewHandler(attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc))
 
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(tokens, authSvc)
@@ -129,6 +131,7 @@ func run() error {
 			func(r chi.Router) { academicsHandler.Routes(r, authn) },
 			func(r chi.Router) { studentsHandler.Routes(r, authn) },
 			func(r chi.Router) { staffHandler.Routes(r, authn) },
+			func(r chi.Router) { attendanceHandler.Routes(r, authn) },
 		},
 	})
 
