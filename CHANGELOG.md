@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 5: Attendance
+- Table `student_attendance` (one row per enrollment per day) and permissions `attendance:read`, `attendance:write`, `attendance:edit_past`.
+- Section register and whole-section marking in one request; same-day edits for teachers, past-day edits only with `attendance:edit_past` and audited (before/after per changed student).
+- Daily section summary, monthly per-student report with CSV export, per-student history.
+- `attendance.Percentage`: (present + late) / (marked − leave), 2 decimals, table-driven tests.
+- Teachers restricted to their own sections (staff section scope).
+- Students module: `ListRoster` for registers.
+- Seed: last 10 school days of attendance for Dhaka Model School.
+
 ### Added — Phase 4: Teachers & staff
 - Tables: `staff` (optional linked login), `teacher_subject_assignments` (one teacher per subject/section/year), `class_teachers`.
 - Permissions `staff:read`, `staff:write` and `sections:all`.
