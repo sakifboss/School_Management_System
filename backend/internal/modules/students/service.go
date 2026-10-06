@@ -35,6 +35,10 @@ type Service interface {
 	GetEnrollment(ctx context.Context, id uuid.UUID) (Enrollment, error)
 	UpdatePlacement(ctx context.Context, enrollmentID, sectionID uuid.UUID, roll int) (Enrollment, error)
 	Promote(ctx context.Context, in PromotionInput) ([]Enrollment, error)
+	// ListRoster returns a section's active enrollments in roll order. It does
+	// NOT apply the section scope: callers (attendance, marks) check access
+	// themselves before using it.
+	ListRoster(ctx context.Context, sectionID, academicYearID uuid.UUID) ([]RosterEntry, error)
 
 	ImportStudents(ctx context.Context, r io.Reader, opts ImportOptions) (ImportResult, error)
 

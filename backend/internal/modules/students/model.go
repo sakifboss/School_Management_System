@@ -95,6 +95,17 @@ type Enrollment struct {
 	SectionName      string
 }
 
+// RosterEntry is one active enrollment of a section, for registers such as
+// attendance and marks entry.
+type RosterEntry struct {
+	EnrollmentID uuid.UUID
+	StudentID    uuid.UUID
+	StudentCode  string
+	FullName     string
+	FullNameBn   string
+	Roll         int
+}
+
 // Document is an uploaded file attached to a student.
 type Document struct {
 	ID          uuid.UUID
