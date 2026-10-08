@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+## [1.0.0] — MVP
+
+### Added — Phase 8: Notices & dashboards
+- Tables `notices` (role / class / section targeting, `publish_at`, `expires_at`, pinning) and `notice_attachments`; permissions `notices:read` (admin, teacher, accountant, librarian), `notices:write` and `dashboard:admin` (admin).
+- Notice board: one visibility rule in SQL (and its Go mirror) — published, unexpired, role match, and class/section through the staff section scope; notices not meant for the caller are 404. Managers list everything by state.
+- Attachments: PDF/JPEG/PNG up to 5 MB, at most 5 per notice, type detected from the bytes.
+- Dashboards: `GET /dashboard/admin`, `/dashboard/teacher`, `/dashboard/accountant`, built only from other modules' services (scope rules apply); new schools without an active year still load.
+- Fees: `MonthSummary` for dashboards.
+- `internal/app`: all module wiring moved out of `cmd/api` so the server and tests share it.
+- MVP end-to-end test over HTTP (setup → admission → staff → attendance → exam → fees → notices → dashboards → tenant isolation).
+- Seed: five demo notices.
+
 ### Added — Phase 7: Fees
 - Tables `fee_heads`, `fee_structures`, `invoices`, `invoice_items`, `payments`, `fee_counters`; permissions `fees:read`, `fees:write`, `payments:write` (admin, accountant) and `fees:waive` (admin).
 - Fee heads and per-class structures (monthly / yearly), audited.

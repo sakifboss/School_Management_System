@@ -1,0 +1,15 @@
+meta {
+  name: delete-attachment
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/notices/{{noticeId}}/attachments/{{attachmentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

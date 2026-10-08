@@ -37,6 +37,9 @@ type Service interface {
 	ReceiptPDF(ctx context.Context, paymentID uuid.UUID) (filename string, pdf io.Reader, err error)
 
 	DueList(ctx context.Context, f InvoiceFilter, p httpx.Page) ([]Invoice, int64, DueTotals, error)
+	// MonthSummary totals all non-cancelled invoices of a month (billed,
+	// discount, paid, due), for dashboards.
+	MonthSummary(ctx context.Context, month time.Time) (DueTotals, error)
 	CollectionReport(ctx context.Context, from, to time.Time) (CollectionReport, error)
 	Statement(ctx context.Context, enrollmentID uuid.UUID) (Statement, error)
 

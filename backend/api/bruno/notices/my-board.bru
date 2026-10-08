@@ -1,0 +1,15 @@
+meta {
+  name: my-board
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/notices?view=board
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

@@ -211,6 +211,37 @@ type Mark struct {
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
+type Notice struct {
+	ID            uuid.UUID  `json:"id"`
+	SchoolID      uuid.UUID  `json:"school_id"`
+	Title         string     `json:"title"`
+	Body          string     `json:"body"`
+	AudienceRoles []string   `json:"audience_roles"`
+	ClassID       *uuid.UUID `json:"class_id"`
+	SectionID     *uuid.UUID `json:"section_id"`
+	PublishAt     time.Time  `json:"publish_at"`
+	ExpiresAt     *time.Time `json:"expires_at"`
+	IsPinned      bool       `json:"is_pinned"`
+	CreatedBy     *uuid.UUID `json:"created_by"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	DeletedAt     *time.Time `json:"deleted_at"`
+}
+
+type NoticeAttachment struct {
+	ID          uuid.UUID  `json:"id"`
+	SchoolID    uuid.UUID  `json:"school_id"`
+	NoticeID    uuid.UUID  `json:"notice_id"`
+	FileName    string     `json:"file_name"`
+	ContentType string     `json:"content_type"`
+	SizeBytes   int64      `json:"size_bytes"`
+	StorageKey  string     `json:"storage_key"`
+	UploadedBy  *uuid.UUID `json:"uploaded_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
+}
+
 type PasswordResetToken struct {
 	ID        uuid.UUID  `json:"id"`
 	UserID    uuid.UUID  `json:"user_id"`

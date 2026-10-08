@@ -26,6 +26,20 @@ A multi-tenant School Management System for schools in Bangladesh.
 
 See [CHANGELOG.md](CHANGELOG.md) for what is done.
 
+### MVP features (backend `v1.0.0`)
+
+- Multi-tenant schools, JWT login with rotating refresh cookie, roles and permission strings, append-only audit log
+- Academic years, classes, sections, subjects (CQ/MCQ/practical parts)
+- Admission (student + guardians + enrollment in one step), CSV import, documents, promotion
+- Staff, logins, teacher-subject assignments and class teachers; teachers only see their own sections
+- Daily attendance per section with edit rules, daily/monthly reports and CSV
+- Exams, marks entry by the assigned teacher, Bangladesh GPA 5.00 engine, merit lists, Bangla marksheet PDF
+- Fees: heads and structures, idempotent monthly invoices, payments with money receipt PDF, discounts, dues and collections
+- Notice board targeted by role/class/section with attachments; admin, teacher and accountant dashboards
+- An end-to-end test (`backend/internal/app/mvp_test.go`) walks one school through all of it over HTTP
+
+Module notes: [`docs/modules/`](docs/modules/).
+
 ## Quick start
 
 ```bash

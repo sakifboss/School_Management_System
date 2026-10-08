@@ -432,6 +432,40 @@ func (q *Queries) SumDues(ctx context.Context, arg SumDuesParams) (SumDuesRow, e
 	return i, err
 }
 
+const sumMonth = `-- name: SumMonth :one
+SELECT count(*)::bigint AS invoices,
+       COALESCE(sum(total_poisha), 0)::bigint AS total,
+       COALESCE(sum(discount_poisha), 0)::bigint AS discount,
+       COALESCE(sum(paid_poisha), 0)::bigint AS paid
+FROM invoices
+WHERE school_id = $1 AND period = $2 AND status <> 'cancelled'
+`
+
+type SumMonthParams struct {
+	SchoolID uuid.UUID `json:"school_id"`
+	Period   time.Time `json:"period"`
+}
+
+type SumMonthRow struct {
+	Invoices int64 `json:"invoices"`
+	Total    int64 `json:"total"`
+	Discount int64 `json:"discount"`
+	Paid     int64 `json:"paid"`
+}
+
+// SumMonth totals every non-cancelled invoice of one month (dashboards).
+func (q *Queries) SumMonth(ctx context.Context, arg SumMonthParams) (SumMonthRow, error) {
+	row := q.db.QueryRow(ctx, sumMonth, arg.SchoolID, arg.Period)
+	var i SumMonthRow
+	err := row.Scan(
+		&i.Invoices,
+		&i.Total,
+		&i.Discount,
+		&i.Paid,
+	)
+	return i, err
+}
+
 const updateInvoiceMoney = `-- name: UpdateInvoiceMoney :one
 UPDATE invoices SET discount_poisha = $3, paid_poisha = $4, status = $5
 WHERE id = $1 AND school_id = $2
