@@ -12,7 +12,7 @@ import (
 )
 
 // Needs a running headless Chrome: docker compose up -d headless-shell
-// and CHROME_URL=ws://localhost:9222 (CI starts one as a service).
+// and CHROME_URL=ws://localhost:19222 (CI starts one as a service).
 func TestChromeRendersPDF(t *testing.T) {
 	url := os.Getenv("CHROME_URL")
 	if url == "" {

@@ -39,7 +39,7 @@ type Config struct {
 
 	// ChromeURL is the DevTools endpoint of headless Chrome used for PDFs
 	// (docker-compose service headless-shell). Empty disables PDF endpoints.
-	ChromeURL string `env:"CHROME_URL" envDefault:"ws://localhost:9222"`
+	ChromeURL string `env:"CHROME_URL" envDefault:"ws://localhost:19222"`
 
 	// StorageDir is where uploaded files are kept (local disk storage).
 	StorageDir string `env:"STORAGE_DIR" envDefault:"storage"`
