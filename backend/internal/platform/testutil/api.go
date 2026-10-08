@@ -81,6 +81,20 @@ func (a *API) AsUser(schoolID, userID uuid.UUID, perms ...string) string {
 	return tok
 }
 
+// AsRoles is like AsUser but also gives the user role names, for code that
+// targets roles (e.g. notices for teachers only).
+func (a *API) AsRoles(schoolID, userID uuid.UUID, roles []string, perms ...string) string {
+	a.t.Helper()
+	sorted := slices.Clone(perms)
+	slices.Sort(sorted)
+	a.loader.add(&auth.Principal{UserID: userID, SchoolID: &schoolID, Roles: roles, Permissions: sorted})
+	tok, _, err := a.tokens.Issue(auth.Claims{UserID: userID, SchoolID: &schoolID})
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return tok
+}
+
 // Response wraps a recorded response with JSON helpers.
 type Response struct {
 	*httptest.ResponseRecorder

@@ -84,7 +84,7 @@ func (s *service) CreateNotice(ctx context.Context, in NoticeInput) (Notice, err
 		return Notice{}, err
 	}
 	var creator *uuid.UUID
-	if p := auth.FromContext(ctx); p != nil {
+	if p := auth.FromContext(ctx); p != nil && p.UserID != uuid.Nil { // uuid.Nil = system (seed)
 		creator = &p.UserID
 	}
 	row, err := s.repo.q.CreateNotice(ctx, noticesdb.CreateNoticeParams{

@@ -19,8 +19,10 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/dashboard"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
@@ -116,26 +118,35 @@ func run() error {
 	academicsHandler := academics.NewHandler(academicsSvc)
 	studentsHandler := students.NewHandler(studentsSvc)
 	staffHandler := staff.NewHandler(staffSvc)
-	attendanceHandler := attendance.NewHandler(attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc))
+	attendanceSvc := attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc)
+	attendanceHandler := attendance.NewHandler(attendanceSvc)
 
 	var pdfRenderer exams.PDFRenderer
 	if cfg.ChromeURL != "" {
 		pdfRenderer = pdf.NewChrome(cfg.ChromeURL)
 	}
-	examsHandler := exams.NewHandler(exams.NewService(exams.Deps{
+	examsSvc := exams.NewService(exams.Deps{
 		Pool: pool, Academics: academicsSvc, Students: studentsSvc, Scope: staffSvc, PDF: pdfRenderer,
 		Schools: exams.SchoolsFunc(func(ctx context.Context) (exams.SchoolInfo, error) {
 			sc, err := authSvc.CurrentSchool(ctx)
 			return exams.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
 		}),
-	}))
+	})
+	examsHandler := exams.NewHandler(examsSvc)
 
-	feesHandler := fees.NewHandler(fees.NewService(fees.Deps{
+	feesSvc := fees.NewService(fees.Deps{
 		Pool: pool, Academics: academicsSvc, Students: studentsSvc, PDF: pdfRenderer,
 		Schools: fees.SchoolsFunc(func(ctx context.Context) (fees.SchoolInfo, error) {
 			sc, err := authSvc.CurrentSchool(ctx)
 			return fees.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
 		}),
+	})
+	feesHandler := fees.NewHandler(feesSvc)
+
+	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: staffSvc, Store: store})
+	noticesHandler := notices.NewHandler(noticesSvc)
+	dashboardHandler := dashboard.NewHandler(dashboard.NewService(dashboard.Deps{
+		Students: studentsSvc, Staff: staffSvc, Attendance: attendanceSvc, Exams: examsSvc, Fees: feesSvc, Notices: noticesSvc,
 	}))
 
 	// authn verifies the access token and loads the caller's permissions.
@@ -157,6 +168,8 @@ func run() error {
 			func(r chi.Router) { attendanceHandler.Routes(r, authn) },
 			func(r chi.Router) { examsHandler.Routes(r, authn) },
 			func(r chi.Router) { feesHandler.Routes(r, authn) },
+			func(r chi.Router) { noticesHandler.Routes(r, authn) },
+			func(r chi.Router) { dashboardHandler.Routes(r, authn) },
 		},
 	})
 
