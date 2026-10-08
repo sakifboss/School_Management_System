@@ -1,0 +1,23 @@
+meta {
+  name: upload-attachment
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/notices/{{noticeId}}/attachments
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  file: @file(notice.pdf)
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("attachmentId", res.body.id);
+}

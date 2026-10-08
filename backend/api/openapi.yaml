@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.8.0
+  version: 1.0.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -52,6 +52,16 @@ tags:
       receipts, due lists and collection reports. Read: `fees:read`; setup and
       invoice generation: `fees:write`; taking money: `payments:write`;
       discounts and cancellation: `fees:waive` (admin only).
+  - name: notices
+    description: |
+      Notice board targeted by role, class and section, with scheduled
+      publishing, expiry, pinning and file attachments. Read: `notices:read`;
+      manage: `notices:write` (admin).
+  - name: dashboard
+    description: |
+      Home screens per role, assembled from the other modules (their scope
+      rules apply): admin (`dashboard:admin`), teacher (`attendance:read` +
+      linked staff record), accountant (`fees:read`).
 
 paths:
   /healthz:
@@ -2852,6 +2862,348 @@ paths:
                   invoices: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/notices:
+    get:
+      tags: [notices]
+      operationId: listNotices
+      summary: Notice board, or every notice for managers
+      description: |
+        Permission: `notices:read`. Pinned first, then newest.
+        Managers (`notices:write`) get every notice, optionally filtered by
+        `state`; `view=board` gives them their own board instead. Everyone
+        else always gets their board: published, not expired, and targeted
+        at one of their roles and (for class/section notices) one of their
+        sections. Users with `sections:all` see every class's notices.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - { name: state, in: query, description: Managers only, schema: { type: string, enum: [scheduled, active, expired] } }
+        - { name: view, in: query, schema: { type: string, enum: [all, board], default: all } }
+      responses:
+        "200":
+          description: Notices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    post:
+      tags: [notices]
+      operationId: createNotice
+      summary: Publish (or schedule) a notice
+      description: |
+        Permission: `notices:write`. Empty `audience_roles` = every role. A
+        `section_id` alone is enough (its class is filled in); a class and a
+        section of another class is 422. `publish_at` defaults to now; a
+        future time schedules the notice. `expires_at` must be after
+        `publish_at`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoticeRequest" }
+            example:
+              title: Parents meeting
+              body: Saturday 10 am in the school hall.
+              audience_roles: [teacher, guardian]
+              section_id: 01927a00-0000-7000-8000-000000000020
+              publish_at: "2026-03-20T09:00:00+06:00"
+              expires_at: "2026-03-28T23:59:00+06:00"
+              is_pinned: false
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notice" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/notices/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [notices]
+      operationId: getNotice
+      summary: One notice with its attachments
+      description: "Permission: `notices:read`. 404 if the notice is not on the caller's board (managers: any notice)."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Notice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notice" }
+              example:
+                id: 01928000-0000-7000-8000-000000000001
+                title: Parents meeting
+                body: Saturday 10 am in the school hall.
+                audience_roles: [guardian, teacher]
+                class_id: 01927a00-0000-7000-8000-000000000010
+                class_name: Class 6
+                section_id: 01927a00-0000-7000-8000-000000000020
+                section_name: A
+                publish_at: "2026-03-20T03:00:00Z"
+                expires_at: null
+                is_pinned: false
+                state: active
+                created_by: 01927a00-0000-7000-8000-000000000099
+                attachments:
+                  - { id: 01928000-0000-7000-8000-000000000101, file_name: agenda.pdf, content_type: application/pdf, size_bytes: 48213, created_at: "2026-03-19T08:00:00Z" }
+                created_at: "2026-03-19T08:00:00Z"
+                updated_at: "2026-03-19T08:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [notices]
+      operationId: updateNotice
+      summary: Replace a notice
+      description: "Permission: `notices:write`. Same body as create; `publish_at` omitted keeps the current one. Attachments are kept."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoticeRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notice" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [notices]
+      operationId: deleteNotice
+      summary: Delete a notice and its attachments
+      description: "Permission: `notices:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/notices/{id}/attachments:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [notices]
+      operationId: uploadNoticeAttachment
+      summary: Attach a file (PDF, JPEG or PNG, max 5 MB, max 5 per notice)
+      description: "Permission: `notices:write`. The type is detected from the file bytes, not the client's header."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Attachment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoticeAttachment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already 5 attachments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: too_many_attachments, message: a notice can have at most 5 attachments, details: {} } }
+        "413":
+          description: Upload too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/notices/{id}/attachments/{attachmentId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [notices]
+      operationId: downloadNoticeAttachment
+      summary: Download an attachment
+      description: "Permission: `notices:read`. Same visibility as the notice (404 otherwise)."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The file
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename=agenda.pdf
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [notices]
+      operationId: deleteNoticeAttachment
+      summary: Remove an attachment
+      description: "Permission: `notices:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/dashboard/admin:
+    get:
+      tags: [dashboard]
+      operationId: adminDashboard
+      summary: School-wide dashboard
+      description: |
+        Permission: `dashboard:admin`. Today is the Asia/Dhaka date. A school
+        without an active academic year still gets a dashboard (zeros).
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, active_students, active_staff, teachers, attendance_today, fees, exams, notices]
+                properties:
+                  date: { type: string, format: date }
+                  active_students: { type: integer, format: int64 }
+                  active_staff: { type: integer, format: int64 }
+                  teachers: { type: integer, format: int64 }
+                  attendance_today: { $ref: "#/components/schemas/AttendanceToday" }
+                  fees: { $ref: "#/components/schemas/FeesSnapshot" }
+                  exams:
+                    type: object
+                    required: [draft, published]
+                    properties:
+                      draft: { type: integer }
+                      published: { type: integer }
+                  notices: { type: array, items: { $ref: "#/components/schemas/Notice" }, description: "The caller's board, at most 5" }
+              example:
+                date: "2026-03-15"
+                active_students: 412
+                active_staff: 28
+                teachers: 22
+                attendance_today: { sections: 10, sections_marked: 8, enrolled: 412, counts: { present: 301, absent: 18, late: 9, leave: 4 }, unmarked: 80, percentage: 94.79 }
+                fees:
+                  month: "2026-03"
+                  this_month: { invoices: 412, total_poisha: 61800000, discount_poisha: 250000, paid_poisha: 40100000, due_poisha: 21450000 }
+                  outstanding: { invoices: 160, total_poisha: 24000000, discount_poisha: 250000, paid_poisha: 2300000, due_poisha: 21450000 }
+                  collected_today: { count: 23, amount_poisha: 3450000, by_method: { cash: 3150000, bank: 300000 } }
+                  collected_month: { count: 252, amount_poisha: 40100000, by_method: { cash: 38000000, bank: 2100000 } }
+                  recent_payments: []
+                exams: { draft: 1, published: 2 }
+                notices: []
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/dashboard/teacher:
+    get:
+      tags: [dashboard]
+      operationId: teacherDashboard
+      summary: The teacher's own day
+      description: |
+        Permission: `attendance:read`, and the login must be linked to a staff
+        record (404 `not_staff` otherwise). Sections where the teacher teaches
+        a subject or is class teacher, with today's attendance status; their
+        subjects; draft exams of their classes (marks entry still open); notices.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, staff, sections, subjects, draft_exams, notices]
+                properties:
+                  date: { type: string, format: date }
+                  staff:
+                    type: object
+                    required: [id, employee_code, full_name]
+                    properties:
+                      id: { type: string, format: uuid }
+                      employee_code: { type: string }
+                      full_name: { type: string }
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      required: [class_id, class_name, section_id, section_name, class_teacher, enrolled, attendance_marked, counts]
+                      properties:
+                        class_id: { type: string, format: uuid }
+                        class_name: { type: string }
+                        section_id: { type: string, format: uuid }
+                        section_name: { type: string }
+                        class_teacher: { type: boolean }
+                        enrolled: { type: integer }
+                        attendance_marked: { type: boolean }
+                        counts: { $ref: "#/components/schemas/DashboardCounts" }
+                  subjects:
+                    type: array
+                    items:
+                      type: object
+                      required: [class_id, class_name, section_id, section_name, subject_id, subject_code, subject_name]
+                      properties:
+                        class_id: { type: string, format: uuid }
+                        class_name: { type: string }
+                        section_id: { type: string, format: uuid }
+                        section_name: { type: string }
+                        subject_id: { type: string, format: uuid }
+                        subject_code: { type: string }
+                        subject_name: { type: string }
+                  draft_exams:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, class_id, class_name, start_date]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        class_id: { type: string, format: uuid }
+                        class_name: { type: string }
+                        start_date: { type: [string, "null"], format: date }
+                  notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Login not linked to a staff record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_staff, message: your account is not linked to a staff record, details: {} } }
+
+  /api/v1/dashboard/accountant:
+    get:
+      tags: [dashboard]
+      operationId: accountantDashboard
+      summary: Accounts office dashboard
+      description: "Permission: `fees:read`. Today's and this month's collection, this month's billing and every outstanding due."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, fees, notices]
+                properties:
+                  date: { type: string, format: date }
+                  fees: { $ref: "#/components/schemas/FeesSnapshot" }
+                  notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -3703,6 +4055,112 @@ components:
               amount_poisha: { type: integer, format: int64 }
         payments: { type: array, items: { $ref: "#/components/schemas/Payment" } }
         created_at: { type: string, format: date-time }
+    NoticeRequest:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 10000 }
+        audience_roles:
+          type: array
+          maxItems: 6
+          description: Empty = every role
+          items: { type: string, enum: [school_admin, teacher, accountant, librarian, student, guardian] }
+        class_id: { type: [string, "null"], format: uuid }
+        section_id: { type: [string, "null"], format: uuid }
+        publish_at: { type: [string, "null"], format: date-time, description: "Default now (create) / unchanged (update)" }
+        expires_at: { type: [string, "null"], format: date-time }
+        is_pinned: { type: boolean, default: false }
+    NoticeAttachment:
+      type: object
+      required: [id, file_name, content_type, size_bytes, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        file_name: { type: string, example: agenda.pdf }
+        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        size_bytes: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+    Notice:
+      type: object
+      required: [id, title, body, audience_roles, class_id, class_name, section_id, section_name, publish_at, expires_at, is_pinned, state, created_by, attachments, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        audience_roles: { type: array, items: { type: string } }
+        class_id: { type: [string, "null"], format: uuid }
+        class_name: { type: string, description: Empty for whole-school notices }
+        section_id: { type: [string, "null"], format: uuid }
+        section_name: { type: string }
+        publish_at: { type: string, format: date-time }
+        expires_at: { type: [string, "null"], format: date-time }
+        is_pinned: { type: boolean }
+        state: { type: string, enum: [scheduled, active, expired] }
+        created_by: { type: [string, "null"], format: uuid }
+        attachments: { type: array, items: { $ref: "#/components/schemas/NoticeAttachment" } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DashboardCounts:
+      type: object
+      required: [present, absent, late, leave]
+      properties:
+        present: { type: integer }
+        absent: { type: integer }
+        late: { type: integer }
+        leave: { type: integer }
+    AttendanceToday:
+      type: object
+      required: [sections, sections_marked, enrolled, counts, unmarked, percentage]
+      properties:
+        sections: { type: integer }
+        sections_marked: { type: integer }
+        enrolled: { type: integer }
+        counts: { $ref: "#/components/schemas/DashboardCounts" }
+        unmarked: { type: integer }
+        percentage: { type: [number, "null"], description: "(present + late) / (marked - leave), 2 decimals; null when nothing is marked" }
+    FeeTotals:
+      type: object
+      required: [invoices, total_poisha, discount_poisha, paid_poisha, due_poisha]
+      properties:
+        invoices: { type: integer, format: int64 }
+        total_poisha: { type: integer, format: int64 }
+        discount_poisha: { type: integer, format: int64 }
+        paid_poisha: { type: integer, format: int64 }
+        due_poisha: { type: integer, format: int64 }
+    FeeCollection:
+      type: object
+      required: [count, amount_poisha, by_method]
+      properties:
+        count: { type: integer }
+        amount_poisha: { type: integer, format: int64 }
+        by_method: { type: object, additionalProperties: { type: integer, format: int64 } }
+    FeesSnapshot:
+      type: object
+      required: [month, this_month, outstanding, collected_today, collected_month, recent_payments]
+      properties:
+        month: { type: string, example: "2026-03" }
+        this_month: { $ref: "#/components/schemas/FeeTotals" }
+        outstanding: { $ref: "#/components/schemas/FeeTotals" }
+        collected_today: { $ref: "#/components/schemas/FeeCollection" }
+        collected_month: { $ref: "#/components/schemas/FeeCollection" }
+        recent_payments:
+          type: array
+          description: Today's payments, newest first, at most 5
+          items:
+            type: object
+            required: [id, receipt_no, invoice_no, student_name, class_name, section_name, roll, amount_poisha, method, paid_at]
+            properties:
+              id: { type: string, format: uuid }
+              receipt_no: { type: string }
+              invoice_no: { type: string }
+              student_name: { type: string }
+              class_name: { type: string }
+              section_name: { type: string }
+              roll: { type: integer }
+              amount_poisha: { type: integer, format: int64 }
+              method: { type: string, enum: [cash, bank] }
+              paid_at: { type: string, format: date-time }
     LoginRequest:
       type: object
       required: [email, password]

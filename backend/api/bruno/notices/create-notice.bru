@@ -1,0 +1,23 @@
+meta {
+  name: create-notice
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"title": "Parents meeting", "body": "Saturday 10 am in the school hall.", "audience_roles": ["teacher", "guardian"], "class_id": "{{classId}}", "is_pinned": false}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("noticeId", res.body.id);
+}
