@@ -4,16 +4,16 @@ import (
 	"bytes"
 	"context"
 	"embed"
-	"encoding/base64"
 	"fmt"
 	"html/template"
 	"io"
 	"strings"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams/gpa"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/pdf"
 )
 
-//go:embed templates/marksheet.html templates/NotoSansBengali.ttf
+//go:embed templates/marksheet.html
 var templateFS embed.FS
 
 // marksheetTmpl is parsed once at startup; template.Must panics on a broken
@@ -40,15 +40,9 @@ var marksheetTmpl = template.Must(template.New("marksheet.html").Funcs(template.
 	},
 }).ParseFS(templateFS, "templates/marksheet.html"))
 
-// fontURL is the Bangla font as a data: URL. template.URL tells html/template
-// the value is trusted (we built it), so it isn't escaped away.
-var fontURL = func() template.URL {
-	b, err := templateFS.ReadFile("templates/NotoSansBengali.ttf")
-	if err != nil {
-		panic(err)
-	}
-	return template.URL("data:font/ttf;base64," + base64.StdEncoding.EncodeToString(b)) //nolint:gosec // G203: embedded font we ship
-}()
+// fontURL is the shared Bangla font as a data: URL. template.URL tells
+// html/template the value is trusted (we built it), so it isn't escaped away.
+var fontURL = template.URL(pdf.BanglaFontDataURL()) //nolint:gosec // G203: embedded font we ship
 
 // MarksheetHTML renders the marksheet page (also handy for previews/tests).
 func MarksheetHTML(ms Marksheet) (string, error) {
