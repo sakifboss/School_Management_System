@@ -1,0 +1,19 @@
+meta {
+  name: generate-invoices
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/invoices/generate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"month": "{{month}}"}
+}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: School Management System API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Multi-tenant School Management System for schools in Bangladesh.
 
@@ -46,6 +46,12 @@ tags:
     description: Daily student attendance, edit rules and reports
   - name: exams
     description: Exams, marks entry, GPA results, merit lists and marksheet PDFs
+  - name: fees
+    description: |
+      Fee heads and structures, monthly invoices, discounts, payments with
+      receipts, due lists and collection reports. Read: `fees:read`; setup and
+      invoice generation: `fees:write`; taking money: `payments:write`;
+      discounts and cancellation: `fees:waive` (admin only).
 
 paths:
   /healthz:
@@ -2329,6 +2335,523 @@ paths:
                         merit_position: { type: [integer, "null"] }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/fee-heads:
+    get:
+      tags: [fees]
+      operationId: listFeeHeads
+      summary: List fee heads (Tuition, Session, Exam ...)
+      description: "Permission: `fees:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Fee heads, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/FeeHead" } }
+    post:
+      tags: [fees]
+      operationId: createFeeHead
+      summary: Create a fee head
+      description: "Permission: `fees:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeHeadRequest" }
+            example: { name: Tuition Fee, name_bn: বেতন }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeHead" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/fee-heads/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    put:
+      tags: [fees]
+      operationId: updateFeeHead
+      summary: Rename a fee head
+      description: "Permission: `fees:write`. Existing invoice lines keep their old description."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeHeadRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeHead" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+    delete:
+      tags: [fees]
+      operationId: deleteFeeHead
+      summary: Delete an unused fee head
+      description: "Permission: `fees:write`. 409 `fee_head_in_use` while a fee structure uses it."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: In use
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: fee_head_in_use, message: remove this head from all fee structures first, details: {} } }
+
+  /api/v1/fee-structures:
+    get:
+      tags: [fees]
+      operationId: listFeeStructures
+      summary: Fee amounts per class (defaults to the active academic year)
+      description: "Permission: `fees:read`"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Fee structures
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/FeeStructure" } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    post:
+      tags: [fees]
+      operationId: createFeeStructure
+      summary: Set a class's amount for a fee head
+      description: |
+        Permission: `fees:write`. One row per year + class + head (409
+        `duplicate`). `monthly` heads go on every monthly invoice; `yearly`
+        heads are billed once per enrollment, on the first invoice generated.
+        Audited.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id, fee_head_id, amount_poisha, frequency]
+              additionalProperties: false
+              properties:
+                academic_year_id: { type: string, format: uuid, description: Defaults to the active year }
+                class_id: { type: string, format: uuid }
+                fee_head_id: { type: string, format: uuid }
+                amount_poisha: { type: integer, format: int64, minimum: 1 }
+                frequency: { type: string, enum: [monthly, yearly] }
+            example: { class_id: 01927a00-0000-7000-8000-000000000010, fee_head_id: 01927e00-0000-7000-8000-000000000001, amount_poisha: 120000, frequency: monthly }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeStructure" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/fee-structures/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    put:
+      tags: [fees]
+      operationId: updateFeeStructure
+      summary: Change an amount or frequency
+      description: "Permission: `fees:write`. Affects invoices generated after the change only. Audited."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_poisha, frequency]
+              additionalProperties: false
+              properties:
+                amount_poisha: { type: integer, format: int64, minimum: 1 }
+                frequency: { type: string, enum: [monthly, yearly] }
+            example: { amount_poisha: 130000, frequency: monthly }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeStructure" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [fees]
+      operationId: deleteFeeStructure
+      summary: Remove a fee structure
+      description: "Permission: `fees:write`. Existing invoices are not changed. Audited."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/invoices:
+    get:
+      tags: [fees]
+      operationId: listInvoices
+      summary: List invoices
+      description: "Permission: `fees:read`. Ordered by class, section, roll."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - { name: month, in: query, description: YYYY-MM, schema: { type: string, example: "2026-03" } }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+        - { name: section_id, in: query, schema: { type: string, format: uuid } }
+        - { name: enrollment_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [unpaid, partial, paid, waived, cancelled] } }
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/invoices/generate:
+    post:
+      tags: [fees]
+      operationId: generateInvoices
+      summary: Generate monthly invoices (idempotent)
+      description: |
+        Permission: `fees:write`. Creates one invoice per active enrollment for
+        the month from the class's fee structures. Safe to run again (or in
+        parallel): enrollments that already have an invoice for the month are
+        skipped. `no_fees` counts enrollments whose class has no structures.
+        The month must be inside the active academic year. Audited.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              additionalProperties: false
+              properties:
+                month: { type: string, example: "2026-03", description: YYYY-MM }
+                class_id: { type: string, format: uuid, description: Only this class }
+                due_day: { type: integer, minimum: 1, maximum: 28, default: 10, description: Day of the month the invoice is due }
+            example: { month: "2026-03" }
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [month, created, skipped, no_fees]
+                properties:
+                  month: { type: string, example: "2026-03" }
+                  created: { type: integer }
+                  skipped: { type: integer }
+                  no_fees: { type: integer }
+              example: { month: "2026-03", created: 412, skipped: 0, no_fees: 0 }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/invoices/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [fees]
+      operationId: getInvoice
+      summary: Invoice with items and payments
+      description: "Permission: `fees:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invoice" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/invoices/{id}/discount:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [fees]
+      operationId: setInvoiceDiscount
+      summary: Set the discount / waiver on an invoice
+      description: |
+        Permission: `fees:waive` (admin). `amount_poisha` is the new total
+        discount (not added to the old one); 0 removes it. Discount + paid
+        cannot exceed the total. A full discount marks the invoice `waived`.
+        Audited with the reason.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_poisha, reason]
+              additionalProperties: false
+              properties:
+                amount_poisha: { type: integer, format: int64, minimum: 0 }
+                reason: { type: string, minLength: 3, maxLength: 300 }
+            example: { amount_poisha: 50000, reason: sibling discount }
+      responses:
+        "200":
+          description: Updated invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invoice" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Cancelled invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: invoice_closed, message: this invoice is cancelled or already settled, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/invoices/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [fees]
+      operationId: cancelInvoice
+      summary: Cancel an invoice without payments
+      description: "Permission: `fees:waive` (admin). Audited with the reason."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 300 }
+            example: { reason: student left in February }
+      responses:
+        "200":
+          description: Cancelled invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invoice" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Has payments, or already cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: invoice_has_payments, message: "an invoice with payments can't be cancelled", details: {} } }
+
+  /api/v1/payments:
+    post:
+      tags: [fees]
+      operationId: collectPayment
+      summary: Take a payment against an invoice
+      description: |
+        Permission: `payments:write`. Partial payments are allowed; more than
+        the due is 422. The invoice row is locked, so two counters taking money
+        at once cannot overpay. Issues a receipt number (`RCP-YYYY-NNNNNN`,
+        sequential per school and year). `method` defaults to `cash`. Audited.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoice_id, amount_poisha]
+              additionalProperties: false
+              properties:
+                invoice_id: { type: string, format: uuid }
+                amount_poisha: { type: integer, format: int64, minimum: 1 }
+                method: { type: string, enum: [cash, bank], default: cash }
+                reference: { type: string, maxLength: 100, description: Bank slip / transaction no. }
+                notes: { type: string, maxLength: 300 }
+            example: { invoice_id: 01927f00-0000-7000-8000-000000000001, amount_poisha: 150000, method: cash }
+      responses:
+        "201":
+          description: Payment (receipt)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Invoice cancelled or already settled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: invoice_closed, message: this invoice is cancelled or already settled, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/payments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [fees]
+      operationId: getPayment
+      summary: One payment
+      description: "Permission: `fees:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/payments/{id}/receipt.pdf:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [fees]
+      operationId: paymentReceiptPDF
+      summary: Download the money receipt (A5 landscape, Bangla/English)
+      description: |
+        Permission: `fees:read`. "Paid so far" and "Due" on the receipt are as
+        of this payment, so a reprint shows the same numbers as the original.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: PDF
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename=receipt-RCP-2026-000001.pdf
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503":
+          description: PDF rendering not configured (CHROME_URL empty)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: pdf_unavailable, message: PDF rendering is not configured, details: {} } }
+
+  /api/v1/fees/dues:
+    get:
+      tags: [fees]
+      operationId: feeDues
+      summary: Due list (invoices with money still owed) with totals
+      description: "Permission: `fees:read`. Unpaid and partial invoices only; totals cover all pages."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - { name: month, in: query, description: "YYYY-MM; all months when empty", schema: { type: string, example: "2026-03" } }
+        - { name: class_id, in: query, schema: { type: string, format: uuid } }
+        - { name: section_id, in: query, schema: { type: string, format: uuid } }
+        - { name: enrollment_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Dues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta, totals]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+                  totals:
+                    type: object
+                    required: [invoices, total_poisha, discount_poisha, paid_poisha, due_poisha]
+                    properties:
+                      invoices: { type: integer, format: int64 }
+                      total_poisha: { type: integer, format: int64 }
+                      discount_poisha: { type: integer, format: int64 }
+                      paid_poisha: { type: integer, format: int64 }
+                      due_poisha: { type: integer, format: int64 }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/fees/collections:
+    get:
+      tags: [fees]
+      operationId: feeCollections
+      summary: Collection report for a date range (Dhaka days)
+      description: "Permission: `fees:read`. `from` and `to` default to today; the range is at most 366 days."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, count, amount_poisha, by_method, by_day, payments]
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  count: { type: integer }
+                  amount_poisha: { type: integer, format: int64 }
+                  by_method:
+                    type: object
+                    additionalProperties: { type: integer, format: int64 }
+                    example: { cash: 1950000, bank: 0 }
+                  by_day:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, count, amount_poisha]
+                      properties:
+                        date: { type: string, format: date }
+                        count: { type: integer }
+                        amount_poisha: { type: integer, format: int64 }
+                  payments: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/fees/statements/{enrollmentId}:
+    parameters:
+      - { name: enrollmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [fees]
+      operationId: feeStatement
+      summary: Fee statement of one enrollment (all invoices and payments)
+      description: "Permission: `fees:read`. Cancelled invoices are listed but not counted in the totals."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Statement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [student, billed_poisha, discount_poisha, paid_poisha, due_poisha, invoices]
+                properties:
+                  student: { $ref: "#/components/schemas/FeeStudent" }
+                  billed_poisha: { type: integer, format: int64 }
+                  discount_poisha: { type: integer, format: int64 }
+                  paid_poisha: { type: integer, format: int64 }
+                  due_poisha: { type: integer, format: int64 }
+                  invoices: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -3096,6 +3619,90 @@ components:
               failed: { type: boolean }
               failed_parts: { type: array, items: { type: string, enum: [cq, mcq, practical] } }
 
+    FeeHeadRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 100 }
+        name_bn: { type: string, maxLength: 100 }
+    FeeHead:
+      type: object
+      required: [id, name, name_bn, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Tuition Fee }
+        name_bn: { type: string, example: বেতন }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FeeStructure:
+      type: object
+      required: [id, academic_year_id, class_id, class_name, fee_head_id, fee_head_name, amount_poisha, frequency, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        academic_year_id: { type: string, format: uuid }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string, example: Class 6 }
+        fee_head_id: { type: string, format: uuid }
+        fee_head_name: { type: string, example: Tuition Fee }
+        amount_poisha: { type: integer, format: int64, example: 120000 }
+        frequency: { type: string, enum: [monthly, yearly] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FeeStudent:
+      type: object
+      required: [enrollment_id, student_code, full_name, full_name_bn, class_name, section_name, roll]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        student_code: { type: string, example: "20260001" }
+        full_name: { type: string, example: Asif Rahman }
+        full_name_bn: { type: string, example: আসিফ রহমান }
+        class_name: { type: string, example: Class 6 }
+        section_name: { type: string, example: A }
+        roll: { type: integer, example: 1 }
+    Payment:
+      type: object
+      required: [id, receipt_no, invoice_id, invoice_no, student, amount_poisha, method, reference, notes, paid_at, received_by]
+      properties:
+        id: { type: string, format: uuid }
+        receipt_no: { type: string, example: RCP-2026-000001 }
+        invoice_id: { type: string, format: uuid }
+        invoice_no: { type: string, example: INV-202603-0001 }
+        student: { $ref: "#/components/schemas/FeeStudent" }
+        amount_poisha: { type: integer, format: int64, example: 150000 }
+        method: { type: string, enum: [cash, bank] }
+        reference: { type: string }
+        notes: { type: string }
+        paid_at: { type: string, format: date-time }
+        received_by: { type: [string, "null"], format: uuid }
+    Invoice:
+      type: object
+      required: [id, invoice_no, student, class_id, section_id, month, issue_date, due_date, total_poisha, discount_poisha, paid_poisha, due_poisha, status, items, payments, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        invoice_no: { type: string, example: INV-202603-0001 }
+        student: { $ref: "#/components/schemas/FeeStudent" }
+        class_id: { type: string, format: uuid }
+        section_id: { type: string, format: uuid }
+        month: { type: string, example: "2026-03" }
+        issue_date: { type: string, format: date }
+        due_date: { type: string, format: date }
+        total_poisha: { type: integer, format: int64, example: 420000 }
+        discount_poisha: { type: integer, format: int64, example: 0 }
+        paid_poisha: { type: integer, format: int64, example: 150000 }
+        due_poisha: { type: integer, format: int64, example: 270000, description: total - discount - paid }
+        status: { type: string, enum: [unpaid, partial, paid, waived, cancelled] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [fee_head_id, description, amount_poisha]
+            properties:
+              fee_head_id: { type: string, format: uuid }
+              description: { type: string, example: Tuition Fee }
+              amount_poisha: { type: integer, format: int64 }
+        payments: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+        created_at: { type: string, format: date-time }
     LoginRequest:
       type: object
       required: [email, password]

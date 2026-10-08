@@ -1,0 +1,19 @@
+meta {
+  name: list-fee-heads
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/fee-heads
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  if (res.body.data && res.body.data.length) bru.setEnvVar("feeHeadId", res.body.data[0].id);
+}

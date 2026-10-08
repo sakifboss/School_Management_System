@@ -1,0 +1,15 @@
+meta {
+  name: collections
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/v1/fees/collections?from={{month}}-01&to={{month}}-28
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

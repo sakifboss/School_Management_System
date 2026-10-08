@@ -1,0 +1,19 @@
+meta {
+  name: discount
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/invoices/{{invoiceId}}/discount
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"amount_poisha": 50000, "reason": "sibling discount"}
+}

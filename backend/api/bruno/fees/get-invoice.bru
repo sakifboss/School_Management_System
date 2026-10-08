@@ -1,0 +1,15 @@
+meta {
+  name: get-invoice
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/invoices/{{invoiceId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
