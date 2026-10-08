@@ -118,6 +118,38 @@ type ExamSubject struct {
 	UpdatedAt          time.Time  `json:"updated_at"`
 }
 
+type FeeCounter struct {
+	SchoolID  uuid.UUID `json:"school_id"`
+	Kind      string    `json:"kind"`
+	Year      int32     `json:"year"`
+	LastValue int32     `json:"last_value"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type FeeHead struct {
+	ID        uuid.UUID  `json:"id"`
+	SchoolID  uuid.UUID  `json:"school_id"`
+	Name      string     `json:"name"`
+	NameBn    string     `json:"name_bn"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
+}
+
+type FeeStructure struct {
+	ID             uuid.UUID  `json:"id"`
+	SchoolID       uuid.UUID  `json:"school_id"`
+	AcademicYearID uuid.UUID  `json:"academic_year_id"`
+	ClassID        uuid.UUID  `json:"class_id"`
+	FeeHeadID      uuid.UUID  `json:"fee_head_id"`
+	AmountPoisha   int64      `json:"amount_poisha"`
+	Frequency      string     `json:"frequency"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	DeletedAt      *time.Time `json:"deleted_at"`
+}
+
 type Guardian struct {
 	ID         uuid.UUID  `json:"id"`
 	SchoolID   uuid.UUID  `json:"school_id"`
@@ -131,6 +163,36 @@ type Guardian struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 	DeletedAt  *time.Time `json:"deleted_at"`
+}
+
+type Invoice struct {
+	ID             uuid.UUID `json:"id"`
+	SchoolID       uuid.UUID `json:"school_id"`
+	InvoiceNo      string    `json:"invoice_no"`
+	EnrollmentID   uuid.UUID `json:"enrollment_id"`
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+	ClassID        uuid.UUID `json:"class_id"`
+	SectionID      uuid.UUID `json:"section_id"`
+	Period         time.Time `json:"period"`
+	IssueDate      time.Time `json:"issue_date"`
+	DueDate        time.Time `json:"due_date"`
+	TotalPoisha    int64     `json:"total_poisha"`
+	DiscountPoisha int64     `json:"discount_poisha"`
+	PaidPoisha     int64     `json:"paid_poisha"`
+	Status         string    `json:"status"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+type InvoiceItem struct {
+	ID           uuid.UUID `json:"id"`
+	SchoolID     uuid.UUID `json:"school_id"`
+	InvoiceID    uuid.UUID `json:"invoice_id"`
+	FeeHeadID    uuid.UUID `json:"fee_head_id"`
+	Description  string    `json:"description"`
+	AmountPoisha int64     `json:"amount_poisha"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 type Mark struct {
@@ -158,6 +220,22 @@ type PasswordResetToken struct {
 	UsedAt    *time.Time `json:"used_at"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type Payment struct {
+	ID           uuid.UUID  `json:"id"`
+	SchoolID     uuid.UUID  `json:"school_id"`
+	ReceiptNo    string     `json:"receipt_no"`
+	InvoiceID    uuid.UUID  `json:"invoice_id"`
+	EnrollmentID uuid.UUID  `json:"enrollment_id"`
+	AmountPoisha int64      `json:"amount_poisha"`
+	Method       string     `json:"method"`
+	Reference    string     `json:"reference"`
+	Notes        string     `json:"notes"`
+	PaidAt       time.Time  `json:"paid_at"`
+	ReceivedBy   *uuid.UUID `json:"received_by"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
 }
 
 type Permission struct {

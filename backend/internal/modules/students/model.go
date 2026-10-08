@@ -106,6 +106,22 @@ type RosterEntry struct {
 	Roll         int
 }
 
+// EnrollmentInfo describes an enrollment with its student and class names.
+type EnrollmentInfo struct {
+	EnrollmentID   uuid.UUID
+	StudentID      uuid.UUID
+	StudentCode    string
+	FullName       string
+	FullNameBn     string
+	AcademicYearID uuid.UUID
+	ClassID        uuid.UUID
+	ClassName      string
+	SectionID      uuid.UUID
+	SectionName    string
+	Roll           int
+	Status         string
+}
+
 // Document is an uploaded file attached to a student.
 type Document struct {
 	ID          uuid.UUID

@@ -1,0 +1,23 @@
+meta {
+  name: create-fee-structure
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/fee-structures
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"class_id": "{{classId}}", "fee_head_id": "{{feeHeadId}}", "amount_poisha": 20000, "frequency": "monthly"}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("feeStructureId", res.body.id);
+}

@@ -1,0 +1,15 @@
+meta {
+  name: list-fee-structures
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/fee-structures?class_id={{classId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

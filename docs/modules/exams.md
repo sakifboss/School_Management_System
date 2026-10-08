@@ -53,7 +53,7 @@ Permissions: `exams:read` (admin, teacher), `exams:write` and `exams:publish` (a
 ## Marksheet PDF
 
 `html/template` → headless Chrome (`chromedp`, `CHROME_URL`, docker service `headless-shell`). The Noto Sans
-Bengali font (SIL OFL, `templates/OFL.txt`) is embedded as a data URL, so Bangla conjuncts render correctly
+Bengali font (SIL OFL, `internal/platform/pdf/fonts/OFL.txt`) is embedded as a data URL, so Bangla conjuncts render correctly
 even in the minimal Chrome image. If `CHROME_URL` is empty the PDF endpoint returns 503 `pdf_unavailable`.
 CI starts `chromedp/headless-shell` as a service so the PDF tests run there too.
 

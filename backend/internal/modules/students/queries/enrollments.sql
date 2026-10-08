@@ -57,3 +57,12 @@ JOIN students s ON s.id = e.student_id AND s.school_id = e.school_id AND s.delet
 WHERE e.school_id = sqlc.arg(school_id) AND e.section_id = sqlc.arg(section_id)
   AND e.academic_year_id = sqlc.arg(academic_year_id) AND e.status = 'active' AND e.deleted_at IS NULL
 ORDER BY e.roll;
+
+-- Student details for any enrollments (also promoted or deleted ones), used
+-- by modules that keep history (fees, results). No section scope applied.
+-- name: DescribeEnrollments :many
+SELECT e.id AS enrollment_id, e.student_id, e.academic_year_id, e.class_id, e.section_id, e.roll, e.status,
+       s.student_code, s.full_name, s.full_name_bn
+FROM enrollments e
+JOIN students s ON s.id = e.student_id AND s.school_id = e.school_id
+WHERE e.id = ANY(sqlc.arg(ids)::uuid[]) AND e.school_id = sqlc.arg(school_id);

@@ -37,7 +37,7 @@ services:
   headless-shell:
     image: chromedp/headless-shell:latest
     ports:
-      - "9222:9222"
+      - "19222:9222" # 19222 on the host: Windows sometimes reserves 9222
     shm_size: 1gb
 
   api:

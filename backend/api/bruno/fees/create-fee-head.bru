@@ -1,0 +1,23 @@
+meta {
+  name: create-fee-head
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/fee-heads
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "Library Fee", "name_bn": "লাইব্রেরি ফি"}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("feeHeadId", res.body.id);
+}

@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 7: Fees
+- Tables `fee_heads`, `fee_structures`, `invoices`, `invoice_items`, `payments`, `fee_counters`; permissions `fees:read`, `fees:write`, `payments:write` (admin, accountant) and `fees:waive` (admin).
+- Fee heads and per-class structures (monthly / yearly), audited.
+- Idempotent monthly invoice generation (unique enrollment + month, `ON CONFLICT DO NOTHING`; parallel runs can't double-bill); yearly heads billed once per enrollment.
+- Payments with row locking (no overpayment under concurrency), receipt numbers `RCP-YYYY-NNNNNN`, partial payments; discounts/waivers and cancellation (admin, with reason); all audited.
+- Due list with totals, collection report by Dhaka day and method, student fee statement.
+- A5 Bangla/English money receipt PDF; "paid so far" and "due" are as of the payment, so reprints match.
+- `platform/money` (taka formatting with lakh grouping); the Bangla font moved to `platform/pdf` for all PDFs.
+- Students module: `DescribeEnrollments`.
+- Seed: fee heads, Class 6–10 structures, invoices for last and this month, sample payments.
+
+### Changed
+- Local headless Chrome is published on host port 19222 (`CHROME_URL=ws://localhost:19222`); Windows sometimes reserves 9222.
+
 ### Added — Phase 6: Exams & results
 - Tables `exams`, `exam_subjects`, `marks`, `results` (cached GPA in hundredths, per-subject JSON); permissions `exams:read`, `exams:write`, `marks:write`, `exams:publish`.
 - Pure GPA engine (`exams/gpa`): 5.00 scale, part-wise pass marks, compulsory F → 0.00, optional subject bonus above 2.00, cap at 5.00, half-up rounding; table-driven tests.

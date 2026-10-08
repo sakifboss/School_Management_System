@@ -1,0 +1,23 @@
+meta {
+  name: collect-payment
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/payments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"invoice_id": "{{invoiceId}}", "amount_poisha": 100000, "method": "cash"}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("paymentId", res.body.id);
+}

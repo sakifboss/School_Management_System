@@ -20,6 +20,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
@@ -129,6 +130,14 @@ func run() error {
 		}),
 	}))
 
+	feesHandler := fees.NewHandler(fees.NewService(fees.Deps{
+		Pool: pool, Academics: academicsSvc, Students: studentsSvc, PDF: pdfRenderer,
+		Schools: fees.SchoolsFunc(func(ctx context.Context) (fees.SchoolInfo, error) {
+			sc, err := authSvc.CurrentSchool(ctx)
+			return fees.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
+		}),
+	}))
+
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(tokens, authSvc)
 
@@ -147,6 +156,7 @@ func run() error {
 			func(r chi.Router) { staffHandler.Routes(r, authn) },
 			func(r chi.Router) { attendanceHandler.Routes(r, authn) },
 			func(r chi.Router) { examsHandler.Routes(r, authn) },
+			func(r chi.Router) { feesHandler.Routes(r, authn) },
 		},
 	})
 

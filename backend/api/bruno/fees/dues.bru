@@ -1,0 +1,15 @@
+meta {
+  name: dues
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/fees/dues?month={{month}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

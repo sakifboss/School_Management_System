@@ -267,6 +267,40 @@ func (s *service) ListRoster(ctx context.Context, sectionID, academicYearID uuid
 	return out, nil
 }
 
+func (s *service) DescribeEnrollments(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]EnrollmentInfo, error) {
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]EnrollmentInfo, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.repo.q.DescribeEnrollments(ctx, studentsdb.DescribeEnrollmentsParams{Ids: ids, SchoolID: sid})
+	if err != nil {
+		return nil, wrap("describe enrollments", err)
+	}
+	cat, err := s.loadCatalog(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		info := EnrollmentInfo{
+			EnrollmentID: r.EnrollmentID, StudentID: r.StudentID, StudentCode: r.StudentCode, FullName: r.FullName,
+			FullNameBn: r.FullNameBn, AcademicYearID: r.AcademicYearID, ClassID: r.ClassID, SectionID: r.SectionID,
+			Roll: int(r.Roll), Status: r.Status,
+		}
+		if c, ok := cat.classes[r.ClassID]; ok {
+			info.ClassName = c.Name
+		}
+		if sec, ok := cat.sections[r.SectionID]; ok {
+			info.SectionName = sec.Name
+		}
+		out[r.EnrollmentID] = info
+	}
+	return out, nil
+}
+
 // SectionInUse reports whether any enrollment uses the section. The
 // academics module calls this before deleting a section.
 func (s *service) SectionInUse(ctx context.Context, sectionID uuid.UUID) (bool, error) {

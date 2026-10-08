@@ -1,0 +1,19 @@
+meta {
+  name: cancel-invoice
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/invoices/{{invoiceId}}/cancel
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"reason": "student left"}
+}
