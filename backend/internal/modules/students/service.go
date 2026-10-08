@@ -39,6 +39,9 @@ type Service interface {
 	// NOT apply the section scope: callers (attendance, marks) check access
 	// themselves before using it.
 	ListRoster(ctx context.Context, sectionID, academicYearID uuid.UUID) ([]RosterEntry, error)
+	// DescribeEnrollments returns student and class details for enrollment
+	// IDs (any status). Like ListRoster it applies no section scope.
+	DescribeEnrollments(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]EnrollmentInfo, error)
 
 	ImportStudents(ctx context.Context, r io.Reader, opts ImportOptions) (ImportResult, error)
 

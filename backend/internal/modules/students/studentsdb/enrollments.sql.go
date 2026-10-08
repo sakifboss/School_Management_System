@@ -92,6 +92,65 @@ func (q *Queries) CreateEnrollment(ctx context.Context, arg CreateEnrollmentPara
 	return i, err
 }
 
+const describeEnrollments = `-- name: DescribeEnrollments :many
+SELECT e.id AS enrollment_id, e.student_id, e.academic_year_id, e.class_id, e.section_id, e.roll, e.status,
+       s.student_code, s.full_name, s.full_name_bn
+FROM enrollments e
+JOIN students s ON s.id = e.student_id AND s.school_id = e.school_id
+WHERE e.id = ANY($1::uuid[]) AND e.school_id = $2
+`
+
+type DescribeEnrollmentsParams struct {
+	Ids      []uuid.UUID `json:"ids"`
+	SchoolID uuid.UUID   `json:"school_id"`
+}
+
+type DescribeEnrollmentsRow struct {
+	EnrollmentID   uuid.UUID `json:"enrollment_id"`
+	StudentID      uuid.UUID `json:"student_id"`
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+	ClassID        uuid.UUID `json:"class_id"`
+	SectionID      uuid.UUID `json:"section_id"`
+	Roll           int32     `json:"roll"`
+	Status         string    `json:"status"`
+	StudentCode    string    `json:"student_code"`
+	FullName       string    `json:"full_name"`
+	FullNameBn     string    `json:"full_name_bn"`
+}
+
+// Student details for any enrollments (also promoted or deleted ones), used
+// by modules that keep history (fees, results). No section scope applied.
+func (q *Queries) DescribeEnrollments(ctx context.Context, arg DescribeEnrollmentsParams) ([]DescribeEnrollmentsRow, error) {
+	rows, err := q.db.Query(ctx, describeEnrollments, arg.Ids, arg.SchoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DescribeEnrollmentsRow{}
+	for rows.Next() {
+		var i DescribeEnrollmentsRow
+		if err := rows.Scan(
+			&i.EnrollmentID,
+			&i.StudentID,
+			&i.AcademicYearID,
+			&i.ClassID,
+			&i.SectionID,
+			&i.Roll,
+			&i.Status,
+			&i.StudentCode,
+			&i.FullName,
+			&i.FullNameBn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getEnrollment = `-- name: GetEnrollment :one
 SELECT id, school_id, student_id, academic_year_id, class_id, section_id, roll, status, promoted_from_id, created_at, updated_at, deleted_at FROM enrollments
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL

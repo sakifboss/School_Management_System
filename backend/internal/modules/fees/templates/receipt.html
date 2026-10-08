@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Money Receipt</title>
+<style>
+  @font-face { font-family: "Noto Sans Bengali"; src: url("{{.FontURL}}") format("truetype"); font-weight: 100 900; }
+  @page { size: A5 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Bengali", sans-serif; font-size: 10.5pt; color: #111; margin: 0; }
+  header { text-align: center; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 8px; }
+  header h1 { font-size: 15pt; margin: 0; }
+  header .sub { font-size: 9pt; color: #444; }
+  .title { text-align: center; font-weight: 700; font-size: 12pt; margin: 4px 0 8px; }
+  .meta { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  .meta td { padding: 2px 4px; }
+  .meta td.k { color: #444; width: 20%; }
+  table.items { width: 100%; border-collapse: collapse; }
+  table.items th, table.items td { border: 1px solid #555; padding: 4px 6px; }
+  table.items th { background: #eee; text-align: left; }
+  table.items td.amt, table.items th.amt { text-align: right; width: 28%; }
+  .total td { font-weight: 700; }
+  .paid { margin-top: 8px; font-size: 13pt; font-weight: 700; text-align: right; }
+  footer { margin-top: 26px; display: flex; justify-content: space-between; font-size: 9pt; }
+  footer div { border-top: 1px solid #111; padding-top: 3px; width: 35%; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{.School.Name}}</h1>
+  {{if .School.Address}}<div class="sub">{{.School.Address}}{{if .School.Phone}} · {{.School.Phone}}{{end}}</div>{{end}}
+</header>
+<div class="title">মানি রসিদ · Money Receipt</div>
+
+<table class="meta">
+  <tr><td class="k">রসিদ নং / Receipt</td><td><b>{{.Payment.ReceiptNo}}</b></td>
+      <td class="k">তারিখ / Date</td><td>{{date .Payment.PaidAt}}</td></tr>
+  <tr><td class="k">নাম / Name</td><td>{{.Payment.Student.FullName}}{{if .Payment.Student.FullNameBn}} ({{.Payment.Student.FullNameBn}}){{end}}</td>
+      <td class="k">ভর্তি নং / ID</td><td>{{.Payment.Student.StudentCode}}</td></tr>
+  <tr><td class="k">শ্রেণি / Class</td><td>{{.Payment.Student.ClassName}} - {{.Payment.Student.SectionName}}, রোল {{.Payment.Student.Roll}}</td>
+      <td class="k">ইনভয়েস / Invoice</td><td>{{.Invoice.InvoiceNo}} ({{.Invoice.Period.Format "January 2006"}})</td></tr>
+</table>
+
+<table class="items">
+  <tr><th>বিবরণ / Description</th><th class="amt">টাকা / Taka</th></tr>
+  {{range .Invoice.Items}}<tr><td>{{.Description}}</td><td class="amt">{{taka .AmountPoisha}}</td></tr>{{end}}
+  <tr class="total"><td>মোট / Total</td><td class="amt">{{taka .Invoice.TotalPoisha}}</td></tr>
+  {{if .Invoice.DiscountPoisha}}<tr><td>ছাড় / Discount</td><td class="amt">- {{taka .Invoice.DiscountPoisha}}</td></tr>{{end}}
+  <tr><td>মোট পরিশোধিত / Paid so far</td><td class="amt">{{taka .Invoice.PaidPoisha}}</td></tr>
+  <tr class="total"><td>বকেয়া / Due</td><td class="amt">{{taka .Due}}</td></tr>
+</table>
+
+<div class="paid">এই রসিদে গৃহীত / Received now: ৳{{taka .Payment.AmountPoisha}} ({{.Payment.Method}}{{if .Payment.Reference}}, {{.Payment.Reference}}{{end}})</div>
+
+<footer>
+  <div>অভিভাবক / Guardian</div>
+  <div>হিসাবরক্ষক / Accountant</div>
+</footer>
+</body>
+</html>

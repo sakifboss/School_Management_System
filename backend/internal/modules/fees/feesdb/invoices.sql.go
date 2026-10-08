@@ -395,7 +395,7 @@ SELECT count(*)::bigint AS invoices,
        COALESCE(sum(paid_poisha), 0)::bigint AS paid
 FROM invoices
 WHERE school_id = $1 AND status IN ('unpaid', 'partial')
-  AND ($2::date IS NULL OR period <= $2)
+  AND ($2::date IS NULL OR period = $2)
   AND ($3::uuid IS NULL OR class_id = $3)
   AND ($4::uuid IS NULL OR section_id = $4)
 `
