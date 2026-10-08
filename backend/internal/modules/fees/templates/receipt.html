@@ -46,7 +46,7 @@
   {{range .Invoice.Items}}<tr><td>{{.Description}}</td><td class="amt">{{taka .AmountPoisha}}</td></tr>{{end}}
   <tr class="total"><td>মোট / Total</td><td class="amt">{{taka .Invoice.TotalPoisha}}</td></tr>
   {{if .Invoice.DiscountPoisha}}<tr><td>ছাড় / Discount</td><td class="amt">- {{taka .Invoice.DiscountPoisha}}</td></tr>{{end}}
-  <tr><td>মোট পরিশোধিত / Paid so far</td><td class="amt">{{taka .Invoice.PaidPoisha}}</td></tr>
+  <tr><td>মোট পরিশোধিত / Paid so far</td><td class="amt">{{taka .PaidSoFar}}</td></tr>
   <tr class="total"><td>বকেয়া / Due</td><td class="amt">{{taka .Due}}</td></tr>
 </table>
 

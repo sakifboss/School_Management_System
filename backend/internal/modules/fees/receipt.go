@@ -22,16 +22,26 @@ var receiptTmpl = template.Must(template.New("receipt.html").Funcs(template.Func
 	"date": func(t interface{ Format(string) string }) string { return t.Format("02 Jan 2006") },
 }).ParseFS(templateFS, "templates/receipt.html"))
 
-// ReceiptHTML renders a money receipt page.
+// ReceiptHTML renders a money receipt page. "Paid so far" and "Due" are as
+// of THIS payment (payments up to and including it), so reprinting an old
+// receipt later shows the same numbers it showed on the day. Receipt numbers
+// are sequential per school and year, so they break ties on equal times.
 func ReceiptHTML(school SchoolInfo, pay Payment, inv Invoice) (string, error) {
+	var paidSoFar int64
+	for _, p := range inv.Payments {
+		if p.PaidAt.Before(pay.PaidAt) || (p.PaidAt.Equal(pay.PaidAt) && p.ReceiptNo <= pay.ReceiptNo) {
+			paidSoFar += p.AmountPoisha
+		}
+	}
 	var buf bytes.Buffer
 	err := receiptTmpl.Execute(&buf, struct {
-		School  SchoolInfo
-		Payment Payment
-		Invoice Invoice
-		Due     int64
-		FontURL template.URL
-	}{school, pay, inv, inv.DuePoisha(), template.URL(pdf.BanglaFontDataURL())}) //nolint:gosec // G203: embedded font we ship
+		School    SchoolInfo
+		Payment   Payment
+		Invoice   Invoice
+		PaidSoFar int64
+		Due       int64
+		FontURL   template.URL
+	}{school, pay, inv, paidSoFar, inv.TotalPoisha - inv.DiscountPoisha - paidSoFar, template.URL(pdf.BanglaFontDataURL())}) //nolint:gosec // G203: embedded font we ship
 	if err != nil {
 		return "", fmt.Errorf("render receipt html: %w", err)
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
@@ -95,6 +96,7 @@ func run() error {
 	staffSvc := staff.NewService(pool, academicsSvc, svc)
 	attendanceSvc := attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc)
 	examsSvc := exams.NewService(exams.Deps{Pool: pool, Academics: academicsSvc, Students: studentsSvc, Scope: staffSvc})
+	feesSvc := fees.NewService(fees.Deps{Pool: pool, Academics: academicsSvc, Students: studentsSvc})
 
 	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
@@ -118,6 +120,9 @@ func run() error {
 			}
 			if err := seedExams(ctx, academicsSvc, studentsSvc, examsSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed exams: %w", err)
+			}
+			if err := seedFees(ctx, academicsSvc, feesSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed fees: %w", err)
 			}
 		}
 		for _, du := range ds.users {

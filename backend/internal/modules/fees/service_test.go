@@ -438,6 +438,15 @@ func TestFees(t *testing.T) {
 		assert.Contains(t, html, "2,500.00")
 		assert.Contains(t, html, "4,000.00", "due after this payment")
 
+		// A later payment must not change what the first receipt shows.
+		_, err = e.fs.CollectPayment(s.admin, fees.PaymentInput{InvoiceID: inv.ID, AmountPoisha: 1000 * taka})
+		require.NoError(t, err)
+		inv = e.invoiceOf(t, s, s.asif, "2026-03")
+		html, err = fees.ReceiptHTML(fees.SchoolInfo{Name: "Dhaka Model School"}, pay, inv)
+		require.NoError(t, err)
+		assert.Contains(t, html, `Paid so far</td><td class="amt">2,500.00`, "paid as of the first payment")
+		assert.Contains(t, html, `Due</td><td class="amt">4,000.00`, "still the due as of the first payment")
+
 		name, r, err := e.fs.ReceiptPDF(s.admin, pay.ID)
 		if os.Getenv("CHROME_URL") == "" {
 			assert.Equal(t, "pdf_unavailable", errCode(t, err))
