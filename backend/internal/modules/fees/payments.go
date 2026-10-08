@@ -149,6 +149,19 @@ func (s *service) DueList(ctx context.Context, f InvoiceFilter, p httpx.Page) ([
 	return items, total, totals, nil
 }
 
+func (s *service) MonthSummary(ctx context.Context, month time.Time) (DueTotals, error) {
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return DueTotals{}, err
+	}
+	sum, err := s.repo.q.SumMonth(ctx, feesdb.SumMonthParams{SchoolID: sid, Period: firstOfMonth(month)})
+	if err != nil {
+		return DueTotals{}, wrap("sum month", err)
+	}
+	return DueTotals{Invoices: sum.Invoices, TotalPoisha: sum.Total, DiscountPoisha: sum.Discount, PaidPoisha: sum.Paid,
+		DuePoisha: sum.Total - sum.Discount - sum.Paid}, nil
+}
+
 // CollectionReport sums payments received from `from` to `to` (inclusive,
 // Asia/Dhaka calendar days), by day and by method, with every receipt.
 func (s *service) CollectionReport(ctx context.Context, from, to time.Time) (CollectionReport, error) {

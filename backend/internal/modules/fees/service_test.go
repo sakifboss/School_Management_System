@@ -398,6 +398,14 @@ func TestFees(t *testing.T) {
 		assert.EqualValues(t, 2, totals.Invoices)
 		assert.EqualValues(t, (6500+6500-1000)*taka, totals.DuePoisha)
 
+		// Month summary counts paid invoices too (3 billed in Class 6).
+		sum, err := e.fs.MonthSummary(s.admin, day("2026-03-20"))
+		require.NoError(t, err)
+		assert.EqualValues(t, 3, sum.Invoices)
+		assert.EqualValues(t, 3*6500*taka, sum.TotalPoisha)
+		assert.EqualValues(t, 7500*taka, sum.PaidPoisha)
+		assert.EqualValues(t, (3*6500-7500)*taka, sum.DuePoisha)
+
 		rep, err := e.fs.CollectionReport(s.admin, day("2026-03-01"), day("2026-03-31"))
 		require.NoError(t, err)
 		assert.Equal(t, 2, rep.Count)
