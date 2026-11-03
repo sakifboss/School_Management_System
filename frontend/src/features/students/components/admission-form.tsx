@@ -93,7 +93,15 @@ export function AdmissionForm() {
     }
   }
   // An event handler (not created during render) so the refs it sets are fine.
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => void form.handleSubmit(submit)(e)
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    // Enter in a field before the last step means "Continue", not "admit".
+    if (step !== 'review') {
+      e.preventDefault()
+      void next()
+      return
+    }
+    void form.handleSubmit(submit)(e)
+  }
 
   function showServerError(err: unknown) {
     const goTo = (path: string, message: string) => {
@@ -187,13 +195,15 @@ export function AdmissionForm() {
           >
             {t('common.back')}
           </Button>
+          {/* Different keys: React must not reuse the "Continue" <button> as the
+              submit button, or the click that opens Review would also submit. */}
           {step === 'review' ? (
-            <Button type="submit" disabled={admit.isPending}>
+            <Button key="submit" type="submit" disabled={admit.isPending}>
               {admit.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {t('students.admission.submit')}
             </Button>
           ) : (
-            <Button type="button" onClick={() => void next()}>
+            <Button key="next" type="button" onClick={() => void next()}>
               {t('common.continue')}
             </Button>
           )}

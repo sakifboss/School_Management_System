@@ -47,7 +47,7 @@ describe('CSV import', () => {
       csv('Rafi,male,Class 6,A,7,Karim,01711000077', 'Tumpa,BAD,Class 6,A,8,Rahim,01711000078'),
     )
     await userEvent.click(screen.getByRole('button', { name: 'Check file' }))
-    expect(await screen.findByText('2 rows, 1 valid')).toBeInTheDocument()
+    expect(await screen.findByText('2 rows, 1 with problems')).toBeInTheDocument()
     const errors = screen.getByRole('table', { name: 'Fix these rows and check again' })
     expect(within(errors).getByRole('row', { name: /3 gender must be one of: male female other/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Import/ })).not.toBeInTheDocument()
@@ -58,7 +58,7 @@ describe('CSV import', () => {
       file,
       csv('Rafi,male,Class 6,A,7,Karim,01711000077', 'Tumpa,female,Class 6,A,8,Rahim,01711000078'),
     )
-    expect(screen.queryByText('2 rows, 1 valid')).not.toBeInTheDocument() // a new file must be checked again
+    expect(screen.queryByText('2 rows, 1 with problems')).not.toBeInTheDocument() // a new file must be checked again
     await userEvent.click(screen.getByRole('button', { name: 'Check file' }))
     expect(await screen.findByText('Every row is valid. You can import now.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Import students (2)' }))

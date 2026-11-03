@@ -173,6 +173,7 @@ export function StudentsPage() {
         columns={columns}
         data={students.data?.data}
         isLoading={students.isPending}
+        isRefreshing={students.isPlaceholderData}
         error={students.error}
         errorDescription={students.error ? errs.message(students.error) : undefined}
         onRetry={() => void students.refetch()}

@@ -20,6 +20,8 @@ type Props<T> = {
   /** undefined while the first page loads. */
   data: T[] | undefined
   isLoading?: boolean
+  /** Showing the previous page's rows while the next ones load (keepPreviousData). */
+  isRefreshing?: boolean
   /** A failed query: shows ErrorState with a retry button. */
   error?: unknown
   /** A specific message for the error (e.g. a translated API error code). */
@@ -52,6 +54,7 @@ export function DataTable<T>({
   columns,
   data,
   isLoading,
+  isRefreshing,
   error,
   errorDescription,
   onRetry,
@@ -90,7 +93,11 @@ export function DataTable<T>({
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-lg border">
-        <Table aria-label={label} aria-busy={loading || undefined}>
+        <Table
+          aria-label={label}
+          aria-busy={loading || isRefreshing || undefined}
+          className={isRefreshing ? 'opacity-60 transition-opacity' : undefined}
+        >
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>

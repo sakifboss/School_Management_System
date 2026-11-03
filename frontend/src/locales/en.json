@@ -403,7 +403,7 @@
       "file": "CSV file",
       "check": "Check file",
       "import": "Import students ({{rows}})",
-      "summary": "{{total}} rows, {{valid}} valid",
+      "summary": "{{total}} rows, {{bad}} with problems",
       "allValid": "Every row is valid. You can import now.",
       "errorsTitle": "Fix these rows and check again",
       "row": "Row",
@@ -413,7 +413,8 @@
       "chooseFile": "Choose a CSV file.",
       "tooLarge": "The file is too large.",
       "tooManyRows": "A file can have at most {{max}} rows.",
-      "recheck": "Check again"
+      "recheck": "Check again",
+      "summaryOk": "{{total}} rows"
     },
     "promote": {
       "title": "Promote students",

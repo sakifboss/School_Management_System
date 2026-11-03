@@ -37,7 +37,7 @@ export function ImportPage() {
   const errs = useStudentsError()
   const [file, setFile] = useState<File | null>(null)
   const [yearId, setYearId] = useState('')
-  const [result, setResult] = useState<{ total: number; valid: number; errors: RowError[] } | null>(null)
+  const [result, setResult] = useState<{ total: number; errors: RowError[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   function reset() {
@@ -55,12 +55,12 @@ export function ImportPage() {
         await navigate({ to: '/students' })
         return
       }
-      setResult({ total: r.total_rows, valid: r.valid_rows, errors: r.errors })
+      setResult({ total: r.total_rows, errors: r.errors })
     } catch (err) {
       if (isApiError(err) && err.code === 'import_failed') {
         // The real import found errors (e.g. data changed since the check).
-        const d = err.details as { total_rows?: number; valid_rows?: number; rows?: RowError[] }
-        setResult({ total: d.total_rows ?? 0, valid: d.valid_rows ?? 0, errors: d.rows ?? [] })
+        const d = err.details as { total_rows?: number; rows?: RowError[] }
+        setResult({ total: d.total_rows ?? 0, errors: d.rows ?? [] })
         setError(t('students.errors.import_failed'))
       } else if (isApiError(err) && err.status === 413) {
         setError(t('students.import.tooLarge'))
@@ -148,8 +148,15 @@ export function ImportPage() {
 
       {result && (
         <section aria-live="polite" className="space-y-3">
+          {/* Rows with problems come from the error list: the API's valid_rows is
+              0 whenever any row fails (all-or-nothing), which would read wrongly. */}
           <p className="text-sm font-medium">
-            {t('students.import.summary', { total: n(result.total), valid: n(result.valid) })}
+            {result.errors.length === 0
+              ? t('students.import.summaryOk', { total: n(result.total) })
+              : t('students.import.summary', {
+                  total: n(result.total),
+                  bad: n(new Set(result.errors.map((e) => e.row)).size),
+                })}
           </p>
           {result.errors.length === 0 ? (
             result.total > 0 && (

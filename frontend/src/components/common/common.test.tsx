@@ -57,6 +57,12 @@ describe('DataTable', () => {
     expect(screen.getAllByTestId('skeleton-row')).toHaveLength(5)
   })
 
+  it('marks stale rows while the next page loads', () => {
+    table({ isRefreshing: true })
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('cell', { name: 'Bina' })).toBeInTheDocument()
+  })
+
   it('shows the empty state', () => {
     table({ data: [], total: 0 })
     expect(screen.getByText('No results')).toBeInTheDocument()
