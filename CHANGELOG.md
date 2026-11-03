@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 2: Academic settings
+- `/academics` with tabs (guarded by `academics:read`, edit actions behind `<Can permission="academics:write">`).
+- Academic years: list with status, create / edit (dates checked), set active (confirm), delete (active year hidden; 409 reasons translated).
+- Classes & sections: cards by level, add / edit / delete classes and sections, capacity with "no limit".
+- Subjects: server pagination and debounced search kept in the URL (bad values fall back), marks dialog for CQ / MCQ / practical with live total and the API's rules.
+- Class-subject matrix: checkbox grid with optional-subject mark, roving keyboard focus, batched save per class (a failed class keeps its edits), unsaved-changes guard on navigation and tab close.
+- Shared: `FormDialog`, `SearchInput`, `TextField` hints and number ranges, `applyApiErrors` `fieldCodes` (e.g. 409 duplicate -> "already used"), DataTable `hidePagination`.
+- Tests: 95 Vitest (pages against an in-memory fake of the academics API, matrix logic) and Playwright academics flow; checked against the real API.
+- Tests no longer code-split routes under Vitest (pages load up front), and Testing Library waits up to 5 s.
+
 ### Added — WEB 1: Auth
 - Access token in memory only; one shared `POST /auth/refresh` for concurrent 401s (tested: 2 and 5 parallel 401s -> one refresh), request replay including POST bodies, session-expiry signal once per failed refresh.
 - `/me` in the root `beforeLoad` (silent refresh on page load), `context.me` for all routes; `_app` / `_portal` guards with `?redirect=` back (open-redirect safe); guardians/students routed to the portal.

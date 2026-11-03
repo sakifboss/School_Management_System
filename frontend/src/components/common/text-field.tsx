@@ -3,7 +3,7 @@ import { useId, useState, type ComponentProps } from 'react'
 import type { FieldError as RhfFieldError, UseFormRegisterReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
 type Props = {
@@ -11,7 +11,11 @@ type Props = {
   /** register('field') from React Hook Form. */
   registration: UseFormRegisterReturn
   error?: RhfFieldError
-} & Omit<ComponentProps<'input'>, 'id' | keyof UseFormRegisterReturn>
+  /** Values for placeholders in a translated error, e.g. { min: 1, max: 500 }. */
+  errorValues?: Record<string, string | number>
+  /** Help text under the input (linked with aria-describedby). */
+  hint?: string
+} & Omit<ComponentProps<'input'>, 'id' | 'name' | 'onChange' | 'onBlur' | 'ref'>
 
 /**
  * A labelled input wired to React Hook Form (CLAUDE.md rules 6 and 8): the
@@ -20,13 +24,19 @@ type Props = {
  * (from the Zod schemas) or plain text (from the API); keys are translated.
  * type="password" gets a show/hide button.
  */
-export function TextField({ label, registration, error, type = 'text', ...rest }: Props) {
+export function TextField({ label, registration, error, errorValues, hint, type = 'text', ...rest }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const errorId = `${id}-error`
+  const hintId = `${id}-hint`
   const [show, setShow] = useState(false)
   const isPassword = type === 'password'
-  const message = error?.message && (i18n.exists(error.message) ? t(error.message as never) : error.message)
+  const message =
+    error?.message &&
+    // The key comes from a Zod schema at runtime, so the typed t() overloads
+    // can't check it; String() gives a plain string either way.
+    (i18n.exists(error.message) ? String(t(error.message as never, errorValues as never)) : error.message)
+  const describedBy = [hint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined
 
   return (
     <Field data-invalid={!!error || undefined}>
@@ -36,7 +46,7 @@ export function TextField({ label, registration, error, type = 'text', ...rest }
           id={id}
           type={isPassword && show ? 'text' : type}
           aria-invalid={!!error || undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={describedBy}
           className={isPassword ? 'pr-10' : undefined}
           {...rest}
           {...registration}
@@ -53,6 +63,11 @@ export function TextField({ label, registration, error, type = 'text', ...rest }
           </button>
         )}
       </div>
+      {hint && (
+        <FieldDescription id={hintId} className="text-xs">
+          {hint}
+        </FieldDescription>
+      )}
       {message && <FieldError id={errorId}>{message}</FieldError>}
     </Field>
   )

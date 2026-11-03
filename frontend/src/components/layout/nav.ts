@@ -1,5 +1,5 @@
 import type { LinkProps } from '@tanstack/react-router'
-import { House, LayoutDashboard, type LucideIcon } from 'lucide-react'
+import { GraduationCap, House, LayoutDashboard, type LucideIcon } from 'lucide-react'
 
 import type en from '@/locales/en.json'
 
@@ -12,7 +12,10 @@ export type NavItem = {
 }
 
 /** Dashboard sidebar. Each later phase adds its pages here. */
-export const appNav: NavItem[] = [{ to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard }]
+export const appNav: NavItem[] = [
+  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
+]
 
 /** Guardian / student portal bottom bar (WEB 10 fills it in). */
 export const portalNav: NavItem[] = [{ to: '/portal', labelKey: 'nav.portalHome', icon: House }]

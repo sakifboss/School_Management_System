@@ -12,7 +12,8 @@
     "toggleSidebar": "Toggle sidebar",
     "sidebar": "Sidebar",
     "sidebarDescription": "Main menu",
-    "account": "Account"
+    "account": "Account",
+    "academics": "Academic settings"
   },
   "theme": {
     "label": "Theme",
@@ -39,7 +40,19 @@
     "noResults": "No results",
     "noResultsHint": "Try a different search or clear the filters.",
     "errorTitle": "Something went wrong",
-    "errorHint": "Please try again. If it keeps happening, contact the school office."
+    "errorHint": "Please try again. If it keeps happening, contact the school office.",
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "deleted": "Deleted.",
+    "actions": "Actions",
+    "search": "Search",
+    "clearSearch": "Clear search",
+    "unsavedChanges": "You have unsaved changes.",
+    "discard": "Discard"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -106,6 +119,107 @@
     "passwordMin": "Use at least 8 characters.",
     "passwordMax": "Use at most 72 characters.",
     "passwordsDiffer": "The passwords do not match.",
-    "sameAsCurrent": "Choose a password different from the current one."
+    "sameAsCurrent": "Choose a password different from the current one.",
+    "alreadyUsed": "This is already used.",
+    "wholeNumber": "Enter a whole number.",
+    "between": "Enter a number from {{min}} to {{max}}.",
+    "date": "Pick a date.",
+    "endAfterStart": "The end date must be after the start date.",
+    "passOverFull": "Pass marks can't be more than full marks.",
+    "needOnePart": "Give at least one part (CQ, MCQ or practical) full marks."
+  },
+  "academics": {
+    "title": "Academic settings",
+    "description": "Years, classes, sections and subjects of your school",
+    "tabs": {
+      "years": "Academic years",
+      "classes": "Classes & sections",
+      "subjects": "Subjects",
+      "classSubjects": "Class subjects"
+    },
+    "years": {
+      "add": "Add academic year",
+      "edit": "Edit academic year",
+      "name": "Name",
+      "namePlaceholder": "e.g. 2026",
+      "start": "Start date",
+      "end": "End date",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "setActive": "Set as active",
+      "activateTitle": "Make {{name}} the active year?",
+      "activateHint": "Attendance, exams and fees use the active year. The current active year becomes inactive.",
+      "activated": "{{name}} is now the active year.",
+      "deleteTitle": "Delete academic year {{name}}?",
+      "deleteHint": "This can't be undone.",
+      "emptyTitle": "No academic years yet",
+      "emptyHint": "Add the current year, then set it as active.",
+      "errors": {
+        "active": "The active year can't be deleted. Make another year active first.",
+        "inUse": "Students are enrolled in this year, so it can't be deleted."
+      }
+    },
+    "classes": {
+      "add": "Add class",
+      "edit": "Edit class",
+      "name": "Class name",
+      "namePlaceholder": "e.g. Class 6",
+      "level": "Level",
+      "levelHint": "For ordering: Play = -2, Nursery = -1, KG = 0, Class 1 = 1 …",
+      "levelLabel": "Level {{level}}",
+      "sections": "Sections",
+      "noSections": "No sections yet",
+      "addSection": "Add section",
+      "editSection": "Edit section",
+      "sectionName": "Section name",
+      "sectionNamePlaceholder": "e.g. A",
+      "capacity": "Capacity",
+      "capacityHint": "Leave empty for no limit.",
+      "capacityValue": "{{seats}} seats",
+      "noLimit": "No limit",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteSectionTitle": "Delete section {{name}}?",
+      "emptyTitle": "No classes yet",
+      "emptyHint": "Add your classes (e.g. Class 6), then their sections.",
+      "errors": {
+        "hasSections": "Delete this class's sections first.",
+        "sectionInUse": "Students or teachers are assigned to this section, so it can't be deleted."
+      }
+    },
+    "subjects": {
+      "add": "Add subject",
+      "edit": "Edit subject",
+      "code": "Code",
+      "name": "Name (English)",
+      "nameBn": "Name (Bangla)",
+      "marks": "Marks",
+      "cq": "CQ",
+      "mcq": "MCQ",
+      "practical": "Practical",
+      "full": "Full marks",
+      "pass": "Pass marks",
+      "total": "Total",
+      "partsHint": "Leave a part at 0 if the subject doesn't have it.",
+      "searchPlaceholder": "Search by code or name",
+      "deleteTitle": "Delete subject {{name}}?",
+      "emptyTitle": "No subjects yet",
+      "emptyHint": "Add the subjects your school teaches with their marks.",
+      "errors": {
+        "inUse": "This subject is used by a class. Remove it from all classes first."
+      }
+    },
+    "classSubjects": {
+      "title": "Subjects in each class",
+      "hint": "Tick the subjects each class studies. Mark a class's 4th (optional) subject with “Optional”.",
+      "matrix": "Class subject matrix",
+      "subject": "Subject",
+      "studies": "{{class}} studies {{subject}}",
+      "optional": "Optional",
+      "optionalFor": "{{subject}} is optional for {{class}}",
+      "saveChanges": "Save changes",
+      "savedClasses": "Saved subjects for {{classes}} class(es).",
+      "needData": "Add classes and subjects first."
+    }
   }
 }

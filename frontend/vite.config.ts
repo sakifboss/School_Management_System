@@ -15,8 +15,9 @@ const apiTarget = process.env.VITE_API_PROXY ?? 'http://localhost:8080'
 export default defineConfig({
   plugins: [
     // Must come before react(): it generates src/routeTree.gen.ts from
-    // src/routes/ and splits each route into its own chunk.
-    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    // src/routes/ and splits each route into its own chunk. Not under Vitest:
+    // tests should load every page up front, not time lazy imports.
+    tanstackRouter({ target: 'react', autoCodeSplitting: !process.env.VITEST }),
     react(),
     tailwindcss(),
   ],

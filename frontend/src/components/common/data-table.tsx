@@ -33,6 +33,8 @@ type Props<T> = {
   onPageSizeChange?: (pageSize: number) => void
 
   getRowId?: (row: T) => string
+  /** For short lists that the API returns in one page (e.g. academic years). */
+  hidePagination?: boolean
   emptyTitle?: string
   emptyDescription?: string
   emptyAction?: ReactNode
@@ -56,6 +58,7 @@ export function DataTable<T>({
   onPageChange,
   onPageSizeChange,
   getRowId,
+  hidePagination,
   emptyTitle,
   emptyDescription,
   emptyAction,
@@ -130,54 +133,56 @@ export function DataTable<T>({
         </Table>
       </div>
 
-      <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span className="text-muted-foreground" aria-live="polite">
-          {t('common.total', { total: n(total) })}
-        </span>
-        <div className="flex flex-wrap items-center gap-3">
-          {onPageSizeChange && (
-            <span className="flex items-center gap-2">
-              <label htmlFor={sizeId} className="text-muted-foreground">
-                {t('common.rowsPerPage')}
-              </label>
-              {/* A native select: fully keyboard accessible, no portal needed. */}
-              <select
-                id={sizeId}
-                className="h-8 rounded-md border bg-background px-2"
-                value={pageSize}
-                onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              >
-                {PAGE_SIZES.map((s) => (
-                  <option key={s} value={s}>
-                    {n(s)}
-                  </option>
-                ))}
-              </select>
-            </span>
-          )}
-          <span>{t('common.pageOf', { page: n(page), pages: n(pages) })}</span>
-          <span className="flex gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t('common.previous')}
-              disabled={page <= 1 || loading}
-              onClick={() => onPageChange(page - 1)}
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t('common.next')}
-              disabled={page >= pages || loading}
-              onClick={() => onPageChange(page + 1)}
-            >
-              <ChevronRight className="size-4" />
-            </Button>
+      {!hidePagination && (
+        <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span className="text-muted-foreground" aria-live="polite">
+            {t('common.total', { total: n(total) })}
           </span>
-        </div>
-      </nav>
+          <div className="flex flex-wrap items-center gap-3">
+            {onPageSizeChange && (
+              <span className="flex items-center gap-2">
+                <label htmlFor={sizeId} className="text-muted-foreground">
+                  {t('common.rowsPerPage')}
+                </label>
+                {/* A native select: fully keyboard accessible, no portal needed. */}
+                <select
+                  id={sizeId}
+                  className="h-8 rounded-md border bg-background px-2"
+                  value={pageSize}
+                  onChange={(e) => onPageSizeChange(Number(e.target.value))}
+                >
+                  {PAGE_SIZES.map((s) => (
+                    <option key={s} value={s}>
+                      {n(s)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
+            <span>{t('common.pageOf', { page: n(page), pages: n(pages) })}</span>
+            <span className="flex gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={t('common.previous')}
+                disabled={page <= 1 || loading}
+                onClick={() => onPageChange(page - 1)}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={t('common.next')}
+                disabled={page >= pages || loading}
+                onClick={() => onPageChange(page + 1)}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            </span>
+          </div>
+        </nav>
+      )}
     </div>
   )
 }

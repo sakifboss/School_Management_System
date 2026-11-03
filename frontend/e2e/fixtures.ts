@@ -66,6 +66,137 @@ export async function mockAuthApi(
   return state
 }
 
+type Year = {
+  id: string
+  name: string
+  start_date: string
+  end_date: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+type SectionRow = {
+  id: string
+  class_id: string
+  name: string
+  capacity: number | null
+  created_at: string
+  updated_at: string
+}
+type ClassRow = {
+  id: string
+  name: string
+  numeric_level: number
+  sections: SectionRow[]
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * A small in-memory academics API for the WEB 2 flow: years (create,
+ * activate), classes with sections, subjects and class subject lists. Call it
+ * after mockAuthApi; paths it does not handle fall through to that mock.
+ */
+export async function mockAcademicsApi(page: Page) {
+  let n = 0
+  const id = () => `00000000-0000-7000-8000-${String(++n).padStart(12, '0')}`
+  const now = '2026-01-01T00:00:00Z'
+  const db = {
+    years: [] as Year[],
+    classes: [] as ClassRow[],
+    subjects: [
+      { code: '101', name: 'Bangla' },
+      { code: '109', name: 'Mathematics' },
+    ].map((s) => ({
+      id: id(),
+      ...s,
+      name_bn: '',
+      cq_full_marks: 100,
+      cq_pass_marks: 33,
+      mcq_full_marks: 0,
+      mcq_pass_marks: 0,
+      practical_full_marks: 0,
+      practical_pass_marks: 0,
+      total_full_marks: 100,
+      created_at: now,
+      updated_at: now,
+    })),
+    classSubjects: new Map<string, { subject_id: string; is_optional: boolean }[]>(),
+    puts: [] as unknown[],
+  }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const page1 = <T>(data: T[]) => ({ data, meta: { page: 1, page_size: 100, total: data.length, total_pages: 1 } })
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    let m: RegExpMatchArray | null
+
+    if (path === '/api/v1/academic-years' && method === 'GET') return route.fulfill(json(200, page1(db.years)))
+    if (path === '/api/v1/academic-years' && method === 'POST') {
+      const b = req.postDataJSON() as Pick<Year, 'name' | 'start_date' | 'end_date'>
+      const y: Year = { id: id(), ...b, is_active: false, created_at: now, updated_at: now }
+      db.years.unshift(y)
+      return route.fulfill(json(201, y))
+    }
+    if ((m = path.match(/^\/api\/v1\/academic-years\/([^/]+)\/activate$/))) {
+      const target = m[1]
+      for (const y of db.years) y.is_active = y.id === target
+      return route.fulfill(
+        json(
+          200,
+          db.years.find((y) => y.id === target),
+        ),
+      )
+    }
+    if (path === '/api/v1/classes' && method === 'GET') return route.fulfill(json(200, page1(db.classes)))
+    if (path === '/api/v1/classes' && method === 'POST') {
+      const b = req.postDataJSON() as { name: string; numeric_level: number }
+      const c: ClassRow = { id: id(), ...b, sections: [], created_at: now, updated_at: now }
+      db.classes.push(c)
+      return route.fulfill(json(201, c))
+    }
+    if ((m = path.match(/^\/api\/v1\/classes\/([^/]+)\/sections$/)) && method === 'POST') {
+      const c = db.classes.find((x) => x.id === m![1])!
+      const b = req.postDataJSON() as { name: string; capacity: number | null }
+      const s: SectionRow = {
+        id: id(),
+        class_id: c.id,
+        name: b.name,
+        capacity: b.capacity ?? null,
+        created_at: now,
+        updated_at: now,
+      }
+      c.sections.push(s)
+      return route.fulfill(json(201, s))
+    }
+    if ((m = path.match(/^\/api\/v1\/classes\/([^/]+)\/subjects$/))) {
+      const classId = m[1]!
+      if (method === 'PUT') {
+        const b = req.postDataJSON() as { subjects: { subject_id: string; is_optional?: boolean }[] }
+        db.puts.push(b)
+        db.classSubjects.set(
+          classId,
+          b.subjects.map((s) => ({ subject_id: s.subject_id, is_optional: !!s.is_optional })),
+        )
+      }
+      const rows = (db.classSubjects.get(classId) ?? []).map((cs, i) => {
+        const s = db.subjects.find((x) => x.id === cs.subject_id)!
+        return { ...s, subject_id: s.id, is_optional: cs.is_optional, display_order: i }
+      })
+      return route.fulfill(json(200, { data: rows }))
+    }
+    if (path === '/api/v1/subjects' && method === 'GET') return route.fulfill(json(200, page1(db.subjects)))
+    return route.fallback()
+  })
+  return db
+}
+
 /**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
