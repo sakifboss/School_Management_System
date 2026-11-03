@@ -7,8 +7,9 @@ import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
+import { loadMe } from '@/features/auth/session'
 
-/** What every route's loader / beforeLoad receives (set in main.tsx). */
+/** What every route's loader / beforeLoad receives (set in router.tsx). */
 export type RouterContext = {
   queryClient: QueryClient
 }
@@ -33,6 +34,9 @@ const Devtools = import.meta.env.DEV
   : () => null
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // Runs before every page: who is signed in? What this returns is merged
+  // into the context of every child route, so guards read context.me.
+  beforeLoad: async ({ context }) => ({ me: await loadMe(context.queryClient) }),
   component: RootLayout,
   notFoundComponent: NotFound,
   errorComponent: ({ reset }) => (

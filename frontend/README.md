@@ -51,6 +51,23 @@ src/
   locales/         bn.json, en.json (same keys; a test checks)
 ```
 
+## Auth (WEB 1)
+
+- **Sign in:** `POST /auth/login` returns an access token (15 min), kept **only in memory** (`lib/auth/token.ts`);
+  the API also sets the httpOnly `refresh_token` cookie, which JavaScript can't read.
+- **Every request** gets `Authorization: Bearer …` from the client middleware (`lib/api/client.ts`). On a 401 it
+  calls `POST /auth/refresh` **once for all concurrent requests** (`lib/auth/refresh.ts`), then replays them. Refresh
+  tokens rotate, so two refreshes with the same cookie would look like theft and end the session.
+- **Page load:** the root route's `beforeLoad` loads `/me` (after one silent refresh), and its result is
+  `context.me` for every route. `_app` and `_portal` send signed-out users to `/login?redirect=…`; guardians and
+  students go to `/portal`.
+- **Permissions:** `hasPermission(me, 'x:y')`, `<Can permission="x:y">`, `requirePermission(context.me, 'x:y')` in a
+  route's `beforeLoad` (sends to `/forbidden`), and `permission` on sidebar items. These are UX only; the API
+  enforces access.
+- **Pages:** `/login`, `/forgot-password`, `/reset-password?token=` (the link in the reset email),
+  `/account/password`, `/forbidden`.
+- When the session can't be refreshed, the app clears the cache, shows "session ended" and returns to sign in.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

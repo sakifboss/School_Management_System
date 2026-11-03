@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
@@ -8,6 +8,10 @@ import { ThemeToggle } from '@/components/layout/theme-toggle'
 // Pathless layout for the guardian / student portal: mobile-first, with a
 // bottom navigation bar instead of a sidebar.
 export const Route = createFileRoute('/_portal')({
+  beforeLoad: ({ context, location }) => {
+    if (!context.me) throw redirect({ to: '/login', search: { redirect: location.href } })
+    return { me: context.me }
+  },
   component: PortalLayout,
 })
 

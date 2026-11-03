@@ -11,7 +11,8 @@
     "portalHome": "Home",
     "toggleSidebar": "Toggle sidebar",
     "sidebar": "Sidebar",
-    "sidebarDescription": "Main menu"
+    "sidebarDescription": "Main menu",
+    "account": "Account"
   },
   "theme": {
     "label": "Theme",
@@ -53,13 +54,58 @@
   },
   "auth": {
     "signIn": "Sign in",
-    "signInHint": "Sign in with your school account."
+    "signInHint": "Sign in with your school account.",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "signingIn": "Signing in…",
+    "forgotLink": "Forgot password?",
+    "backToSignIn": "Back to sign in",
+    "forgotTitle": "Forgot password",
+    "forgotHint": "Enter your email and we'll send you a link to set a new password.",
+    "sendLink": "Send reset link",
+    "forgotSentTitle": "Check your email",
+    "forgotSent": "If {{email}} has an account, a reset link is on its way. It works for 30 minutes.",
+    "resetTitle": "Set a new password",
+    "resetHint": "Choose a new password for your account. You will be signed out everywhere.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "currentPassword": "Current password",
+    "savePassword": "Save password",
+    "resetDone": "Password changed. Sign in with your new password.",
+    "resetMissingToken": "This reset link is incomplete. Request a new one.",
+    "requestNewLink": "Request a new link",
+    "changeTitle": "Change password",
+    "changeHint": "Other devices will be signed out. You stay signed in here.",
+    "changeDone": "Your password was changed.",
+    "signOut": "Sign out",
+    "signedOut": "You have been signed out.",
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "account": "Account",
+    "userMenu": "Account menu",
+    "errors": {
+      "invalidCredentials": "Email or password is incorrect.",
+      "accountDisabled": "This account is disabled. Contact the school office.",
+      "invalidResetToken": "This reset link is invalid or has expired.",
+      "currentIncorrect": "Current password is incorrect."
+    }
   },
   "errors": {
     "notFoundTitle": "Page not found",
     "notFoundHint": "The page you are looking for does not exist or was moved.",
     "goHome": "Go to the dashboard",
     "network": "Could not reach the server. Check your connection.",
-    "server": "The server had a problem. Please try again."
+    "server": "The server had a problem. Please try again.",
+    "forbiddenTitle": "You don't have access",
+    "forbiddenHint": "Your account doesn't have permission to open this page. Ask the school admin if you need it."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "passwordMin": "Use at least 8 characters.",
+    "passwordMax": "Use at most 72 characters.",
+    "passwordsDiffer": "The passwords do not match.",
+    "sameAsCurrent": "Choose a password different from the current one."
   }
 }

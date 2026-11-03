@@ -1,13 +1,20 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { Topbar } from '@/components/layout/topbar'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { isPortalOnly } from '@/lib/auth/permissions'
 
 // "_app" is a pathless layout route: it adds the sidebar + topbar around its
-// children without adding "/_app" to the URL. WEB 1 adds a beforeLoad here
-// that sends signed-out users to /login.
+// children without adding "/_app" to the URL.
 export const Route = createFileRoute('/_app')({
+  // Signed-out users go to /login and come back here afterwards; guardians
+  // and students go to their portal.
+  beforeLoad: ({ context, location }) => {
+    if (!context.me) throw redirect({ to: '/login', search: { redirect: location.href } })
+    if (isPortalOnly(context.me)) throw redirect({ to: '/portal' })
+    return { me: context.me } // narrowed: children see a non-null me
+  },
   component: AppLayout,
 })
 
