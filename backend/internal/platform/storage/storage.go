@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // ErrNotFound is returned by Open when the key does not exist.
@@ -70,11 +71,27 @@ func (l *Local) Put(_ context.Context, key string, r io.Reader) (int64, error) {
 		_ = os.Remove(tmp.Name())
 		return 0, fmt.Errorf("storage: write: %w", err)
 	}
-	if err := os.Rename(tmp.Name(), p); err != nil {
+	if err := renameRetry(tmp.Name(), p); err != nil {
 		_ = os.Remove(tmp.Name())
 		return 0, fmt.Errorf("storage: rename: %w", err)
 	}
 	return n, nil
+}
+
+// renameRetry is os.Rename that retries for a moment on "access denied".
+// On Windows, replacing a file fails while another process (antivirus, the
+// search indexer) briefly has it open, typically right after it was written
+// or read. Those locks last milliseconds, so a short retry fixes it; on Linux
+// rename never fails this way and the first attempt wins.
+func renameRetry(from, to string) error {
+	var err error
+	for wait := 5 * time.Millisecond; wait <= 640*time.Millisecond; wait *= 2 {
+		if err = os.Rename(from, to); err == nil || !errors.Is(err, fs.ErrPermission) {
+			return err
+		}
+		time.Sleep(wait)
+	}
+	return err
 }
 
 // Open returns the file for reading. The caller must Close it.
