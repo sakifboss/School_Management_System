@@ -168,7 +168,7 @@ export function ClassSubjectsPage() {
                   return (
                     <td
                       key={c.id}
-                      className={cn('px-2 py-1.5 text-center', edited && 'bg-amber-100/70 dark:bg-amber-500/15')}
+                      className={cn('group px-2 py-1.5 text-center', edited && 'bg-amber-100/70 dark:bg-amber-500/15')}
                     >
                       <div className="flex items-center justify-center gap-1">
                         <Checkbox
@@ -196,7 +196,9 @@ export function ClassSubjectsPage() {
                               'rounded px-1 text-[10px] leading-4 font-medium uppercase',
                               state === 'optional'
                                 ? 'bg-primary text-primary-foreground'
-                                : 'text-muted-foreground/60 hover:text-foreground',
+                                : // Quiet until the cell is hovered or focused; always shown on
+                                  // touch screens, which have no hover.
+                                  'text-muted-foreground/70 hover:text-foreground [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100',
                             )}
                           >
                             {t('academics.classSubjects.optional')}

@@ -143,10 +143,15 @@ export function ClassesPage() {
                     </ul>
                   )}
                   <Can permission="academics:write">
-                    <Button variant="outline" size="sm" onClick={() => setSectionDialog({ klass: c })}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      // One explicit name ("Add section: Class 6"); a hidden span would be read differently by browsers.
+                      aria-label={`${t('academics.classes.addSection')}: ${c.name}`}
+                      onClick={() => setSectionDialog({ klass: c })}
+                    >
                       <Plus className="size-4" aria-hidden />
                       {t('academics.classes.addSection')}
-                      <span className="sr-only">: {c.name}</span>
                     </Button>
                   </Can>
                 </CardContent>
