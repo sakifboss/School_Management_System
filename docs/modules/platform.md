@@ -34,6 +34,6 @@ platform packages; platform never imports a module.
 | Service | Host port | Why not the default |
 |---|---|---|
 | API | 8080 | — |
-| Postgres | 5433 | 5432 often used by a local Postgres |
+| Postgres | 15433 | 5432 is often a local Postgres; Windows may reserve 5433-5532 |
 | Redis | 16379 | Windows/Hyper-V often reserves 6323–6422 |
-| headless-shell | 9222 | — |
+| headless-shell | 19222 | Windows sometimes reserves 9222 |
