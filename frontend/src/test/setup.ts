@@ -1,11 +1,14 @@
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import i18n from '@/lib/i18n'
 
 import { server } from './msw'
+
+// jsdom doesn't implement scrolling; the router's scroll restoration calls it.
+window.scrollTo = () => {}
 
 // jsdom has no matchMedia; the theme store and the sidebar's useIsMobile use it.
 if (!window.matchMedia) {
@@ -21,6 +24,10 @@ if (!window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList
 }
+
+// Route-level tests load code-split pages on first use; give findBy* /
+// waitFor up to 5 s instead of 1 s so a cold import isn't a false failure.
+configure({ asyncUtilTimeout: 5000 })
 
 // Tests assert English text; set it explicitly instead of relying on storage.
 void i18n.changeLanguage('en')
