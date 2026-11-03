@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 1: Auth
+- Access token in memory only; one shared `POST /auth/refresh` for concurrent 401s (tested: 2 and 5 parallel 401s -> one refresh), request replay including POST bodies, session-expiry signal once per failed refresh.
+- `/me` in the root `beforeLoad` (silent refresh on page load), `context.me` for all routes; `_app` / `_portal` guards with `?redirect=` back (open-redirect safe); guardians/students routed to the portal.
+- Pages: sign in (show/hide password, keyboard friendly), forgot password (same answer whether or not the email exists), reset password from the email link, change password; React Hook Form + Zod with bn/en messages, API field errors mapped to inputs, known error codes translated.
+- `<Can>`, `hasPermission`, `requirePermission`, 403 page, permission-filtered sidebar, topbar user menu (name, school, change password, sign out).
+- Tests: 66 Vitest (refresh logic, route guards, forms, permissions) and Playwright auth flow (sign in, reload keeps session, sign out, keyboard only, token never in storage); checked by hand against the real Go API.
+
 ### Added — WEB 0: Frontend scaffold
 - `frontend/`: Vite 8 + React 19 + TypeScript 5.9 strict (`noUncheckedIndexedAccess`), ESLint 10 + Prettier, `@/` alias, `/api` dev proxy to `:8080`; dev server on port 15173 (Windows reserves 5141–5240).
 - Tailwind CSS v4 + shadcn/ui (Radix, "nova") with light / dark / system theme (no flash on load); Geist + Noto Sans Bengali.
