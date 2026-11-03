@@ -34,7 +34,7 @@
     "next": "Next",
     "rowsPerPage": "Rows per page",
     "pageOf": "Page {{page}} of {{pages}}",
-    "total": "{{count}} total",
+    "total": "{{total}} total",
     "noResults": "No results",
     "noResultsHint": "Try a different search or clear the filters.",
     "errorTitle": "Something went wrong",

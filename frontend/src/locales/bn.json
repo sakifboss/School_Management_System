@@ -34,7 +34,7 @@
     "next": "পরের",
     "rowsPerPage": "প্রতি পাতায় সারি",
     "pageOf": "পাতা {{page}} / {{pages}}",
-    "total": "মোট {{count}}",
+    "total": "মোট {{total}}",
     "noResults": "কিছু পাওয়া যায়নি",
     "noResultsHint": "অন্যভাবে খুঁজুন বা ফিল্টার মুছে দিন।",
     "errorTitle": "কিছু একটা সমস্যা হয়েছে",
