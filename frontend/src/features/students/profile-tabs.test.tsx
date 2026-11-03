@@ -128,11 +128,12 @@ describe('profile: documents', () => {
     await userEvent.upload(within(dialog).getByLabelText('File'), new File(['png'], 'photo.png', { type: 'image/png' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    // jsdom's File/FormData can't be serialised by Node's fetch, so the bytes
-    // and file name are checked in the Playwright test (real browser); here
-    // we check the request and that the list refreshes.
-    expect(fake.db.calls.find((c) => c.startsWith('POST document'))).toMatch(/^POST document photo /)
-    expect(await screen.findByText(/^Photo ·/)).toBeInTheDocument()
+    // The real file reaches the server (test setup uses Node's File/FormData).
+    expect(fake.db.calls).toContain('POST document photo photo.png')
+    expect(await screen.findByText('photo.png')).toBeInTheDocument()
+    expect(
+      screen.getByText((_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith('Photo · 3 B')),
+    ).toBeInTheDocument()
   })
 
   it("downloads with the API's filename and deletes", async () => {

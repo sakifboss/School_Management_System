@@ -10,6 +10,17 @@ import { server } from './msw'
 // jsdom doesn't implement scrolling; the router's scroll restoration calls it.
 window.scrollTo = () => {}
 
+// Uploads: jsdom's File / Blob / FormData can't be serialised by Node's fetch
+// (the server gets a file named "blob" with the wrong bytes). Use Node's own
+// classes, which its fetch understands, so upload tests send real files.
+// Node 20 has File and Blob in node:buffer; FormData comes from its fetch.
+// (Loaded by a computed name: the app's tsconfig has no Node types, on
+// purpose, so browser code can't use process & co.)
+const nodeBuffer = (await import(/* @vite-ignore */ `node:${'buffer'}`)) as { Blob: typeof Blob; File: typeof File }
+globalThis.Blob = nodeBuffer.Blob
+globalThis.File = nodeBuffer.File
+globalThis.FormData = (await new Response(new URLSearchParams('a=1')).formData()).constructor as typeof FormData
+
 // jsdom has no ResizeObserver; Radix uses it to position tooltips and
 // popovers (e.g. hovering a sidebar link). Browsers all have it.
 if (typeof window.ResizeObserver === 'undefined') {

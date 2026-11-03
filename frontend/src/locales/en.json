@@ -402,15 +402,18 @@
       "templateHint": "Class and section are given by name. Guardians with the same phone are reused (siblings).",
       "file": "CSV file",
       "check": "Check file",
-      "import": "Import {{rows}} students",
+      "import": "Import students ({{rows}})",
       "summary": "{{total}} rows, {{valid}} valid",
       "allValid": "Every row is valid. You can import now.",
       "errorsTitle": "Fix these rows and check again",
       "row": "Row",
       "field": "Column",
       "message": "Problem",
-      "imported": "{{created}} students imported.",
-      "chooseFile": "Choose a CSV file."
+      "imported": "Students imported: {{created}}.",
+      "chooseFile": "Choose a CSV file.",
+      "tooLarge": "The file is too large.",
+      "tooManyRows": "A file can have at most {{max}} rows.",
+      "recheck": "Check again"
     },
     "promote": {
       "title": "Promote students",
@@ -430,8 +433,8 @@
         "manual": "Type each new roll"
       },
       "newRoll": "New roll for {{name}}",
-      "submit": "Promote {{n}} students",
-      "promoted": "{{n}} students promoted.",
+      "submit": "Promote students ({{n}})",
+      "promoted": "Students promoted: {{n}}.",
       "needSelection": "Select at least one student.",
       "needTarget": "Choose the new year and section.",
       "pickClass": "Choose the class and section to promote from.",
