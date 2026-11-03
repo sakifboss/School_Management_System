@@ -218,7 +218,7 @@
       "optional": "ঐচ্ছিক",
       "optionalFor": "{{class}} এর জন্য {{subject}} ঐচ্ছিক",
       "saveChanges": "পরিবর্তন সেভ করুন",
-      "savedClasses": "{{count}}টি শ্রেণির বিষয় সেভ হয়েছে।",
+      "savedClasses": "{{classes}}টি শ্রেণির বিষয় সেভ হয়েছে।",
       "needData": "আগে শ্রেণি ও বিষয় যোগ করুন।"
     }
   }
