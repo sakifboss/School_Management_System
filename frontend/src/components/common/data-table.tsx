@@ -22,6 +22,8 @@ type Props<T> = {
   isLoading?: boolean
   /** A failed query: shows ErrorState with a retry button. */
   error?: unknown
+  /** A specific message for the error (e.g. a translated API error code). */
+  errorDescription?: string
   onRetry?: () => void
 
   // Server-side pagination (the API's {data, meta}). The route keeps page
@@ -51,6 +53,7 @@ export function DataTable<T>({
   data,
   isLoading,
   error,
+  errorDescription,
   onRetry,
   page,
   pageSize,
@@ -79,7 +82,7 @@ export function DataTable<T>({
     getRowId,
   })
 
-  if (error) return <ErrorState onRetry={onRetry} />
+  if (error) return <ErrorState description={errorDescription} onRetry={onRetry} />
 
   const loading = isLoading || data === undefined
   const n = (v: number) => localizeDigits(v, i18n.language)

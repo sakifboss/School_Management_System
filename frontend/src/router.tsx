@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { createRouter } from '@tanstack/react-router'
+import { createRouter, type RouterHistory } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import i18n from '@/lib/i18n'
@@ -11,7 +11,10 @@ import { routeTree } from './routeTree.gen'
  * Builds the app router. main.tsx uses it with a real QueryClient; tests use
  * it with memory history to render real pages.
  */
-export function createAppRouter(queryClient: QueryClient, options: Partial<Parameters<typeof createRouter>[0]> = {}) {
+// Only the history is configurable (tests use memory history). Accepting any
+// router option here would widen the route tree type and silently turn off
+// type checking of <Link to> and navigate().
+export function createAppRouter(queryClient: QueryClient, options: { history?: RouterHistory } = {}) {
   const router = createRouter({
     routeTree,
     context: { queryClient },

@@ -76,7 +76,12 @@ export function fieldErrors(err: unknown): Record<string, string> {
     if (typeof value === 'string') {
       if (prefix) out[prefix] = value
     } else if (typeof value === 'object' && value !== null) {
-      for (const [k, v] of Object.entries(value)) walk(v, prefix ? `${prefix}.${k}` : k)
+      for (const [k, v] of Object.entries(value)) {
+        // The API writes list items as "guardians[0].phone"; React Hook Form
+        // names that field "guardians.0.phone".
+        const key = k.replace(/\[(\d+)\]/g, '.$1')
+        walk(v, prefix ? `${prefix}.${key}` : key)
+      }
     }
   }
   walk(err.details, '')
