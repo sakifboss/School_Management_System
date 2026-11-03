@@ -52,7 +52,14 @@ export function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={logout.isPending}
-          onSelect={() => logout.mutate(undefined, { onSuccess: () => toast.success(t('auth.signedOut')) })}
+          onSelect={async () => {
+            // mutateAsync, not mutate(..., { onSuccess }): signing out navigates
+            // to /login and unmounts this menu, and TanStack Query skips
+            // per-call callbacks of unmounted components. The promise still
+            // resolves, and the toast lives in the root layout.
+            await logout.mutateAsync()
+            toast.success(t('auth.signedOut'))
+          }}
         >
           <LogOut className="size-4" aria-hidden />
           {t('auth.signOut')}

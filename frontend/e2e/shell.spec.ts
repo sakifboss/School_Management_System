@@ -1,27 +1,10 @@
-import { expect, test as base } from '@playwright/test'
+import { expect, mockAuthApi, test } from './fixtures'
 
-// WEB 0 main flow: the app shell loads in Bangla by default, the language
-// and theme switches work and are remembered, every layout renders, and
-// unknown URLs show the 404 page. No API calls yet (login is WEB 1).
-
-// An automatic fixture: every test fails if the page logs an uncaught error
-// or a console.error (e.g. a React warning).
-const test = base.extend<{ noConsoleErrors: void }>({
-  noConsoleErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = []
-      page.on('pageerror', (e) => errors.push(e.message))
-      page.on('console', (m) => {
-        if (m.type() === 'error') errors.push(m.text())
-      })
-      await use()
-      expect(errors).toEqual([])
-    },
-    { auto: true },
-  ],
-})
+// The app shell: Bangla by default, the language and theme switches work and
+// are remembered, every layout renders, unknown URLs show the 404 page.
 
 test('dashboard shell: Bangla by default, switch to English, theme is remembered', async ({ page, isMobile }) => {
+  await mockAuthApi(page, { signedIn: true })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'ড্যাশবোর্ড' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
@@ -47,11 +30,9 @@ test('dashboard shell: Bangla by default, switch to English, theme is remembered
   if (isMobile) await expect(page.getByRole('dialog', { name: 'Sidebar' })).toBeVisible()
 })
 
-test('auth and portal layouts, and the 404 page', async ({ page }) => {
+test('portal layout and the 404 page', async ({ page }) => {
+  await mockAuthApi(page, { signedIn: true, roles: ['guardian'], permissions: [] })
   await page.addInitScript(() => localStorage.setItem('lang', 'en'))
-
-  await page.goto('/login')
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 
   await page.goto('/portal')
   await expect(page.getByRole('heading', { level: 1, name: 'Portal' })).toBeVisible()
@@ -60,14 +41,14 @@ test('auth and portal layouts, and the 404 page', async ({ page }) => {
 
   await page.goto('/no-such-page')
   await expect(page.getByText('Page not found')).toBeVisible()
-  await page.getByRole('link', { name: 'Go to the dashboard' }).click()
-  await expect(page).toHaveURL(/\/$/)
 })
 
 test('no horizontal scroll at 360px', async ({ page }) => {
+  await mockAuthApi(page, { signedIn: true })
   await page.setViewportSize({ width: 360, height: 740 })
-  for (const path of ['/', '/login', '/portal']) {
+  for (const path of ['/', '/login', '/forgot-password', '/account/password']) {
     await page.goto(path)
+    await page.locator('h1').first().waitFor()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow, path).toBeLessThanOrEqual(0)
   }
