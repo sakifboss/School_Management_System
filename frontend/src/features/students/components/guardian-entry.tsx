@@ -1,16 +1,16 @@
 import { X } from 'lucide-react'
-import { Controller, useFormContext, useWatch } from 'react-hook-form'
+import { Controller, useFormContext, useWatch, type FieldErrors } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { FormAlert } from '@/components/common/form-alert'
 import { SelectField } from '@/components/common/select-field'
-import { TextField } from '@/components/common/text-field'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { localizeDigits } from '@/lib/format/numerals'
 
 import type { AdmissionValues } from '../admission-schema'
-import { RELATIONS } from '../schemas'
+import { RELATIONS, type GuardianValues } from '../schemas'
+import { GuardianFields } from './guardian-fields'
 import { GuardianPicker } from './guardian-picker'
 
 type Props = {
@@ -94,52 +94,9 @@ export function GuardianEntry({ index, canRemove, onRemove, canSearch, phoneTake
                 </Button>
               </FormAlert>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label={f('guardianName')}
-                registration={register(`guardians.${index}.guardian.full_name`)}
-                error={g?.full_name}
-              />
-              <TextField
-                label={f('guardianNameBn')}
-                lang="bn"
-                registration={register(`guardians.${index}.guardian.full_name_bn`)}
-                error={g?.full_name_bn}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label={f('guardianPhone')}
-                type="tel"
-                inputMode="tel"
-                hint={f('guardianPhoneHint')}
-                registration={register(`guardians.${index}.guardian.phone`)}
-                error={g?.phone}
-              />
-              <TextField
-                label={f('email')}
-                type="email"
-                registration={register(`guardians.${index}.guardian.email`)}
-                error={g?.email}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label={f('occupation')}
-                registration={register(`guardians.${index}.guardian.occupation`)}
-                error={g?.occupation}
-              />
-              <TextField
-                label={f('nid')}
-                inputMode="numeric"
-                registration={register(`guardians.${index}.guardian.nid`)}
-                error={g?.nid}
-              />
-            </div>
-            <TextField
-              label={f('address')}
-              registration={register(`guardians.${index}.guardian.address`)}
-              error={g?.address}
+            <GuardianFields
+              register={(name) => register(`guardians.${index}.guardian.${name}`)}
+              errors={g as FieldErrors<GuardianValues> | undefined}
             />
           </>
         )}

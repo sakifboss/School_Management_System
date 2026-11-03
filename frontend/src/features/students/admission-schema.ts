@@ -14,7 +14,7 @@ import {
 } from './schemas'
 
 /** One guardian on the admission form: a new person, or an existing one (a sibling's parent). */
-const guardianEntry = z
+export const guardianEntry = z
   .object({
     mode: z.enum(['new', 'existing']),
     guardian_id: z.string(),

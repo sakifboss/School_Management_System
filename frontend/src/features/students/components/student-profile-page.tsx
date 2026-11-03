@@ -16,6 +16,9 @@ import { localizeDigits } from '@/lib/format/numerals'
 import { studentQuery, useDeleteStudent, type StudentProfile } from '../api'
 import { useStudentsError } from '../errors'
 import { PROFILE_TABS } from '../profile-tabs'
+import { DocumentsTab } from './documents-tab'
+import { EnrollmentsTab } from './enrollments-tab'
+import { GuardiansTab } from './guardians-tab'
 import { StudentEditDialog } from './student-edit-dialog'
 
 const route = getRouteApi('/_app/students/$studentId')
@@ -82,6 +85,9 @@ export function StudentProfilePage() {
       </nav>
 
       {tab === 'overview' && <Overview student={s} />}
+      {tab === 'guardians' && <GuardiansTab student={s} />}
+      {tab === 'enrollments' && <EnrollmentsTab student={s} />}
+      {tab === 'documents' && <DocumentsTab student={s} />}
     </div>
   )
 }
