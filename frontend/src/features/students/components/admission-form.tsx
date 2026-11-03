@@ -203,7 +203,8 @@ export function AdmissionForm() {
               {t('students.admission.submit')}
             </Button>
           ) : (
-            <Button key="next" type="button" onClick={() => void next()}>
+            // A submit button too, so Enter in any field works; onSubmit turns it into "Continue".
+            <Button key="next" type="submit">
               {t('common.continue')}
             </Button>
           )}

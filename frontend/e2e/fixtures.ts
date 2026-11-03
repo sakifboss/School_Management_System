@@ -198,6 +198,133 @@ export async function mockAcademicsApi(page: Page) {
 }
 
 /**
+ * A small students API for the WEB 3 flow: one active year, Class 6 · A,
+ * admissions, profiles and document uploads (multipart is checked as the
+ * real browser sends it). Call after mockAuthApi; other paths fall through.
+ */
+export async function mockStudentsApi(page: Page) {
+  const now = '2026-01-01T00:00:00Z'
+  const year = {
+    id: 'y-2026',
+    name: '2026',
+    start_date: '2026-01-01',
+    end_date: '2026-12-31',
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+  }
+  const section = { id: 's-6a', class_id: 'c-6', name: 'A', capacity: null, created_at: now, updated_at: now }
+  const klass = { id: 'c-6', name: 'Class 6', numeric_level: 6, sections: [section], created_at: now, updated_at: now }
+  type Profile = Record<string, unknown> & { id: string; documents: Record<string, unknown>[] }
+  const db = {
+    profiles: [] as Profile[],
+    admissions: [] as unknown[],
+    uploads: [] as { body: string; contentType: string }[],
+  }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const page1 = <T>(data: T[]) => ({ data, meta: { page: 1, page_size: 100, total: data.length, total_pages: 1 } })
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    let m: RegExpMatchArray | null
+    if (path === '/api/v1/academic-years') return route.fulfill(json(200, page1([year])))
+    if (path === '/api/v1/classes') return route.fulfill(json(200, page1([klass])))
+    if (path === '/api/v1/students' && method === 'GET') {
+      const rows = db.profiles.map((p) => ({ ...p, enrollment: (p.enrollments as unknown[])[0] }))
+      return route.fulfill(json(200, page1(rows)))
+    }
+    if (path === '/api/v1/students/admissions' && method === 'POST') {
+      const b = req.postDataJSON() as {
+        student: Record<string, unknown>
+        guardians: { guardian?: Record<string, unknown>; relation: string; is_primary?: boolean }[]
+        enrollment: { roll: number }
+      }
+      db.admissions.push(b)
+      const id = `st-${db.profiles.length + 1}`
+      const p: Profile = {
+        id,
+        student_code: `2026000${db.profiles.length + 1}`,
+        full_name_bn: '',
+        date_of_birth: null,
+        blood_group: '',
+        religion: '',
+        birth_registration_no: '',
+        phone: '',
+        email: null,
+        present_address: '',
+        permanent_address: '',
+        admission_date: '2026-01-10',
+        status: 'active',
+        created_at: now,
+        updated_at: now,
+        ...b.student,
+        guardians: b.guardians.map((g, i) => ({
+          id: `g-${i}`,
+          full_name_bn: '',
+          email: null,
+          occupation: '',
+          nid: '',
+          address: '',
+          created_at: now,
+          updated_at: now,
+          ...g.guardian,
+          relation: g.relation,
+          is_primary: !!g.is_primary,
+        })),
+        enrollments: [
+          {
+            id: `e-${id}`,
+            student_id: id,
+            academic_year_id: year.id,
+            academic_year_name: '2026',
+            class_id: klass.id,
+            class_name: 'Class 6',
+            section_id: section.id,
+            section_name: 'A',
+            roll: b.enrollment.roll,
+            status: 'active',
+            promoted_from_id: null,
+          },
+        ],
+        documents: [],
+      }
+      db.profiles.push(p)
+      return route.fulfill(json(201, p))
+    }
+    if ((m = path.match(/^\/api\/v1\/students\/([^/]+)\/documents$/)) && method === 'POST') {
+      const p = db.profiles.find((x) => x.id === m![1])!
+      const body = req.postDataBuffer()?.toString('latin1') ?? ''
+      db.uploads.push({ body, contentType: req.headers()['content-type'] ?? '' })
+      const name = /filename="([^"]+)"/.exec(body)?.[1] ?? 'unknown'
+      const doc = {
+        id: `d-${p.documents.length + 1}`,
+        kind: /name="kind"\r\n\r\n([a-z_]+)/.exec(body)?.[1] ?? 'other',
+        file_name: name,
+        content_type: 'application/pdf',
+        size_bytes: 1200,
+        created_at: now,
+      }
+      p.documents.push(doc)
+      return route.fulfill(json(201, doc))
+    }
+    if ((m = path.match(/^\/api\/v1\/students\/([^/]+)$/)) && method === 'GET') {
+      const p = db.profiles.find((x) => x.id === m![1])
+      return route.fulfill(
+        p ? json(200, p) : json(404, { error: { code: 'student_not_found', message: 'x', details: {} } }),
+      )
+    }
+    return route.fallback()
+  })
+  return db
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.
