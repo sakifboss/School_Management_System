@@ -36,7 +36,8 @@ export default defineConfig({
     },
   },
   test: {
-    globals: true,
+    // Tests import describe/it/expect from "vitest" explicitly (no globals).
+    globals: false,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
