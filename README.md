@@ -11,7 +11,7 @@ A multi-tenant School Management System for schools in Bangladesh.
 | Path | What |
 |---|---|
 | [`backend/`](backend/) | Go API ([README](backend/README.md)) |
-| [`frontend/`](frontend/) | React app (from WEB 0) |
+| [`frontend/`](frontend/) | React app ([README](frontend/README.md)) |
 | [`docs/`](docs/) | Module docs and learning notes |
 | `docker-compose.yml` | Local Postgres, Redis, headless Chrome (and the API with `--profile full`) |
 
@@ -43,10 +43,19 @@ Module notes: [`docs/modules/`](docs/modules/).
 ## Quick start
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres redis headless-shell
 cd backend
 cp .env.example .env
 make migrate-up      # Windows without GNU make: mingw32-make migrate-up
+make seed            # demo school, users and data
 make dev             # or: make run
 curl localhost:8080/readyz
+```
+
+Frontend (in a second terminal, see [frontend/README.md](frontend/README.md)):
+
+```bash
+cd frontend
+npm ci
+npm run dev          # http://localhost:15173
 ```
