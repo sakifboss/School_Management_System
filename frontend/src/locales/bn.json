@@ -176,7 +176,7 @@
       "sectionNamePlaceholder": "যেমন ক বা A",
       "capacity": "আসন সংখ্যা",
       "capacityHint": "সীমা না থাকলে খালি রাখুন।",
-      "capacityValue": "{{count}} আসন",
+      "capacityValue": "{{seats}} আসন",
       "noLimit": "সীমা নেই",
       "deleteTitle": "{{name}} মুছবেন?",
       "deleteSectionTitle": "{{name}} শাখা মুছবেন?",

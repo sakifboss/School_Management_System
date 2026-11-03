@@ -1,14 +1,13 @@
-import type { RegisterOptions } from 'react-hook-form'
 import { z } from 'zod'
 
 // Messages are i18n keys, translated by TextField. Limits match openapi.yaml.
 
 /** register(name, intInput): "" -> undefined, "12" -> 12 (zod then checks it). */
-export const intInput: RegisterOptions = {
+export const intInput = {
   setValueAs: (v: unknown) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
 }
 /** Like intInput, but "" -> null (e.g. capacity: empty = no limit). */
-export const nullableIntInput: RegisterOptions = {
+export const nullableIntInput = {
   setValueAs: (v: unknown) => (v === '' || v === null || v === undefined ? null : Number(v)),
 }
 

@@ -176,7 +176,7 @@
       "sectionNamePlaceholder": "e.g. A",
       "capacity": "Capacity",
       "capacityHint": "Leave empty for no limit.",
-      "capacityValue": "{{count}} seats",
+      "capacityValue": "{{seats}} seats",
       "noLimit": "No limit",
       "deleteTitle": "Delete {{name}}?",
       "deleteSectionTitle": "Delete section {{name}}?",
