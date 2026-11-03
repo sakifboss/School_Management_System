@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
-import { FileUp, Plus } from 'lucide-react'
+import { ArrowUpRight, FileUp, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,6 +31,12 @@ function StudentActions() {
         <Link to="/students/import">
           <FileUp className="size-4" aria-hidden />
           {t('students.list.import')}
+        </Link>
+      </Button>
+      <Button variant="outline" asChild>
+        <Link to="/students/promote">
+          <ArrowUpRight className="size-4" aria-hidden />
+          {t('students.list.promote')}
         </Link>
       </Button>
       <Button asChild>
