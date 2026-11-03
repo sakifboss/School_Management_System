@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 0: Frontend scaffold
+- `frontend/`: Vite 8 + React 19 + TypeScript 5.9 strict (`noUncheckedIndexedAccess`), ESLint 10 + Prettier, `@/` alias, `/api` dev proxy to `:8080`; dev server on port 15173 (Windows reserves 5141–5240).
+- Tailwind CSS v4 + shadcn/ui (Radix, "nova") with light / dark / system theme (no flash on load); Geist + Noto Sans Bengali.
+- TanStack Router (file-based, code-split, typed links) + TanStack Query with router context; devtools in dev only.
+- Layouts: `_app` (collapsible sidebar + topbar; sheet on phones), `_auth` (sign-in pages), `_portal` (mobile-first bottom nav); 404 and error pages.
+- react-i18next bn/en with a switcher; Bangla is the default; translation keys are type-checked; shadcn strings translated.
+- API: `npm run gen:api` (openapi-typescript) → committed `schema.d.ts`; typed openapi-fetch client with `credentials: "include"`; `ApiError` mapping of the error envelope, field errors for forms, network errors as status 0; blob downloads with the `Content-Disposition` filename.
+- `lib/format`: taka from integer poisha with lakh grouping (no floats), Asia/Dhaka dates (calendar dates never shifted), Bangla numerals.
+- Common components: DataTable (server pagination, skeleton / empty / error-with-retry), PageHeader, EmptyState, ErrorState, ConfirmDialog (async confirm, focus return), MoneyText, DateText; `listSearchSchema` for URL list params.
+- Tests: Vitest + Testing Library + MSW (39 tests: formatting in several timezones, API errors, locale key parity, components); Playwright e2e of the shell on the production build (desktop + mobile, no console errors, no horizontal scroll at 360px).
+- CI: `.github/workflows/frontend.yml` — gen:api diff check, lint, format check, typecheck, tests, build, e2e.
+
 ## [1.0.0] — MVP
 
 ### Added — Phase 8: Notices & dashboards
