@@ -83,6 +83,26 @@ src/
 Blocked deletes (409 `academic_year_active`, `academic_year_in_use`, `class_has_sections`, `section_in_use`,
 `subject_in_use`) show why, in bn/en.
 
+## Students (WEB 3)
+
+`/students` (needs `students:read`; admitting, editing, import and promotion need `students:write`):
+
+- **List:** filters for year, class, section, status and search, all in the URL. Teachers only see their sections,
+  and a forbidden section filter explains itself (`section_not_assigned`).
+- **Admission** (`/students/new`): student → guardians → class & roll → review, sent as one request. Each step
+  validates before "Continue" (Enter works too); the next free roll is suggested. `roll_taken`,
+  `guardian_phone_taken` (with "Use that guardian") and duplicate admission numbers go back to the right step and
+  field. Existing guardians (siblings) can be searched with `sections:all`.
+- **Profile** (`/students/$id?tab=`): overview + edit / delete, guardians (add, make primary, remove; the last one
+  can't go), enrollments (history, change section / roll), documents (upload PDF / JPEG / PNG up to 5 MB, download
+  under the API's filename, delete).
+- **CSV import** (`/students/import`): template download, "Check file" (dry run, row errors), then import.
+- **Promotion** (`/students/promote`): pick a section, tick students, target year / class / section, and rolls
+  kept, numbered 1, 2, 3… or typed.
+
+Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be sent by Node's fetch) and stubs
+`ResizeObserver`; route tests get 15 s. Link types are checked: `createAppRouter` only takes a `history`.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

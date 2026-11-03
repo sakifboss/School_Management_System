@@ -20,8 +20,12 @@ type Props<T> = {
   /** undefined while the first page loads. */
   data: T[] | undefined
   isLoading?: boolean
+  /** Showing the previous page's rows while the next ones load (keepPreviousData). */
+  isRefreshing?: boolean
   /** A failed query: shows ErrorState with a retry button. */
   error?: unknown
+  /** A specific message for the error (e.g. a translated API error code). */
+  errorDescription?: string
   onRetry?: () => void
 
   // Server-side pagination (the API's {data, meta}). The route keeps page
@@ -50,7 +54,9 @@ export function DataTable<T>({
   columns,
   data,
   isLoading,
+  isRefreshing,
   error,
+  errorDescription,
   onRetry,
   page,
   pageSize,
@@ -79,7 +85,7 @@ export function DataTable<T>({
     getRowId,
   })
 
-  if (error) return <ErrorState onRetry={onRetry} />
+  if (error) return <ErrorState description={errorDescription} onRetry={onRetry} />
 
   const loading = isLoading || data === undefined
   const n = (v: number) => localizeDigits(v, i18n.language)
@@ -87,7 +93,11 @@ export function DataTable<T>({
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-lg border">
-        <Table aria-label={label} aria-busy={loading || undefined}>
+        <Table
+          aria-label={label}
+          aria-busy={loading || isRefreshing || undefined}
+          className={isRefreshing ? 'opacity-60 transition-opacity' : undefined}
+        >
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>

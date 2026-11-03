@@ -24,9 +24,10 @@ function AppLayout() {
       <AppSidebar />
       <SidebarInset>
         <Topbar />
-        <main id="main" className="flex-1 space-y-6 p-4 md:p-6">
+        {/* SidebarInset is already the page's <main> landmark (one per page). */}
+        <div id="main" className="flex-1 space-y-6 p-4 md:p-6">
           <Outlet />
-        </main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

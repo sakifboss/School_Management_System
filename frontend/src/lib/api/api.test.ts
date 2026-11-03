@@ -58,8 +58,13 @@ describe('fieldErrors', () => {
       'student.full_name': 'is required',
       guardians: [{ phone: 'must be 11 digits' }],
       count: 3,
+      'guardians[1].phone': 'is already registered',
     })
-    expect(fieldErrors(err)).toEqual({ 'student.full_name': 'is required', 'guardians.0.phone': 'must be 11 digits' })
+    expect(fieldErrors(err)).toEqual({
+      'student.full_name': 'is required',
+      'guardians.0.phone': 'must be 11 digits',
+      'guardians.1.phone': 'is already registered',
+    })
     expect(fieldErrors(new Error('x'))).toEqual({})
   })
 })

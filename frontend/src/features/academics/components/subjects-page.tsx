@@ -129,6 +129,7 @@ export function SubjectsPage() {
         columns={columns}
         data={subjects.data?.data}
         isLoading={subjects.isPending}
+        isRefreshing={subjects.isPlaceholderData}
         error={subjects.error}
         onRetry={() => void subjects.refetch()}
         page={search.page}
