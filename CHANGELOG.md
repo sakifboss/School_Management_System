@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 3: Students
+- Students list with year / class / section / status / search filters in the URL; teachers' forbidden section filter shows the reason.
+- Multi-step admission (student, guardians with sibling search, class / section / roll with next-roll suggestion, review), one request; server errors (`roll_taken`, `guardian_phone_taken` with "use that guardian", duplicate admission no.) mapped back to the right step and field; leave-page guard.
+- Student profile with tabs: overview (edit / delete), guardians (add new or existing, make primary, remove), enrollments (history, change section / roll), documents (upload, download with the API filename, delete).
+- CSV import: template download, dry-run check with a row error table, all-or-nothing import.
+- Promotion screen: pick a section, select students, target year / class / section, keep / sequential / manual rolls.
+- Phone validation matches the backend (spaces, dashes, +88 allowed); 17-digit birth registration; shared `SelectField`, `GuardianFields`, `StudentFields`, file-size formatting.
+
+### Fixed
+- Router options no longer widen the route tree, so `<Link to>` and `navigate()` are type-checked again (a link to a missing page is a compile error).
+- Admission: reaching Review no longer submits the form by itself (button reuse), and Enter in a field means Continue.
+- One `<main>` landmark per page (the sidebar inset already is one).
+- Leave-page guards read live state (no stale value right after typing); tables mark stale rows while the next page loads.
+- Import summary counts rows with problems (the API's `valid_rows` is 0 whenever any row fails).
+
 ### Added — WEB 2: Academic settings
 - `/academics` with tabs (guarded by `academics:read`, edit actions behind `<Can permission="academics:write">`).
 - Academic years: list with status, create / edit (dates checked), set active (confirm), delete (active year hidden; 409 reasons translated).
