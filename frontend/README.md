@@ -68,6 +68,21 @@ src/
   `/account/password`, `/forbidden`.
 - When the session can't be refreshed, the app clears the cache, shows "session ended" and returns to sign in.
 
+## Academic settings (WEB 2)
+
+`/academics` (needs `academics:read`; editing needs `academics:write`), one tab per page:
+
+- **Academic years:** create / edit / delete, and "set as active" (the API makes it the only active year).
+- **Classes & sections:** cards ordered by level; sections with capacity (empty = no limit).
+- **Subjects:** server-paginated table with `?page=&page_size=&q=` in the URL; CQ / MCQ / practical full and pass
+  marks, checked like the API (pass <= full, at least one part).
+- **Class subjects:** subjects × classes checkbox matrix with an "Optional" (4th subject) mark. One tab stop; arrow
+  keys / Home / End move, Space ticks, `O` marks optional. Edits are batched (one `PUT` per changed class) and
+  leaving with unsaved edits asks first.
+
+Blocked deletes (409 `academic_year_active`, `academic_year_in_use`, `class_has_sections`, `section_in_use`,
+`subject_in_use`) show why, in bn/en.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.
