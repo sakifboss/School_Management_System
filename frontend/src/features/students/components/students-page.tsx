@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
+import { Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,7 +24,17 @@ const STATUSES = ['active', 'transferred', 'graduated', 'dropped'] as const
 
 /** Admit / import / promote buttons; each page adds its own as it is built. */
 function StudentActions() {
-  return <Can permission="students:write">{null}</Can>
+  const { t } = useTranslation()
+  return (
+    <Can permission="students:write">
+      <Button asChild>
+        <Link to="/students/new">
+          <Plus className="size-4" aria-hidden />
+          {t('students.list.admit')}
+        </Link>
+      </Button>
+    </Can>
+  )
 }
 
 export function StudentsPage() {

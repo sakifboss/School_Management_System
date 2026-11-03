@@ -59,6 +59,14 @@ export function guardianSearchQuery(q: string) {
   })
 }
 
+/** One guardian (e.g. the existing one a 409 guardian_phone_taken points to). */
+export function guardianQuery(id: string) {
+  return queryOptions({
+    queryKey: [...studentKeys.all, 'guardian', id] as const,
+    queryFn: async () => unwrap(await api.GET('/api/v1/guardians/{id}', { params: { path: { id } } })),
+  })
+}
+
 // ---------------------------------------------------------------- admission and edits
 
 export function useAdmitStudent() {

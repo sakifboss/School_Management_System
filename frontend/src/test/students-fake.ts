@@ -245,6 +245,24 @@ export function fakeStudentsApi() {
       const rows = db.guardians.filter((g) => g.full_name.toLowerCase().includes(q) || norm(g.phone).includes(norm(q)))
       return HttpResponse.json({ data: rows, meta: { page: 1, page_size: 10, total: rows.length, total_pages: 1 } })
     }),
+    http.get(apiUrl('/api/v1/guardians/:id'), ({ params }) => {
+      const g = db.guardians.find((x) => x.id === params.id)
+      if (!g) return apiError(404, 'guardian_not_found')
+      const students = db.links
+        .filter((l) => l.guardian_id === g.id)
+        .map((l) => {
+          const st = db.students.find((s) => s.id === l.student_id)!
+          return {
+            id: st.id,
+            student_code: st.student_code,
+            full_name: st.full_name,
+            full_name_bn: st.full_name_bn,
+            relation: l.relation,
+            is_primary: l.is_primary,
+          }
+        })
+      return HttpResponse.json({ ...g, students })
+    }),
     http.post(apiUrl('/api/v1/students/:id/guardians'), async ({ request, params }) => {
       const b = (await request.json()) as {
         guardian_id?: string

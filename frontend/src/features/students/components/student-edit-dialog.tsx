@@ -60,7 +60,7 @@ export function StudentEditDialog({ open, onOpenChange, student }: Props) {
       pending={update.isPending}
       error={errors.root?.server?.message}
     >
-      <StudentFields register={form.register} errors={errors} showStatus />
+      <StudentFields register={(name) => form.register(name)} errors={errors} showStatus />
     </FormDialog>
   )
 }

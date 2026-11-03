@@ -1,4 +1,4 @@
-import type { FieldErrors, UseFormRegister } from 'react-hook-form'
+import type { FieldErrors, UseFormRegisterReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { SelectField } from '@/components/common/select-field'
@@ -7,15 +7,17 @@ import { TextField } from '@/components/common/text-field'
 import { BLOOD_GROUPS, GENDERS, STUDENT_STATUSES, type StudentValues } from '../schemas'
 
 type Props = {
-  register: UseFormRegister<StudentValues>
-  errors: FieldErrors<StudentValues>
+  /** Registers one student field; lets the admission form nest them under "student.". */
+  register: (name: keyof StudentValues) => UseFormRegisterReturn
+  errors: FieldErrors<StudentValues> | undefined
   /** Admission hides the status (a new student is active). */
   showStatus?: boolean
 }
 
 /** The student's personal details, shared by the admission form and "Edit details". */
-export function StudentFields({ register, errors, showStatus }: Props) {
+export function StudentFields({ register, errors: e, showStatus }: Props) {
   const { t } = useTranslation()
+  const errors = e ?? {}
   const f = (k: string) => t(`students.fields.${k}` as never)
   return (
     <>
