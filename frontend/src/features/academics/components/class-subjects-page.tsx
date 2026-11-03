@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { Loader2, Table2 } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -39,20 +39,21 @@ export function ClassSubjectsPage() {
   const errs = useAcademicsError()
 
   // Only the user's unsaved edits live in state; what's saved stays in Query.
-  const [edits, setEdits] = useState<Edits>({})
+  // editsRef is updated in the same handler as the state, so the leave guard
+  // below always sees the latest edits (no effect in between).
+  const [edits, setEditsState] = useState<Edits>({})
+  const editsRef = useRef<Edits>({})
+  const setEdits = useCallback((next: Edits | ((e: Edits) => Edits)) => {
+    const value = typeof next === 'function' ? next(editsRef.current) : next
+    editsRef.current = value
+    setEditsState(value)
+  }, [])
   const [saving, setSaving] = useState(false)
   const dirty = countEdits(edits) > 0
 
   // Warn before leaving with unsaved changes (in-app navigation and tab close).
-  const dirtyRef = useRef(dirty)
-  useEffect(() => {
-    dirtyRef.current = dirty
-  }, [dirty])
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirtyRef.current,
-    enableBeforeUnload: () => dirtyRef.current,
-    withResolver: true,
-  })
+  const shouldBlock = useCallback(() => countEdits(editsRef.current) > 0, [])
+  const blocker = useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload: shouldBlock, withResolver: true })
 
   // Roving focus: only one cell is in the tab order at a time.
   const [focus, setFocus] = useState({ r: 0, c: 0 })

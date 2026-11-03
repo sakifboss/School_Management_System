@@ -10,6 +10,16 @@ import { server } from './msw'
 // jsdom doesn't implement scrolling; the router's scroll restoration calls it.
 window.scrollTo = () => {}
 
+// jsdom has no ResizeObserver; Radix uses it to position tooltips and
+// popovers (e.g. hovering a sidebar link). Browsers all have it.
+if (typeof window.ResizeObserver === 'undefined') {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+}
+
 // jsdom has no matchMedia; the theme store and the sidebar's useIsMobile use it.
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { Check, Loader2, Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { FormProvider, useFieldArray, useForm, useFormContext, useWatch, type Path } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -54,7 +54,9 @@ export function AdmissionForm() {
   const canSearchGuardians = hasPermission(me, 'sections:all')
 
   const form = useForm<AdmissionValues>({ resolver: zodResolver(admissionSchema), defaultValues: emptyAdmission })
-  const { errors, isDirty } = form.formState
+  const { errors } = form.formState
+  // Subscribe to isDirty so react-hook-form keeps formState.isDirty current.
+  void form.formState.isDirty
   const guardians = useFieldArray({ control: form.control, name: 'guardians' })
   const [step, setStep] = useState<Step>('student')
   const [phoneTaken, setPhoneTaken] = useState<{ index: number; guardianId: string } | null>(null)
@@ -62,16 +64,12 @@ export function AdmissionForm() {
   const stepIndex = STEPS.indexOf(step)
 
   // Leaving with half-filled data asks first (not after a successful admit).
+  // One stable callback that asks the form at navigation time: the router
+  // registers the blocker in an effect, so a new inline function (or a ref
+  // copied in another effect) could be read stale right after typing.
   const done = useRef(false)
-  const dirtyRef = useRef(isDirty)
-  useEffect(() => {
-    dirtyRef.current = isDirty
-  }, [isDirty])
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirtyRef.current && !done.current,
-    enableBeforeUnload: () => dirtyRef.current && !done.current,
-    withResolver: true,
-  })
+  const shouldBlock = useCallback(() => !done.current && form.formState.isDirty, [form])
+  const blocker = useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload: shouldBlock, withResolver: true })
 
   // Move focus to the step's heading so screen readers announce the new step.
   useEffect(() => {

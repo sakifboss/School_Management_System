@@ -43,5 +43,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Route-level flows (multi-step forms typed with userEvent) need more than
+    // the 5 s default when every test file runs in parallel.
+    testTimeout: 15_000,
   },
 })
