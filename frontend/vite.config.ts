@@ -5,6 +5,8 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+import pkg from './package.json' with { type: 'json' }
+
 // The API runs on :8080. Proxying /api through the dev server keeps the
 // browser on one origin, so the httpOnly refresh cookie (path /api/v1/auth)
 // is sent without any CORS setup (CLAUDE.md rule 9).
@@ -18,11 +20,17 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   server: {
-    port: 5173,
+    // 15173, not Vite's 5173: Windows often reserves 5141-5240 (Hyper-V),
+    // the same reason Postgres, Redis and Chrome use 15433/16379/19222.
+    port: 15173,
+    strictPort: true,
     proxy: {
       '/api': { target: apiTarget, changeOrigin: true },
     },

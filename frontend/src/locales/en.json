@@ -1,0 +1,65 @@
+{
+  "app": {
+    "name": "School Management System",
+    "shortName": "School MS",
+    "version": "Version {{version}}"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "portal": "Portal navigation",
+    "dashboard": "Dashboard",
+    "portalHome": "Home",
+    "toggleSidebar": "Toggle sidebar",
+    "sidebar": "Sidebar",
+    "sidebarDescription": "Main menu"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "language": {
+    "label": "Language",
+    "bn": "বাংলা",
+    "en": "English"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "rowsPerPage": "Rows per page",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "total": "{{count}} total",
+    "noResults": "No results",
+    "noResultsHint": "Try a different search or clear the filters.",
+    "errorTitle": "Something went wrong",
+    "errorHint": "Please try again. If it keeps happening, contact the school office."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Today at your school",
+    "emptyTitle": "Nothing here yet",
+    "emptyHint": "Your dashboard will show attendance, fees and notices."
+  },
+  "portal": {
+    "title": "Portal",
+    "emptyTitle": "Welcome",
+    "emptyHint": "Your child's attendance, results and fees will appear here."
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signInHint": "Sign in with your school account."
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundHint": "The page you are looking for does not exist or was moved.",
+    "goHome": "Go to the dashboard",
+    "network": "Could not reach the server. Check your connection.",
+    "server": "The server had a problem. Please try again."
+  }
+}
