@@ -14,11 +14,16 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar'
+import { useMe } from '@/features/auth/api'
+import { hasPermission } from '@/lib/auth/permissions'
 
 import { appNav } from './nav'
 
 export function AppSidebar() {
   const { t } = useTranslation()
+  const { data: me } = useMe()
+  // Only links the user may open (UX; the API still checks every request).
+  const items = appNav.filter((item) => !item.permission || hasPermission(me, item.permission))
 
   return (
     <Sidebar collapsible="icon">
@@ -41,7 +46,7 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <nav aria-label={t('nav.main')}>
               <SidebarMenu>
-                {appNav.map((item) => (
+                {items.map((item) => (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton asChild tooltip={t(item.labelKey)}>
                       {/* activeProps marks the current page for styling and screen readers. */}

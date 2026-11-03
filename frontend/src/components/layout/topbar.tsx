@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import { UserMenu } from '@/features/auth/components/user-menu'
 
 import { LanguageSwitcher } from './language-switcher'
 import { ThemeToggle } from './theme-toggle'
@@ -17,7 +18,7 @@ export function Topbar() {
       <div className="ml-auto flex items-center gap-1">
         <LanguageSwitcher />
         <ThemeToggle />
-        {/* The user menu (name, change password, sign out) arrives with WEB 1. */}
+        <UserMenu />
       </div>
     </header>
   )
