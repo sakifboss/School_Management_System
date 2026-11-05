@@ -182,19 +182,20 @@ export function useDeleteDocument(studentId: string) {
 
 /** Downloads a document as a blob and saves it under its own filename (rule 10). */
 export async function downloadDocument(studentId: string, doc: StudentDocument) {
-  const { data, response } = await api.GET('/api/v1/students/{id}/documents/{docId}', {
+  const { data, error, response } = await api.GET('/api/v1/students/{id}/documents/{docId}', {
     params: { path: { id: studentId, docId: doc.id } },
     parseAs: 'blob',
   })
-  unwrap({ data, response })
+  // Errors are still JSON, so pass them on (a 404 keeps its code).
+  unwrap({ data, error, response })
   saveResponse(data as Blob, response, doc.file_name)
 }
 
 // ---------------------------------------------------------------- import and promotion
 
 export async function downloadImportTemplate() {
-  const { data, response } = await api.GET('/api/v1/students/import/template', { parseAs: 'blob' })
-  unwrap({ data, response })
+  const { data, error, response } = await api.GET('/api/v1/students/import/template', { parseAs: 'blob' })
+  unwrap({ data, error, response })
   saveResponse(data as Blob, response, 'students-import-template.csv')
 }
 
