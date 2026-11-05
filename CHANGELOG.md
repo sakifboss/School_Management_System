@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 5: Attendance
+- Register per section and day: all-present default for unmarked students, tap to cycle present / absent / late / leave, keyboard (one tab stop, arrows, P / A / L / V or 1–4, moves to the next student), remarks, screen-reader announcements.
+- Sticky bar with live counts, "All present" and Save (whole register); optimistic save with rollback that keeps the changes; unsaved-changes guard on leaving and on switching section / day.
+- Teachers see only their sections (`/staff/me`, class-teacher section first); past days read-only for them, editable for admins; future days refused.
+- Daily report (per section, not-marked highlighted, links to the register) and monthly report (per student, month picker, CSV download from the API).
+- Student profile "Attendance" tab (month totals and days), hidden without `attendance:read`.
+- Shared `useMySections`, `formatPercent`; tests: 27 new Vitest (pages against an in-memory attendance API fake, register logic, months) and a Playwright attendance flow; checked against the real API without saving.
+
+### Fixed — WEB 5
+- Dev only: the router devtools button covered the Save buttons of the sticky save bars; it is now at the top left.
+
 ### Added — WEB 4: Staff
 - Staff list with type / status / search filters in the URL; "Add staff" dialog opens the new profile; duplicate employee IDs shown on the field.
 - Staff profile: details, subjects taught and class-teacher sections this year; edit (incl. status), delete (explains `staff_has_assignments` up front), "Create login" (`email_taken` on the email field; hidden for support staff and existing logins).
