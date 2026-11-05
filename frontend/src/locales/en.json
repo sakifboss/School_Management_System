@@ -16,7 +16,8 @@
     "academics": "Academic settings",
     "students": "Students",
     "staff": "Staff",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "exams": "Exams"
   },
   "theme": {
     "label": "Theme",
@@ -140,7 +141,8 @@
     "bdPhone": "Enter a Bangladeshi mobile number, e.g. 01712345678.",
     "rollRange": "Enter a roll from 1 to 9999.",
     "needGuardian": "Add at least one guardian.",
-    "duplicateGuardianPhone": "Two guardians can't have the same phone."
+    "duplicateGuardianPhone": "Two guardians can't have the same phone.",
+    "endNotBeforeStart": "The end date can’t be before the start date."
   },
   "academics": {
     "title": "Academic settings",
@@ -367,7 +369,8 @@
         "guardians": "Guardians",
         "enrollments": "Enrollments",
         "documents": "Documents",
-        "attendance": "Attendance"
+        "attendance": "Attendance",
+        "results": "Results"
       },
       "edit": "Edit details",
       "editTitle": "Edit student",
@@ -661,6 +664,190 @@
       "no_active_academic_year": "No academic year is active. Activate one in Academic settings.",
       "section_not_found": "This section was not found.",
       "bad_date": "Pick a day inside the active academic year, not in the future."
+    }
+  },
+  "exams": {
+    "title": "Exams",
+    "description": "Set up exams, enter marks, publish results and download marksheets.",
+    "backToList": "All exams",
+    "status": {
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "list": {
+      "add": "New exam",
+      "name": "Exam",
+      "class": "Class",
+      "year": "Academic year",
+      "activeYear": "Active year",
+      "allClasses": "All classes",
+      "dates": "Dates",
+      "status": "Status",
+      "emptyTitle": "No exams yet",
+      "empty": "Create an exam for a class to start entering marks."
+    },
+    "fields": {
+      "class": "Class",
+      "pickClass": "Select a class…",
+      "classHint": "The class's subjects and marks are copied in. Academic year: {{year}}.",
+      "name": "Exam name",
+      "namePlaceholder": "e.g. Half Yearly",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "examDate": "Exam date"
+    },
+    "setup": {
+      "steps": "Setup steps",
+      "step": {
+        "details": "Details",
+        "subjects": "Subjects & marks",
+        "review": "Review"
+      },
+      "newTitle": "New exam",
+      "newHint": "Three steps: the exam, its subjects and marks, then a review.",
+      "title": "Set up {{name}}",
+      "created": "{{name}} created. Check the subjects and their marks.",
+      "createAndContinue": "Create and continue",
+      "saveAndContinue": "Save and continue",
+      "subjectsHint": "These are the class's subjects. Set each one's date, and change its marks if this exam is different. Marks can't change once some are entered.",
+      "subjectHint": "Full and pass marks for each part. Leave a part at 0 if the subject doesn’t have it.",
+      "subjectSaved": "{{subject}} saved.",
+      "noSubjects": "This class has no subjects. Add them in Academic settings → Class subjects first.",
+      "subjectCount": "Subjects",
+      "subjectCountValue": "{{subjects}} ({{compulsory}} compulsory)",
+      "reviewHint": "Next: teachers enter marks for their subjects. Then publish the results: the API computes every GPA.",
+      "finish": "Finish",
+      "locked": "The results are published, so this exam can’t be changed. Unlock it first."
+    },
+    "subjects": {
+      "title": "Subjects and marks",
+      "schemeHint": "Full / pass marks for each part.",
+      "table": "Exam subjects",
+      "subject": "Subject",
+      "optional": "Optional",
+      "scheme": "Full marks {{full}}, pass marks {{pass}}",
+      "editOf": "Edit {{subject}}"
+    },
+    "exam": {
+      "publishedAt": "Published",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteHint": "Only a draft exam without marks can be deleted.",
+      "notFound": "Exam not found",
+      "notFoundHint": "It may have been deleted."
+    },
+    "actions": {
+      "setup": "Edit setup",
+      "enterMarks": "Enter marks",
+      "viewMarks": "View marks",
+      "publish": "Publish results",
+      "unlock": "Unlock",
+      "results": "Results"
+    },
+    "marks": {
+      "title": "Marks entry",
+      "subject": "Subject",
+      "section": "Section",
+      "viewOnly": "view only",
+      "noSectionsTitle": "No sections",
+      "noSections": "You aren't assigned to a section of this class. Ask the school admin.",
+      "noStudents": "No active students in this section.",
+      "entered": "{{entered}} of {{total}} entered",
+      "partScheme": "{{part}} {{full}} (pass {{pass}})",
+      "keys": "Enter or ↓ goes to the next student, ← → between parts, Esc undoes a cell. Each row saves when you leave it.",
+      "locked": "The results are published, so marks are locked. An admin can unlock the exam for corrections.",
+      "readOnly": "You can see these marks; only the teacher of this subject can enter them.",
+      "optionalHint": "Optional subject: leave the row empty for students who don’t take it.",
+      "table": "Marks, {{title}}",
+      "roll": "Roll",
+      "student": "Student",
+      "absent": "Absent",
+      "absentShort": "Absent",
+      "absentOf": "Absent: {{name}}",
+      "saveState": "Saved?",
+      "cellLabel": "{{part}} of {{full}}, {{name}}",
+      "overFull": "Max {{max}}",
+      "belowPass": "Below the pass marks ({{pass}})",
+      "legend": "Below the pass marks of that part.",
+      "fixRow": "Fix the red marks first",
+      "savedRow": "{{name}}: saved",
+      "rowFailed": "{{name}}: not saved. {{message}}",
+      "notSaved": "Not saved yet",
+      "saved": "Saved",
+      "notEntered": "Not entered"
+    },
+    "publish": {
+      "title": "Publish results of {{name}}?",
+      "hint": "The API computes every GPA and merit position, and the marks are locked. You can unlock later for corrections.",
+      "confirm": "Publish",
+      "missingTitle": "{{total}} marks are not entered",
+      "missingHint": "Go back and enter them, or publish anyway: missing marks then count as absent.",
+      "missingList": "Missing marks per subject",
+      "goBack": "Go back",
+      "anyway": "Publish anyway",
+      "done": "Results published: {{students}} students, {{passed}} passed, {{failed}} failed."
+    },
+    "unlock": {
+      "title": "Unlock {{name}}?",
+      "hint": "Marks can be corrected again, and the results are removed until you publish again. The reason is kept in the audit log.",
+      "reason": "Reason",
+      "reasonHint": "e.g. English 1st paper scripts re-checked",
+      "reasonShort": "Write at least 5 characters.",
+      "reasonLong": "Use at most 500 characters.",
+      "confirm": "Unlock",
+      "done": "{{name}} unlocked for corrections."
+    },
+    "results": {
+      "title": "Results",
+      "notPublishedTitle": "Not published yet",
+      "notPublished": "Results show here once the exam is published.",
+      "meritOf": "Merit list, {{section}}",
+      "table": "Merit list, {{section}}",
+      "empty": "No results in this section.",
+      "passed": "Passed",
+      "failed": "Failed",
+      "goldenAPlus": "GPA 5.00",
+      "position": "Position",
+      "positionOf": "{{position}} of {{size}}",
+      "marks": "Marks",
+      "gpa": "GPA",
+      "grade": "Grade",
+      "gradePoint": "Grade point",
+      "result": "Result",
+      "pass": "Passed",
+      "fail": "Failed",
+      "failIn": "Failed in {{subjects}}",
+      "failedPart": "(failed this part)",
+      "pdf": "Download marksheet (PDF)",
+      "pdfShort": "PDF",
+      "pdfOf": "Marksheet PDF, {{name}}",
+      "marksheetOf": "Marksheet · {{exam}}",
+      "subjectsTable": "Marks per subject",
+      "noMarksheet": "No marksheet",
+      "noMarksheetHint": "This student has no published result in this exam.",
+      "backToExam": "Back to the exam"
+    },
+    "profile": {
+      "title": "Results",
+      "enrollment": "Year and class",
+      "noEnrollment": "This student has no enrollment.",
+      "empty": "No published results yet.",
+      "published": "Published",
+      "pdfOf": "Marksheet PDF, {{exam}}"
+    },
+    "errors": {
+      "exam_not_found": "This exam was not found. It may have been deleted.",
+      "exam_subject_not_found": "This subject is not part of the exam.",
+      "result_not_found": "No published result for this student in this exam.",
+      "exam_locked": "The results are published, so this can’t change. Unlock the exam first.",
+      "exam_not_published": "The results are not published yet.",
+      "exam_already_published": "The results are already published.",
+      "exam_has_marks": "Marks are already entered, so only the date can change.",
+      "subject_not_assigned": "Only the teacher of this subject in this section can enter its marks.",
+      "section_not_assigned": "You are not assigned to this section.",
+      "marks_missing": "Some marks are not entered yet.",
+      "pdf_unavailable": "PDF marksheets are not set up on the server yet.",
+      "no_active_academic_year": "No academic year is active. Set one in Academic settings.",
+      "duplicate": "This class already has an exam with this name."
     }
   }
 }

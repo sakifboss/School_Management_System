@@ -42,28 +42,37 @@ export const CAPACITY_RANGE = { min: 1, max: 500 }
 const marks = int(0, 1000)
 const PARTS = ['cq', 'mcq', 'practical'] as const
 
+/** The six marks of a scheme (subjects, exam subjects), 0..1000 each. */
+export const schemeShape = {
+  cq_full_marks: marks,
+  cq_pass_marks: marks,
+  mcq_full_marks: marks,
+  mcq_pass_marks: marks,
+  practical_full_marks: marks,
+  practical_pass_marks: marks,
+}
+type Scheme = { [K in keyof typeof schemeShape]: number }
+
+/** The API's scheme rules: pass <= full per part, and at least one part with full marks. */
+export function checkScheme(v: Scheme, ctx: z.RefinementCtx) {
+  for (const p of PARTS) {
+    if (v[`${p}_pass_marks`] > v[`${p}_full_marks`]) {
+      ctx.addIssue({ code: 'custom', path: [`${p}_pass_marks`], message: 'validation.passOverFull' })
+    }
+  }
+  if (PARTS.every((p) => v[`${p}_full_marks`] === 0)) {
+    ctx.addIssue({ code: 'custom', path: ['cq_full_marks'], message: 'validation.needOnePart' })
+  }
+}
+
 export const subjectSchema = z
   .object({
     code: z.string().trim().min(1, 'validation.required').max(20),
     name: z.string().trim().min(1, 'validation.required').max(100),
     name_bn: z.string().trim().max(100),
-    cq_full_marks: marks,
-    cq_pass_marks: marks,
-    mcq_full_marks: marks,
-    mcq_pass_marks: marks,
-    practical_full_marks: marks,
-    practical_pass_marks: marks,
+    ...schemeShape,
   })
-  .superRefine((v, ctx) => {
-    for (const p of PARTS) {
-      if (v[`${p}_pass_marks`] > v[`${p}_full_marks`]) {
-        ctx.addIssue({ code: 'custom', path: [`${p}_pass_marks`], message: 'validation.passOverFull' })
-      }
-    }
-    if (PARTS.every((p) => v[`${p}_full_marks`] === 0)) {
-      ctx.addIssue({ code: 'custom', path: ['cq_full_marks'], message: 'validation.needOnePart' })
-    }
-  })
+  .superRefine(checkScheme)
 export type SubjectValues = z.infer<typeof subjectSchema>
 export const MARK_PARTS = PARTS
 export const MARKS_RANGE = { min: 0, max: 1000 }
