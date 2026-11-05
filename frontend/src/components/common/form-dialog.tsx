@@ -49,7 +49,9 @@ export function FormDialog({
   const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg">
+      {/* Long forms (staff, student details) are taller than a phone screen:
+          cap the height and scroll inside, so Save is always reachable. */}
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <form onSubmit={onSubmit} noValidate>
           <DialogHeader className="mb-4">
             <DialogTitle>{title}</DialogTitle>
