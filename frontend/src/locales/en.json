@@ -15,7 +15,8 @@
     "account": "Account",
     "academics": "Academic settings",
     "students": "Students",
-    "staff": "Staff"
+    "staff": "Staff",
+    "attendance": "Attendance"
   },
   "theme": {
     "label": "Theme",
@@ -365,7 +366,8 @@
         "overview": "Overview",
         "guardians": "Guardians",
         "enrollments": "Enrollments",
-        "documents": "Documents"
+        "documents": "Documents",
+        "attendance": "Attendance"
       },
       "edit": "Edit details",
       "editTitle": "Edit student",
@@ -579,6 +581,86 @@
       "subject_already_assigned": "This subject already has a teacher in the section.",
       "class_teacher_not_found": "This section has no class teacher.",
       "no_active_academic_year": "No academic year is active. Activate one in Academic settings."
+    }
+  },
+  "attendance": {
+    "title": "Attendance",
+    "description": "Mark each section once a day, and see daily and monthly reports.",
+    "tabs": {
+      "register": "Mark attendance",
+      "daily": "Daily report",
+      "monthly": "Monthly report"
+    },
+    "status": {
+      "present": "Present",
+      "absent": "Absent",
+      "late": "Late",
+      "leave": "Leave"
+    },
+    "filters": {
+      "section": "Section",
+      "date": "Date",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "class": "Class",
+      "allClasses": "All classes",
+      "month": "Month"
+    },
+    "register": {
+      "noSectionsTitle": "No sections yet",
+      "noSections": "You aren't assigned to any section this year. Ask the school admin.",
+      "noStudents": "No active students in this section.",
+      "announce": "{{name}}: {{status}}",
+      "saved": "Attendance saved for {{section}}, {{date}}.",
+      "savedSummary": "{{marked}} marked · {{percent}} attendance",
+      "notMarked": "Not marked yet.",
+      "keys": "Tap a status to change it. Keys: P, A, L, V (leave), ↑ ↓ to move.",
+      "readOnly": "You can see this register but not change it.",
+      "pastReadOnly": "Only an admin can change attendance of a past day.",
+      "allPresentHint": "Not saved yet. Everyone starts as present: change the absent and late students, then save.",
+      "table": "Attendance register, {{section}}",
+      "roll": "Roll",
+      "student": "Student",
+      "status": "Status",
+      "remarks": "Remarks",
+      "statusOf": "{{name}}: {{status}}",
+      "unmarked": "Not marked",
+      "remarksFor": "Remarks for {{name}}",
+      "bar": "Attendance totals",
+      "counts": "Counts",
+      "changes": "{{changes}} unsaved change(s)",
+      "notSavedYet": "Not saved yet",
+      "allSaved": "All saved",
+      "allPresent": "All present",
+      "save": "Save attendance"
+    },
+    "daily": {
+      "emptyTitle": "No sections",
+      "empty": "There are no sections to report for this day.",
+      "table": "Attendance on {{date}}",
+      "section": "Class · section",
+      "enrolled": "Students",
+      "unmarked": "Not marked",
+      "percentage": "Attendance",
+      "total": "Total"
+    },
+    "monthly": {
+      "csv": "Download CSV",
+      "formula": "Attendance % = (present + late) ÷ (days marked − leave), from the server.",
+      "table": "Monthly attendance, {{title}}",
+      "days": "Days marked"
+    },
+    "profile": {
+      "title": "Attendance",
+      "noEnrollment": "This student has no enrollment this year.",
+      "noDays": "No attendance marked in this month."
+    },
+    "errors": {
+      "section_not_assigned": "You are not assigned to this section.",
+      "past_edit_forbidden": "Only an admin can change attendance of a past day.",
+      "no_active_academic_year": "No academic year is active. Activate one in Academic settings.",
+      "section_not_found": "This section was not found.",
+      "bad_date": "Pick a day inside the active academic year, not in the future."
     }
   }
 }

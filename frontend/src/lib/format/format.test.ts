@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { formatDate, formatDateTime, formatMonth, todayInDhaka } from './dates'
 import { formatTaka } from './money'
 import { localizeDigits, toBanglaDigits } from './numerals'
+import { formatPercent } from './percent'
 
 describe('formatTaka', () => {
   it.each([
@@ -58,5 +59,16 @@ describe('dates (Asia/Dhaka)', () => {
   it("knows today's date in Dhaka", () => {
     expect(todayInDhaka(new Date('2026-03-14T17:59:00Z'))).toBe('2026-03-14')
     expect(todayInDhaka(new Date('2026-03-14T18:00:00Z'))).toBe('2026-03-15')
+  })
+})
+
+describe('formatPercent', () => {
+  it.each([
+    [66.67, 'en', '66.67%'],
+    [95, 'bn', '৯৫%'],
+    [0, 'en', '0%'],
+    [null, 'en', '—'],
+  ] as const)('%s in %s -> %s', (value, lang, out) => {
+    expect(formatPercent(value, lang)).toBe(out)
   })
 })

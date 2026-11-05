@@ -11,11 +11,14 @@ import { DateText } from '@/components/common/date-text'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { StudentAttendanceTab } from '@/features/attendance/components/student-attendance-tab'
+import { useMe } from '@/features/auth/api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { localizeDigits } from '@/lib/format/numerals'
 
 import { studentQuery, useDeleteStudent, type StudentProfile } from '../api'
 import { useStudentsError } from '../errors'
-import { PROFILE_TABS } from '../profile-tabs'
+import { PROFILE_TABS, TAB_PERMISSION } from '../profile-tabs'
 import { DocumentsTab } from './documents-tab'
 import { EnrollmentsTab } from './enrollments-tab'
 import { GuardiansTab } from './guardians-tab'
@@ -26,7 +29,11 @@ const route = getRouteApi('/_app/students/$studentId')
 export function StudentProfilePage() {
   const { t, i18n } = useTranslation()
   const { studentId } = route.useParams()
-  const { tab } = route.useSearch()
+  const { tab: wanted } = route.useSearch()
+  const { data: me } = useMe()
+  const tabs = PROFILE_TABS.filter((k) => !TAB_PERMISSION[k] || hasPermission(me, TAB_PERMISSION[k]!))
+  // A tab the user can't open (e.g. ?tab=attendance for an accountant) shows the overview.
+  const tab = tabs.includes(wanted) ? wanted : 'overview'
   // The loader already fetched it, so this never suspends on first render.
   const { data: s } = useSuspenseQuery(studentQuery(studentId))
   const current = s.enrollments.find((e) => e.status === 'active') ?? s.enrollments[0]
@@ -68,7 +75,7 @@ export function StudentProfilePage() {
 
       <nav aria-label={s.full_name} className="overflow-x-auto border-b">
         <ul className="flex min-w-max gap-1">
-          {PROFILE_TABS.map((key) => (
+          {tabs.map((key) => (
             <li key={key}>
               <Link
                 to="."
@@ -88,6 +95,7 @@ export function StudentProfilePage() {
       {tab === 'guardians' && <GuardiansTab student={s} />}
       {tab === 'enrollments' && <EnrollmentsTab student={s} />}
       {tab === 'documents' && <DocumentsTab student={s} />}
+      {tab === 'attendance' && <StudentAttendanceTab student={s} />}
     </div>
   )
 }
