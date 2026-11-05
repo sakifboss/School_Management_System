@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 6: Exams
+- Exam list per year and class; setup wizard: details (class, name, dates) → subjects and marks schemes (dialog with inline pass ≤ full checks, `exam_has_marks` explained) → review.
+- Spreadsheet-like marks grid per subject and section: Enter / arrows / Esc, Bangla digits, inline full-marks validation, below-pass marks in red, Absent; per-row autosave (one-row PUT when the row is left) with saving / saved / error + Retry per row; unsaved-row leave guard; teachers' own subjects first, others and published exams read-only.
+- Publish with the API's `marks_missing` counts per subject and "Publish anyway"; unlock with an audited reason; delete a draft.
+- Merit list per section and per-student marksheet (GPA, grades, positions and failed parts only from the API), marksheet PDF download, student profile "Results" tab.
+- Tests: 22 new Vitest (pages against an in-memory exams API fake, grid logic) and a Playwright marks-entry → publish flow; checked against the real API without saving.
+
+### Fixed — WEB 6
+- File downloads (attendance CSV, student documents, import template, marksheet PDF) now show the API's error message (e.g. 403, `pdf_unavailable`) instead of a generic server error.
+
 ### Changed — web dev tools
 - Dev only: the router and query devtools are off by default (their floating buttons covered the logo, the sidebar and the Save buttons); `VITE_DEVTOOLS=true` in `frontend/.env.local` turns them on.
 

@@ -137,7 +137,33 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **Monthly report** (`/attendance/monthly?section_id=&month=`): per-student totals and the API's CSV.
 - **Student profile → Attendance** (only with `attendance:read`): a month's totals and days.
 - Percentages always come from the API (`formatPercent` only formats them).
-- `useMySections()` (features/staff) lists the sections a user can work with; exams will reuse it.
+- `useMySections()` (features/staff) lists the sections a user can work with; the exams pages use it too.
+
+## Exams (WEB 6)
+
+`/exams` (needs `exams:read`; setup needs `exams:write`, marks `marks:write`, publish / unlock `exams:publish`):
+
+- **List** (`/exams?academic_year_id=&class_id=`): exams of a year (the active one by default) with their status.
+- **Setup wizard**: `/exams/new` (step 1: class, name, dates; the API copies the class's subjects in), then
+  `/exams/$examId/setup?step=subjects|review|details`: each subject's date and marks scheme in a dialog (pass ≤ full,
+  at least one part; `exam_has_marks` explained once marks exist), then a review. Draft exams only.
+- **Marks grid** (`/exams/$examId/marks?subject_id=&section_id=`): one subject × one section, a column per part
+  (CQ / MCQ / practical with full marks above 0) plus Absent.
+  - Keyboard like a spreadsheet: Enter / ↓ next student, Shift+Enter / ↑ previous, ← → between parts, Esc undoes a
+    cell. Bangla digits (০–৯) are accepted.
+  - Inline checks: whole numbers from 0 to the part's full marks ("Max 70"); valid marks below the pass marks are
+    red (and announced). An invalid row is never sent.
+  - **Per-row autosave**: when focus leaves a row (or Enter on the last row) that one student is saved with a
+    one-row PUT; each row shows saving / saved / not saved / the error with Retry. Leaving the page with an unsaved
+    row asks first.
+  - Teachers: their own subjects first; other subjects and published exams are read-only (`editable` from the API).
+- **Publish** (`exams:publish`): the API computes GPAs and merit positions and locks the marks. `marks_missing`
+  shows the count per subject, with "Publish anyway" (`allow_missing`). **Unlock** asks for a reason (audited).
+- **Results** (`/exams/$examId/results?section_id=`): the API's merit list (position, total, GPA, grade, pass / fail
+  in n subjects) and a marksheet page per student (`/exams/$examId/results/$enrollmentId`) with failed parts in red.
+- **Marksheet PDF**: rendered by the API (headless Chrome), saved under its filename; `pdf_unavailable` is explained.
+- **Student profile → Results** (only with `exams:read`): published results of each enrollment, with PDF.
+- GPA, grades, pass / fail and positions always come from the API (rule 11); the frontend only shows them.
 
 ## Conventions
 
