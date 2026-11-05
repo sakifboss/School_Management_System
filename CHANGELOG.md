@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 4: Staff
+- Staff list with type / status / search filters in the URL; "Add staff" dialog opens the new profile; duplicate employee IDs shown on the field.
+- Staff profile: details, subjects taught and class-teacher sections this year; edit (incl. status), delete (explains `staff_has_assignments` up front), "Create login" (`email_taken` on the email field; hidden for support staff and existing logins).
+- Teaching assignment matrix per year and class: subject × section grid of teacher selects, batched save per section with its full subject list, rejected cells marked (422 `items[i].staff_id`), unsaved-changes bar and leave guard, read-only without `staff:write`.
+- Class teachers page: every section with its class teacher; set / replace (PUT) and remove (DELETE) in one save; other years through the URL.
+- Shared `SaveBar` and `LeaveGuard` (also used by the class-subject matrix).
+- Tests: 27 new Vitest (pages against an in-memory staff API fake, matrix logic) and a Playwright staff flow (desktop + mobile); checked against the real API without changing data.
+
+### Fixed — WEB 4
+- Long form dialogs (staff, student "Edit details") scroll inside on phones; before, Save was below the screen and couldn't be reached.
+
 ### Added — WEB 3: Students
 - Students list with year / class / section / status / search filters in the URL; teachers' forbidden section filter shows the reason.
 - Multi-step admission (student, guardians with sibling search, class / section / roll with next-roll suggestion, review), one request; server errors (`roll_taken`, `guardian_phone_taken` with "use that guardian", duplicate admission no.) mapped back to the right step and field; leave-page guard.
