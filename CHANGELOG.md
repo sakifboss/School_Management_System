@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Changed — web dev tools
+- Dev only: the router and query devtools are off by default (their floating buttons covered the logo, the sidebar and the Save buttons); `VITE_DEVTOOLS=true` in `frontend/.env.local` turns them on.
+
 ### Added — WEB 5: Attendance
 - Register per section and day: all-present default for unmarked students, tap to cycle present / absent / late / leave, keyboard (one tab stop, arrows, P / A / L / V or 1–4, moves to the next student), remarks, screen-reader announcements.
 - Sticky bar with live counts, "All present" and Save (whole register); optimistic save with rollback that keeps the changes; unsaved-changes guard on leaving and on switching section / day.

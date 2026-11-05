@@ -14,26 +14,28 @@ export type RouterContext = {
   queryClient: QueryClient
 }
 
-// Devtools are dev-only: import.meta.env.DEV is a build-time constant, so in
-// production the lazy import is dropped from the bundle entirely.
-const Devtools = import.meta.env.DEV
-  ? lazy(async () => {
-      const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
-        import('@tanstack/react-router-devtools'),
-        import('@tanstack/react-query-devtools'),
-      ])
-      return {
-        default: () => (
-          <>
-            {/* Top-left (over the sidebar logo): bottom-right covered the Save
-                buttons of the sticky save bars. */}
-            <TanStackRouterDevtools position="top-left" />
-            <ReactQueryDevtools buttonPosition="bottom-left" />
-          </>
-        ),
-      }
-    })
-  : () => null
+// Devtools are opt-in (VITE_DEVTOOLS=true in frontend/.env.local) and dev-only.
+// Their floating buttons sit on top of the app (the logo, the sidebar, the
+// Save buttons of sticky save bars), so they stay off unless asked for. Both
+// checks are build-time constants: in production the lazy import is dropped
+// from the bundle entirely.
+const Devtools =
+  import.meta.env.DEV && import.meta.env.VITE_DEVTOOLS === 'true'
+    ? lazy(async () => {
+        const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
+          import('@tanstack/react-router-devtools'),
+          import('@tanstack/react-query-devtools'),
+        ])
+        return {
+          default: () => (
+            <>
+              <TanStackRouterDevtools position="top-left" />
+              <ReactQueryDevtools buttonPosition="bottom-left" />
+            </>
+          ),
+        }
+      })
+    : () => null
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   // Runs before every page: who is signed in? What this returns is merged

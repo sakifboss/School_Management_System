@@ -24,7 +24,7 @@ Postgres, Redis and Chrome use 15433 / 16379 / 19222).
 
 | Script | What |
 |---|---|
-| `npm run dev` | Dev server with hot reload, router + query devtools |
+| `npm run dev` | Dev server with hot reload. Router + query devtools are off; put `VITE_DEVTOOLS=true` in `.env.local` to show them |
 | `npm run build` | Generate routes, type-check, production build to `dist/` |
 | `npm run gen:api` | Regenerate `src/lib/api/schema.d.ts` from `openapi.yaml` (commit the result) |
 | `npm run lint` / `format` / `format:check` | ESLint / Prettier |
