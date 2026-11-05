@@ -14,7 +14,8 @@
     "sidebarDescription": "Main menu",
     "account": "Account",
     "academics": "Academic settings",
-    "students": "Students"
+    "students": "Students",
+    "staff": "Staff"
   },
   "theme": {
     "label": "Theme",
@@ -450,6 +451,134 @@
       "already_enrolled": "Some students are already enrolled in the new year.",
       "section_not_assigned": "You are not assigned to this section.",
       "import_failed": "The file has errors; nothing was imported."
+    }
+  },
+  "staff": {
+    "title": "Staff",
+    "description": "Teachers and office staff, what each teacher teaches, and class teachers.",
+    "tabs": {
+      "list": "Staff",
+      "assignments": "Teaching assignments",
+      "classTeachers": "Class teachers"
+    },
+    "types": {
+      "teacher": "Teacher",
+      "admin": "Admin",
+      "accountant": "Accountant",
+      "librarian": "Librarian",
+      "support": "Support staff"
+    },
+    "statuses": {
+      "active": "Active",
+      "on_leave": "On leave",
+      "resigned": "Resigned",
+      "retired": "Retired"
+    },
+    "fields": {
+      "fullName": "Full name (English)",
+      "fullNameBn": "Full name (Bangla)",
+      "employeeCode": "Employee ID",
+      "employeeCodeHint": "Unique in your school, e.g. T-004.",
+      "gender": "Gender",
+      "select": "Select…",
+      "staffType": "Staff type",
+      "staffTypeHint": "Decides the role their login gets.",
+      "designation": "Designation",
+      "phone": "Phone",
+      "email": "Email",
+      "joiningDate": "Joining date",
+      "dob": "Date of birth",
+      "nid": "NID number",
+      "qualification": "Qualification",
+      "address": "Address",
+      "status": "Status",
+      "statusHint": "Only active teachers can be given classes."
+    },
+    "list": {
+      "label": "Staff",
+      "code": "ID",
+      "name": "Name",
+      "role": "Type",
+      "type": "Type",
+      "allTypes": "All types",
+      "allStatuses": "All statuses",
+      "searchPlaceholder": "Name, ID or phone",
+      "add": "Add staff",
+      "hasLogin": "Has a login",
+      "emptyTitle": "No staff yet",
+      "emptyHint": "Add your teachers and office staff, then give them classes and logins.",
+      "clearFilters": "Clear filters"
+    },
+    "form": {
+      "addTitle": "Add a staff member",
+      "editTitle": "Edit details",
+      "add": "Add staff",
+      "added": "{{name}} was added."
+    },
+    "profile": {
+      "backToList": "All staff",
+      "hasLogin": "Has a login",
+      "edit": "Edit details",
+      "delete": "Delete",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteHint": "The staff record is removed.",
+      "teaching": "Teaches this year",
+      "noTeaching": "No subjects assigned this year.",
+      "classTeacherOf": "Class teacher of",
+      "noClassTeacher": "Not a class teacher this year.",
+      "notFound": "Staff member not found",
+      "notFoundHint": "They may have been deleted, or the link is wrong."
+    },
+    "account": {
+      "open": "Create login",
+      "title": "Create a login for {{name}}",
+      "hint": "They sign in with this email. Their role: {{role}}.",
+      "password": "Password",
+      "passwordHint": "At least 8 characters. Tell it to them in person.",
+      "create": "Create login",
+      "created": "Login created for {{email}}."
+    },
+    "assignments": {
+      "title": "Teaching assignments",
+      "year": "Academic year",
+      "activeYear": "Active year",
+      "class": "Class",
+      "heading": "Teachers for {{class}}",
+      "hint": "Choose a teacher for each subject in each section, then save.",
+      "matrix": "Teachers for {{class}}",
+      "subject": "Subject",
+      "section": "Section {{section}}",
+      "assignedOf": "{{done}} of {{all}} assigned",
+      "cell": "{{subject}} teacher, {{section}}",
+      "notAssigned": "Not assigned",
+      "cannotTeachNow": "{{name}} (can't teach now)",
+      "cannotAssign": "This person can't be assigned (not active, or not a teacher).",
+      "saveChanges": "Save changes",
+      "saved": "Saved teachers for {{sections}} section(s).",
+      "needClasses": "Add classes and sections first.",
+      "noSections": "This class has no sections yet.",
+      "noSubjects": "Choose the subjects this class studies first.",
+      "chooseSubjects": "Choose subjects",
+      "noTeachers": "No active teachers yet. Add staff of type “Teacher” first.",
+      "classSection": "Class · section"
+    },
+    "classTeachers": {
+      "title": "Class teachers",
+      "hint": "Each section has one class teacher.",
+      "teacher": "Class teacher",
+      "cell": "Class teacher of {{section}}",
+      "saved": "Saved class teachers for {{sections}} section(s).",
+      "needSections": "Add classes and sections first."
+    },
+    "errors": {
+      "duplicate": "This employee ID is already used.",
+      "staff_has_assignments": "Remove this person's teaching assignments and class-teacher roles first.",
+      "account_exists": "This staff member already has a login.",
+      "email_taken": "Another user already has this email.",
+      "user_already_linked": "That login is linked to another staff member.",
+      "subject_already_assigned": "This subject already has a teacher in the section.",
+      "class_teacher_not_found": "This section has no class teacher.",
+      "no_active_academic_year": "No academic year is active. Activate one in Academic settings."
     }
   }
 }

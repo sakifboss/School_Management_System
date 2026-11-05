@@ -103,6 +103,23 @@ Blocked deletes (409 `academic_year_active`, `academic_year_in_use`, `class_has_
 Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be sent by Node's fetch) and stubs
 `ResizeObserver`; route tests get 15 s. Link types are checked: `createAppRouter` only takes a `history`.
 
+## Staff (WEB 4)
+
+`/staff` (needs `staff:read`: admins and accountants; changes need `staff:write`: admins):
+
+- **List:** type, status and search (name, ID, phone) in the URL. "Add staff" opens the new profile.
+- **Profile** (`/staff/$id`): details, subjects taught and class-teacher sections this year; edit, delete (refused
+  while the person still has duties, and the dialog says so up front) and "Create login" (the role follows the staff
+  type; not for support staff).
+- **Teaching assignments** (`/staff/assignments?academic_year_id=&class_id=`): subjects × sections of one class, a
+  teacher select per cell. Edits are saved per section with the section's whole subject list (the API replaces the
+  section in one transaction); a cell the API rejects is marked and stays unsaved.
+- **Class teachers** (`/staff/class-teachers?academic_year_id=`): every section with its class teacher; set /
+  replace / remove in one save.
+- Teacher pickers list active staff of type teacher or admin (the API's rule). A saved person who can no longer teach
+  (on leave, resigned) still shows in their cell.
+- Grid pages share `SaveBar` and `LeaveGuard` (`components/common/unsaved-changes.tsx`).
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

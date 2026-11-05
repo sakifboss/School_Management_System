@@ -1,14 +1,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useBlocker } from '@tanstack/react-router'
-import { Loader2, Table2 } from 'lucide-react'
+import { Table2 } from 'lucide-react'
 import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
-import { Button } from '@/components/ui/button'
+import { LeaveGuard, SaveBar } from '@/components/common/unsaved-changes'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMe } from '@/features/auth/api'
@@ -49,11 +47,9 @@ export function ClassSubjectsPage() {
     setEditsState(value)
   }, [])
   const [saving, setSaving] = useState(false)
-  const dirty = countEdits(edits) > 0
 
   // Warn before leaving with unsaved changes (in-app navigation and tab close).
   const shouldBlock = useCallback(() => countEdits(editsRef.current) > 0, [])
-  const blocker = useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload: shouldBlock, withResolver: true })
 
   // Roving focus: only one cell is in the tab order at a time.
   const [focus, setFocus] = useState({ r: 0, c: 0 })
@@ -215,38 +211,14 @@ export function ClassSubjectsPage() {
         </table>
       </div>
 
-      {dirty && (
-        <div
-          role="region"
-          aria-label={t('common.unsavedChanges')}
-          className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur md:left-(--sidebar-width)"
-        >
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">
-              {t('common.unsavedChanges')}{' '}
-              <span className="text-muted-foreground">({localizeDigits(editCount, i18n.language)})</span>
-            </p>
-            <div className="flex gap-2">
-              <Button variant="outline" disabled={saving} onClick={() => setEdits({})}>
-                {t('common.discard')}
-              </Button>
-              <Button disabled={saving} onClick={() => void saveAll()}>
-                {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {t('academics.classSubjects.saveChanges')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <ConfirmDialog
-        open={blocker.status === 'blocked'}
-        onOpenChange={(open) => !open && blocker.reset?.()}
-        title={t('common.unsavedChanges')}
-        confirmLabel={t('common.discard')}
-        destructive
-        onConfirm={() => blocker.proceed?.()}
+      <SaveBar
+        count={editCount}
+        saving={saving}
+        onDiscard={() => setEdits({})}
+        onSave={() => void saveAll()}
+        saveLabel={t('academics.classSubjects.saveChanges')}
       />
+      <LeaveGuard when={shouldBlock} />
     </section>
   )
 }
