@@ -325,6 +325,132 @@ export async function mockStudentsApi(page: Page) {
 }
 
 /**
+ * A small staff API for the WEB 4 flow: one active year, Class 6 (A, B) with
+ * Bangla and Mathematics, staff records and the per-section assignment PUT.
+ * Call after mockAuthApi; other paths fall through.
+ */
+export async function mockStaffApi(page: Page) {
+  const now = '2026-01-01T00:00:00Z'
+  const year = {
+    id: 'y-2026',
+    name: '2026',
+    start_date: '2026-01-01',
+    end_date: '2026-12-31',
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+  }
+  const sections = ['A', 'B'].map((name) => ({
+    id: `s-6${name.toLowerCase()}`,
+    class_id: 'c-6',
+    name,
+    capacity: null,
+    created_at: now,
+    updated_at: now,
+  }))
+  const klass = { id: 'c-6', name: 'Class 6', numeric_level: 6, sections, created_at: now, updated_at: now }
+  const subjects = [
+    { id: 'sub-101', code: '101', name: 'Bangla' },
+    { id: 'sub-109', code: '109', name: 'Mathematics' },
+  ]
+  const classSubjects = subjects.map((s, i) => ({
+    subject_id: s.id,
+    code: s.code,
+    name: s.name,
+    name_bn: '',
+    is_optional: false,
+    display_order: i,
+    cq_full_marks: 100,
+    cq_pass_marks: 33,
+    mcq_full_marks: 0,
+    mcq_pass_marks: 0,
+    practical_full_marks: 0,
+    practical_pass_marks: 0,
+    total_full_marks: 100,
+  }))
+  type Row = Record<string, unknown> & { id: string; full_name: string }
+  type Assignment = { id: string; staff_id: string; section_id: string; subject_id: string } & Record<string, unknown>
+  const db = { staff: [] as Row[], assignments: [] as Assignment[], puts: [] as unknown[] }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const page1 = <T>(data: T[]) => ({ data, meta: { page: 1, page_size: 100, total: data.length, total_pages: 1 } })
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname
+    const method = req.method()
+    let m: RegExpMatchArray | null
+    if (path === '/api/v1/academic-years') return route.fulfill(json(200, page1([year])))
+    if (path === '/api/v1/classes') return route.fulfill(json(200, page1([klass])))
+    if (path === '/api/v1/classes/c-6/subjects') return route.fulfill(json(200, { data: classSubjects }))
+    if (path === '/api/v1/class-teachers') return route.fulfill(json(200, { data: [] }))
+    if (path === '/api/v1/staff' && method === 'GET') return route.fulfill(json(200, page1(db.staff)))
+    if (path === '/api/v1/staff' && method === 'POST') {
+      const b = req.postDataJSON() as Record<string, unknown>
+      const s: Row = {
+        id: `st-${db.staff.length + 1}`,
+        user_id: null,
+        has_login: false,
+        full_name: '',
+        full_name_bn: '',
+        designation: '',
+        phone: '',
+        email: null,
+        date_of_birth: null,
+        joining_date: null,
+        nid: '',
+        qualification: '',
+        address: '',
+        created_at: now,
+        updated_at: now,
+        ...b,
+        status: 'active',
+      }
+      db.staff.push(s)
+      return route.fulfill(json(201, s))
+    }
+    if (path === '/api/v1/teacher-assignments') return route.fulfill(json(200, { data: db.assignments }))
+    if ((m = path.match(/^\/api\/v1\/teacher-assignments\/sections\/([^/]+)$/)) && method === 'PUT') {
+      const sectionId = m[1]!
+      const b = req.postDataJSON() as { items: { subject_id: string; staff_id: string | null }[] }
+      db.puts.push({ sectionId, ...b })
+      db.assignments = db.assignments.filter((a) => a.section_id !== sectionId)
+      for (const it of b.items) {
+        if (!it.staff_id) continue
+        const sub = subjects.find((s) => s.id === it.subject_id)!
+        db.assignments.push({
+          id: `a-${sectionId}-${sub.id}`,
+          staff_id: it.staff_id,
+          staff_name: db.staff.find((s) => s.id === it.staff_id)!.full_name,
+          academic_year_id: year.id,
+          class_id: klass.id,
+          class_name: klass.name,
+          section_id: sectionId,
+          section_name: sections.find((s) => s.id === sectionId)!.name,
+          subject_id: sub.id,
+          subject_code: sub.code,
+          subject_name: sub.name,
+        })
+      }
+      return route.fulfill(json(200, { data: db.assignments.filter((a) => a.section_id === sectionId) }))
+    }
+    if ((m = path.match(/^\/api\/v1\/staff\/([^/]+)$/)) && method === 'GET') {
+      const s = db.staff.find((x) => x.id === m![1])
+      if (!s) return route.fulfill(json(404, { error: { code: 'staff_not_found', message: 'x', details: {} } }))
+      return route.fulfill(
+        json(200, { ...s, assignments: db.assignments.filter((a) => a.staff_id === s.id), class_teacher_of: [] }),
+      )
+    }
+    return route.fallback()
+  })
+  return db
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.
