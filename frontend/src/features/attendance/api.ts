@@ -80,11 +80,12 @@ export function studentAttendanceQuery(enrollmentId: string, from: string, to: s
 
 /** The month's report as the API's CSV, saved under its filename (rule 10). */
 export async function downloadMonthlyCsv(sectionId: string, month: string) {
-  const { data, response } = await api.GET('/api/v1/attendance/reports/monthly', {
+  const { data, error, response } = await api.GET('/api/v1/attendance/reports/monthly', {
     params: { query: { section_id: sectionId, month, format: 'csv' } },
     parseAs: 'blob',
   })
-  unwrap({ data, response })
+  // Errors are still JSON (e.g. 403 section_not_assigned), so pass them on.
+  unwrap({ data, error, response })
   saveResponse(data as Blob, response, `attendance-${month}.csv`)
 }
 

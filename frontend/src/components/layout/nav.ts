@@ -5,6 +5,7 @@ import {
   GraduationCap,
   House,
   LayoutDashboard,
+  NotebookPen,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -24,6 +25,7 @@ export const appNav: NavItem[] = [
   { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { to: '/students', labelKey: 'nav.students', icon: Users, permission: 'students:read' },
   { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
+  { to: '/exams', labelKey: 'nav.exams', icon: NotebookPen, permission: 'exams:read' },
   { to: '/staff', labelKey: 'nav.staff', icon: BriefcaseBusiness, permission: 'staff:read' },
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
 ]

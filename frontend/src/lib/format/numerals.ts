@@ -9,3 +9,8 @@ export function toBanglaDigits(value: string | number): string {
 export function localizeDigits(value: string | number, lang: string): string {
   return lang === 'bn' ? toBanglaDigits(value) : String(value)
 }
+
+/** "৮৫" -> "85": typed Bangla numerals (a Bangla keyboard) as ASCII digits for number inputs. */
+export function fromBanglaDigits(value: string): string {
+  return value.replace(/[০-৯]/g, (d) => String(BANGLA_DIGITS.indexOf(d as (typeof BANGLA_DIGITS)[number])))
+}

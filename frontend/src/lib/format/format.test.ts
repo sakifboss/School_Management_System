@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { formatDate, formatDateTime, formatMonth, todayInDhaka } from './dates'
 import { formatTaka } from './money'
-import { localizeDigits, toBanglaDigits } from './numerals'
+import { fromBanglaDigits, localizeDigits, toBanglaDigits } from './numerals'
 import { formatPercent } from './percent'
 
 describe('formatTaka', () => {
@@ -33,6 +33,8 @@ describe('Bangla numerals', () => {
   it('maps every digit and leaves the rest', () => {
     expect(toBanglaDigits('0123456789')).toBe('০১২৩৪৫৬৭৮৯')
     expect(toBanglaDigits('Roll 12, 2026-03')).toBe('Roll ১২, ২০২৬-০৩')
+    expect(fromBanglaDigits('৮৫')).toBe('85')
+    expect(fromBanglaDigits('০১২৩৪৫৬৭৮৯ and 12')).toBe('0123456789 and 12')
     expect(localizeDigits(42, 'en')).toBe('42')
     expect(localizeDigits(42, 'bn')).toBe('৪২')
   })

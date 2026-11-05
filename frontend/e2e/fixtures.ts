@@ -555,6 +555,161 @@ export async function mockAttendanceApi(page: Page) {
 }
 
 /**
+ * Exams for the marks-entry flow: one draft exam of Class 6 with Bangla
+ * (CQ 70 / MCQ 30) and English (CQ 100), two students in section A. Marks
+ * PUTs are recorded; publishing answers with fixed results (the real GPA
+ * engine is in the Go API, never here).
+ */
+export async function mockExamsApi(page: Page) {
+  const now = '2026-01-01T00:00:00Z'
+  const year = {
+    id: 'y-2026',
+    name: '2026',
+    start_date: '2026-01-01',
+    end_date: '2026-12-31',
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+  }
+  const section = { id: 's-6a', class_id: 'c-6', name: 'A', capacity: null, created_at: now, updated_at: now }
+  const klass = { id: 'c-6', name: 'Class 6', numeric_level: 6, sections: [section], created_at: now, updated_at: now }
+  const scheme = (cq: [number, number], mcq: [number, number]) => ({
+    cq_full_marks: cq[0],
+    cq_pass_marks: cq[1],
+    mcq_full_marks: mcq[0],
+    mcq_pass_marks: mcq[1],
+    practical_full_marks: 0,
+    practical_pass_marks: 0,
+    total_full_marks: cq[0] + mcq[0],
+  })
+  const subjects = [
+    {
+      id: '00000000-0000-4000-8000-000000000101',
+      subject_id: 'sub-101',
+      code: '101',
+      name: 'Bangla 1st Paper',
+      name_bn: '',
+      exam_date: null,
+      is_optional: false,
+      ...scheme([70, 23], [30, 10]),
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000107',
+      subject_id: 'sub-107',
+      code: '107',
+      name: 'English 1st Paper',
+      name_bn: '',
+      exam_date: null,
+      is_optional: false,
+      ...scheme([100, 33], [0, 0]),
+    },
+  ]
+  const exam = {
+    id: 'ex-1',
+    academic_year_id: year.id,
+    class_id: klass.id,
+    class_name: klass.name,
+    name: 'Half Yearly',
+    start_date: '2026-06-01',
+    end_date: '2026-06-15',
+    status: 'draft' as 'draft' | 'published',
+    published_at: null as string | null,
+    subjects,
+    created_at: now,
+    updated_at: now,
+  }
+  const students = ['Rafiq Islam', 'Ayesha Siddika'].map((name, i) => ({
+    enrollment_id: `e-${i + 1}`,
+    student_code: `2026000${i + 1}`,
+    full_name: name,
+    full_name_bn: '',
+    roll: i + 1,
+  }))
+  type Row = {
+    enrollment_id: string
+    cq: number | null
+    mcq: number | null
+    practical: number | null
+    is_absent: boolean
+  }
+  const db = { marks: new Map<string, Row>(), puts: [] as { subject: string; rows: Row[] }[] }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const page1 = <T>(data: T[]) => ({ data, meta: { page: 1, page_size: 100, total: data.length, total_pages: 1 } })
+  const grid = (subjectId: string) => ({
+    exam_id: exam.id,
+    exam_status: exam.status,
+    subject: subjects.find((s) => s.id === subjectId),
+    section_id: section.id,
+    section_name: section.name,
+    editable: exam.status === 'draft',
+    rows: students.map((st) => {
+      const m = db.marks.get(`${subjectId}:${st.enrollment_id}`)
+      return {
+        ...st,
+        cq: m?.cq ?? null,
+        mcq: m?.mcq ?? null,
+        practical: null,
+        is_absent: m?.is_absent ?? false,
+        entered: !!m,
+      }
+    }),
+  })
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname
+    const method = req.method()
+    if (path === '/api/v1/academic-years') return route.fulfill(json(200, page1([year])))
+    if (path === '/api/v1/classes') return route.fulfill(json(200, page1([klass])))
+    if (path === '/api/v1/exams/ex-1' && method === 'GET') return route.fulfill(json(200, exam))
+    if (path === '/api/v1/exams/ex-1/marks' && method === 'GET')
+      return route.fulfill(json(200, grid(url.searchParams.get('exam_subject_id')!)))
+    if (path === '/api/v1/exams/ex-1/marks' && method === 'PUT') {
+      const b = req.postDataJSON() as { exam_subject_id: string; rows: Row[] }
+      db.puts.push({ subject: b.exam_subject_id, rows: b.rows })
+      for (const r of b.rows) db.marks.set(`${b.exam_subject_id}:${r.enrollment_id}`, r)
+      return route.fulfill(json(200, grid(b.exam_subject_id)))
+    }
+    if (path === '/api/v1/exams/ex-1/publish') {
+      exam.status = 'published'
+      exam.published_at = '2026-06-20T10:00:00Z'
+      return route.fulfill(json(200, { exam, students: 2, passed: 1, failed: 1 }))
+    }
+    if (path === '/api/v1/exams/ex-1/results') {
+      const row = (i: number, total: number, gpa: string, letter: string, passed: boolean, pos: number) => ({
+        ...students[i]!,
+        total_marks: total,
+        full_marks: 200,
+        gpa,
+        letter_grade: letter,
+        passed,
+        failed_subjects: passed ? 0 : 1,
+        merit_position: pos,
+      })
+      return route.fulfill(
+        json(200, {
+          exam_id: exam.id,
+          exam_name: exam.name,
+          section_id: section.id,
+          section_name: section.name,
+          passed: 1,
+          failed: 1,
+          golden_a_plus: 0,
+          data: [row(0, 165, '4.25', 'A', true, 1), row(1, 68, '0.00', 'F', false, 2)],
+        }),
+      )
+    }
+    return route.fallback()
+  })
+  return db
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.
