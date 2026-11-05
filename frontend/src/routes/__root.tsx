@@ -25,7 +25,9 @@ const Devtools = import.meta.env.DEV
       return {
         default: () => (
           <>
-            <TanStackRouterDevtools position="bottom-right" />
+            {/* Top-left (over the sidebar logo): bottom-right covered the Save
+                buttons of the sticky save bars. */}
+            <TanStackRouterDevtools position="top-left" />
             <ReactQueryDevtools buttonPosition="bottom-left" />
           </>
         ),

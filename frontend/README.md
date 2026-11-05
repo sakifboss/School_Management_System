@@ -120,6 +120,25 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
   (on leave, resigned) still shows in their cell.
 - Grid pages share `SaveBar` and `LeaveGuard` (`components/common/unsaved-changes.tsx`).
 
+## Attendance (WEB 5)
+
+`/attendance` (needs `attendance:read`; marking needs `attendance:write`, past days `attendance:edit_past`):
+
+- **Register** (`/attendance?section_id=&date=`): admins pick any section; teachers only their own (from
+  `/staff/me`, default = their class-teacher section). Students nobody marked yet start as **present**. Tap a status
+  to cycle present → absent → late → leave; keyboard: the status column is one tab stop, ↑ ↓ Home End move, P A L V
+  (or 1–4) set a status and move to the next student. Remarks per student.
+- Sticky bar: live counts, "All present", Save (the whole register in one PUT). The save is optimistic: shown as
+  saved at once; if it fails the register goes back and the changes are kept. Leaving, or switching section / day,
+  with unsaved changes asks first.
+- Past days: editable for admins (audited by the API), read-only for teachers. Future days can't be picked.
+- **Daily report** (`/attendance/daily?date=&class_id=`): per-section counts, not marked, the API's percentage;
+  rows open the register for that day.
+- **Monthly report** (`/attendance/monthly?section_id=&month=`): per-student totals and the API's CSV.
+- **Student profile → Attendance** (only with `attendance:read`): a month's totals and days.
+- Percentages always come from the API (`formatPercent` only formats them).
+- `useMySections()` (features/staff) lists the sections a user can work with; exams will reuse it.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

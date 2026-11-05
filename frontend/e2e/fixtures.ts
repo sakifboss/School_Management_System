@@ -451,6 +451,110 @@ export async function mockStaffApi(page: Page) {
 }
 
 /**
+ * A small attendance API for the WEB 5 flow: Class 6 · A with three students,
+ * a register per day (PUT saves it) and the daily report. "Today" is
+ * 10 Mar 2026; call page.clock.setFixedTime to match. Call after mockAuthApi.
+ */
+export async function mockAttendanceApi(page: Page) {
+  const now = '2026-01-01T00:00:00Z'
+  const today = '2026-03-10'
+  const year = {
+    id: 'y-2026',
+    name: '2026',
+    start_date: '2026-01-01',
+    end_date: '2026-12-31',
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+  }
+  const section = { id: 's-6a', class_id: 'c-6', name: 'A', capacity: null, created_at: now, updated_at: now }
+  const klass = { id: 'c-6', name: 'Class 6', numeric_level: 6, sections: [section], created_at: now, updated_at: now }
+  const students = ['Rafiq Islam', 'Ayesha Siddika', 'Tanvir Ahmed'].map((name, i) => ({
+    enrollment_id: `e-${i + 1}`,
+    student_id: `st-${i + 1}`,
+    student_code: `2026000${i + 1}`,
+    full_name: name,
+    full_name_bn: '',
+    roll: i + 1,
+  }))
+  type Rec = { status: string; remarks: string }
+  const db = { days: new Map<string, Map<string, Rec>>(), puts: [] as unknown[] }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const page1 = <T>(data: T[]) => ({ data, meta: { page: 1, page_size: 100, total: data.length, total_pages: 1 } })
+  const counts = (statuses: string[]) => {
+    const c = { present: 0, absent: 0, late: 0, leave: 0, marked: statuses.length, percentage: null as number | null }
+    for (const s of statuses) c[s as 'present']++
+    const base = c.marked - c.leave
+    c.percentage = base > 0 ? Math.round(((c.present + c.late) / base) * 10000) / 100 : null
+    return c
+  }
+  const register = (date: string) => {
+    const day = db.days.get(date) ?? new Map<string, Rec>()
+    const entries = students.map((s) => ({
+      ...s,
+      status: day.get(s.enrollment_id)?.status ?? null,
+      remarks: day.get(s.enrollment_id)?.remarks ?? '',
+    }))
+    const marked = entries.flatMap((e) => (e.status ? [e.status] : []))
+    return {
+      date,
+      academic_year_id: year.id,
+      class_id: klass.id,
+      class_name: klass.name,
+      section_id: section.id,
+      section_name: section.name,
+      editable: true,
+      summary: counts(marked),
+      unmarked: entries.length - marked.length,
+      entries,
+    }
+  }
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname
+    const method = req.method()
+    if (path === '/api/v1/academic-years') return route.fulfill(json(200, page1([year])))
+    if (path === '/api/v1/classes') return route.fulfill(json(200, page1([klass])))
+    if (path === '/api/v1/attendance/sections/s-6a' && method === 'GET')
+      return route.fulfill(json(200, register(url.searchParams.get('date') ?? today)))
+    if (path === '/api/v1/attendance/sections/s-6a' && method === 'PUT') {
+      const b = req.postDataJSON() as {
+        date: string
+        records: { enrollment_id: string; status: string; remarks?: string }[]
+      }
+      db.puts.push(b)
+      db.days.set(
+        b.date,
+        new Map(b.records.map((r) => [r.enrollment_id, { status: r.status, remarks: r.remarks ?? '' }])),
+      )
+      return route.fulfill(json(200, register(b.date)))
+    }
+    if (path === '/api/v1/attendance/reports/daily') {
+      const r = register(url.searchParams.get('date') ?? today)
+      const marked = r.entries.flatMap((e) => (e.status ? [e.status] : []))
+      const row = {
+        class_id: klass.id,
+        class_name: klass.name,
+        section_id: section.id,
+        section_name: section.name,
+        enrolled: 3,
+        unmarked: r.unmarked,
+        ...counts(marked),
+      }
+      return route.fulfill(json(200, { date: r.date, data: [row], total: counts(marked) }))
+    }
+    return route.fallback()
+  })
+  return db
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.

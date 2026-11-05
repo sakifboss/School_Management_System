@@ -1,5 +1,13 @@
 import type { LinkProps } from '@tanstack/react-router'
-import { BriefcaseBusiness, GraduationCap, House, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
+import {
+  BriefcaseBusiness,
+  ClipboardCheck,
+  GraduationCap,
+  House,
+  LayoutDashboard,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 
 import type en from '@/locales/en.json'
 
@@ -15,6 +23,7 @@ export type NavItem = {
 export const appNav: NavItem[] = [
   { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { to: '/students', labelKey: 'nav.students', icon: Users, permission: 'students:read' },
+  { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
   { to: '/staff', labelKey: 'nav.staff', icon: BriefcaseBusiness, permission: 'staff:read' },
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
 ]
