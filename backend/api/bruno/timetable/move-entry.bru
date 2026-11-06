@@ -1,0 +1,19 @@
+meta {
+  name: move-entry
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/api/v1/timetable/entries/{{entryId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"day": "sun", "period_id": "{{periodId}}", "section_id": "{{sectionId}}", "subject_id": "{{subjectId}}", "staff_id": "{{staffId}}", "room_id": "{{roomId}}"}
+}

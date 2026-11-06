@@ -1,0 +1,19 @@
+meta {
+  name: create-room
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/rooms
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "Room 202", "capacity": 45}
+}

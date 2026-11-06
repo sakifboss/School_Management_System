@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Phase 9: Timetable
+- Tables `periods` (bell schedule, breaks), `rooms` and `timetable_entries` (day × period × section → subject, teacher, room); permissions `timetable:read` (admin, teacher, accountant, librarian) and `timetable:write` (admin).
+- Clash checks for section, teacher and room in one slot: 409 `timetable_clash` with a sentence per conflict ("Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period") and the conflicting entries in `details.conflicts`; unique indexes keep it true under concurrent saves.
+- Routines by section, teacher or room (`GET /timetable`), moving a class (`PUT /timetable/entries/{id}`), and a routine PDF (A4 landscape, Bangla font).
+- Seed: six periods with a tiffin break, four rooms, a clash-free routine from the teaching assignments. Service and handler tests (testcontainers), openapi with examples, 13 Bruno requests, `docs/modules/timetable.md`.
+
 ### Fixed — API: fee statement details
 - `GET /fees/statements/{enrollmentId}`: each invoice now comes with its `items` and `payments`, as the `Invoice` schema documents (they were empty). They are loaded with two batch queries for the whole statement.
 

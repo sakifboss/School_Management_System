@@ -1,0 +1,15 @@
+meta {
+  name: room-routine
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/timetable?room_id={{roomId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

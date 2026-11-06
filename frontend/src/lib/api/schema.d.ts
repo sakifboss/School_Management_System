@@ -1912,6 +1912,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bell schedule, by start time
+         * @description Permission: `timetable:read`. Times are HH:MM in Dhaka.
+         */
+        get: operations["listPeriods"];
+        put?: never;
+        /**
+         * Add a period (or a break)
+         * @description Permission: `timetable:write`. Names are unique (ignoring case); `end_time` after `start_time`.
+         */
+        post: operations["createPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename or re-time a period
+         * @description Permission: `timetable:write`. A period with classes can't become a break (409 `period_in_use`).
+         */
+        put: operations["updatePeriod"];
+        post?: never;
+        /**
+         * Remove a period without classes
+         * @description Permission: `timetable:write`
+         */
+        delete: operations["deletePeriod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rooms and labs, by name
+         * @description Permission: `timetable:read`
+         */
+        get: operations["listRooms"];
+        put?: never;
+        /**
+         * Add a room
+         * @description Permission: `timetable:write`. Names are unique (ignoring case).
+         */
+        post: operations["createRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename a room or change its capacity
+         * @description Permission: `timetable:write`
+         */
+        put: operations["updateRoom"];
+        post?: never;
+        /**
+         * Remove a room no class uses
+         * @description Permission: `timetable:write`
+         */
+        delete: operations["deleteRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One routine - a section's, a teacher's or a room's
+         * @description Permission: `timetable:read`. Give exactly one of `section_id`,
+         *     `staff_id`, `room_id` (422 otherwise). `academic_year_id` defaults to
+         *     the active year. `days` is Saturday to Thursday (Friday too when a
+         *     class is set on Friday); `periods` are the columns, by time.
+         */
+        get: operations["getTimetable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a routine as a PDF (A4 landscape, Bangla/English)
+         * @description Permission: `timetable:read`. Same query as GET /timetable; one row per day, one column per period.
+         */
+        get: operations["getTimetablePDF"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a class in a slot
+         * @description Permission: `timetable:write`. The subject must be one of the
+         *     section's class subjects, the teacher an active teacher, the period
+         *     not a break. If the section, the teacher or the room is already busy
+         *     in that slot it is 409 `timetable_clash`: the message names each
+         *     conflict and `details.conflicts` lists them (`kind` section / teacher /
+         *     room, a sentence, and the entry already there). Two saves at the same
+         *     moment get the same answer (unique indexes).
+         */
+        post: operations["createTimetableEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move or change a class (drag and drop)
+         * @description Permission: `timetable:write`. Same body and checks as create; the class itself never counts as a clash. It keeps its academic year.
+         */
+        put: operations["updateTimetableEntry"];
+        post?: never;
+        /**
+         * Take a class out of the routine
+         * @description Permission: `timetable:write`
+         */
+        delete: operations["deleteTimetableEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2800,6 +2995,122 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        Period: {
+            /** Format: uuid */
+            id: string;
+            /** @example 1st period */
+            name: string;
+            /**
+             * @description HH:MM
+             * @example 08:00
+             */
+            start_time: string;
+            /** @example 08:45 */
+            end_time: string;
+            /** @description Tiffin: no classes can be put in it */
+            is_break: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PeriodRequest: {
+            name: string;
+            /** @example 08:00 */
+            start_time: string;
+            /** @example 08:45 */
+            end_time: string;
+            /** @default false */
+            is_break: boolean;
+        };
+        Room: {
+            /** Format: uuid */
+            id: string;
+            /** @example Room 101 */
+            name: string;
+            capacity: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        RoomRequest: {
+            name: string;
+            capacity?: number | null;
+        };
+        TimetableEntryRequest: {
+            /**
+             * Format: uuid
+             * @description Create only; default the active year
+             */
+            academic_year_id?: string;
+            /** @enum {string} */
+            day: "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+            /** Format: uuid */
+            period_id: string;
+            /** Format: uuid */
+            section_id: string;
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: uuid */
+            staff_id: string;
+            /** Format: uuid */
+            room_id?: string | null;
+        };
+        TimetableEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            academic_year_id: string;
+            /** @enum {string} */
+            day: "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+            /** Format: uuid */
+            period_id: string;
+            /** @example 2nd period */
+            period_name: string;
+            /** @example 08:45 */
+            start_time: string;
+            /** @example 09:30 */
+            end_time: string;
+            /** Format: uuid */
+            class_id: string;
+            /** @example Class 6 */
+            class_name: string;
+            /** Format: uuid */
+            section_id: string;
+            /** @example A */
+            section_name: string;
+            /** Format: uuid */
+            subject_id: string;
+            /** @example 109 */
+            subject_code: string;
+            /** @example Mathematics */
+            subject_name: string;
+            /** Format: uuid */
+            staff_id: string;
+            /** @example Karim Hossain */
+            staff_name: string;
+            /** Format: uuid */
+            room_id: string | null;
+            /**
+             * @description Empty without a room
+             * @example Room 101
+             */
+            room_name: string;
+        };
+        TimetableView: {
+            /** Format: uuid */
+            academic_year_id: string;
+            /** @enum {string} */
+            kind: "section" | "teacher" | "room";
+            /** Format: uuid */
+            id: string;
+            /** @example Class 6 · A */
+            name: string;
+            days: ("sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri")[];
+            periods: components["schemas"]["Period"][];
+            entries: components["schemas"]["TimetableEntry"][];
+        };
         DashboardCounts: {
             present: number;
             absent: number;
@@ -2923,6 +3234,51 @@ export interface components {
         };
     };
     responses: {
+        /** @description The section, the teacher or the room is already busy in that slot */
+        TimetableClash: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "timetable_clash",
+                 *         "message": "Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period",
+                 *         "details": {
+                 *           "conflicts": [
+                 *             {
+                 *               "kind": "teacher",
+                 *               "message": "Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period",
+                 *               "entry": {
+                 *                 "id": "01928100-0000-7000-8000-000000000201",
+                 *                 "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                 *                 "day": "sun",
+                 *                 "period_id": "01928100-0000-7000-8000-000000000002",
+                 *                 "period_name": "2nd period",
+                 *                 "start_time": "08:45",
+                 *                 "end_time": "09:30",
+                 *                 "class_id": "01927a00-0000-7000-8000-000000000010",
+                 *                 "class_name": "Class 6",
+                 *                 "section_id": "01927a00-0000-7000-8000-000000000021",
+                 *                 "section_name": "B",
+                 *                 "subject_id": "01927a00-0000-7000-8000-000000000031",
+                 *                 "subject_code": "109",
+                 *                 "subject_name": "Mathematics",
+                 *                 "staff_id": "01927c00-0000-7000-8000-000000000011",
+                 *                 "staff_name": "Karim Hossain",
+                 *                 "room_id": null,
+                 *                 "room_name": ""
+                 *               }
+                 *             }
+                 *           ]
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Malformed request */
         BadRequest: {
             headers: {
@@ -8231,6 +8587,428 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Periods */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Period"][];
+                    };
+                };
+            };
+        };
+    };
+    createPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "1st period",
+                 *       "start_time": "08:00",
+                 *       "end_time": "08:45",
+                 *       "is_break": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["PeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Period"];
+                };
+            };
+            409: components["responses"]["Duplicate"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updatePeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Period"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Duplicate name, or classes in it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "period_in_use",
+                     *         "message": "classes are set in this period; move or remove them first",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deletePeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Classes are set in it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "period_in_use",
+                     *         "message": "classes are set in this period; move or remove them first",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rooms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Room"][];
+                    };
+                };
+            };
+        };
+    };
+    createRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Room 101",
+                 *       "capacity": 45
+                 *     }
+                 */
+                "application/json": components["schemas"]["RoomRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            409: components["responses"]["Duplicate"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Duplicate"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Classes use it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "room_in_use",
+                     *         "message": "classes use this room; move or remove them first",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTimetable: {
+        parameters: {
+            query?: {
+                section_id?: string;
+                staff_id?: string;
+                room_id?: string;
+                academic_year_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableView"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getTimetablePDF: {
+        parameters: {
+            query?: {
+                section_id?: string;
+                staff_id?: string;
+                room_id?: string;
+                academic_year_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    /** @example attachment; filename=routine-class-6-a.pdf */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            /** @description PDF rendering not configured (CHROME_URL empty) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "pdf_unavailable",
+                     *         "message": "PDF rendering is not configured",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createTimetableEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "day": "sun",
+                 *       "period_id": "01928100-0000-7000-8000-000000000002",
+                 *       "section_id": "01927a00-0000-7000-8000-000000000020",
+                 *       "subject_id": "01927a00-0000-7000-8000-000000000031",
+                 *       "staff_id": "01927c00-0000-7000-8000-000000000011",
+                 *       "room_id": "01928100-0000-7000-8000-000000000101"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TimetableEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Placed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableEntry"];
+                };
+            };
+            409: components["responses"]["TimetableClash"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateTimetableEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimetableEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableEntry"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["TimetableClash"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteTimetableEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
         };
     };
 }
