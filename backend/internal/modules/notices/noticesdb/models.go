@@ -269,6 +269,18 @@ type Payment struct {
 	UpdatedAt    time.Time  `json:"updated_at"`
 }
 
+type Period struct {
+	ID          uuid.UUID  `json:"id"`
+	SchoolID    uuid.UUID  `json:"school_id"`
+	Name        string     `json:"name"`
+	StartMinute int16      `json:"start_minute"`
+	EndMinute   int16      `json:"end_minute"`
+	IsBreak     bool       `json:"is_break"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
+}
+
 type Permission struct {
 	ID          uuid.UUID `json:"id"`
 	Code        string    `json:"code"`
@@ -326,6 +338,16 @@ type RolePermission struct {
 	PermissionID uuid.UUID `json:"permission_id"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type Room struct {
+	ID        uuid.UUID  `json:"id"`
+	SchoolID  uuid.UUID  `json:"school_id"`
+	Name      string     `json:"name"`
+	Capacity  *int32     `json:"capacity"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
 }
 
 type School struct {
@@ -472,6 +494,20 @@ type TeacherSubjectAssignment struct {
 	SubjectID      uuid.UUID `json:"subject_id"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+type TimetableEntry struct {
+	ID             uuid.UUID  `json:"id"`
+	SchoolID       uuid.UUID  `json:"school_id"`
+	AcademicYearID uuid.UUID  `json:"academic_year_id"`
+	Day            string     `json:"day"`
+	PeriodID       uuid.UUID  `json:"period_id"`
+	SectionID      uuid.UUID  `json:"section_id"`
+	SubjectID      uuid.UUID  `json:"subject_id"`
+	StaffID        uuid.UUID  `json:"staff_id"`
+	RoomID         *uuid.UUID `json:"room_id"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
 type User struct {
