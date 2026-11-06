@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { StudentAttendanceTab } from '@/features/attendance/components/student-attendance-tab'
 import { StudentResultsTab } from '@/features/exams/components/student-results-tab'
+import { StudentFeesTab } from '@/features/fees/components/student-fees-tab'
 import { useMe } from '@/features/auth/api'
 import { hasPermission } from '@/lib/auth/permissions'
 import { localizeDigits } from '@/lib/format/numerals'
@@ -98,6 +99,7 @@ export function StudentProfilePage() {
       {tab === 'documents' && <DocumentsTab student={s} />}
       {tab === 'attendance' && <StudentAttendanceTab student={s} />}
       {tab === 'results' && <StudentResultsTab student={s} />}
+      {tab === 'fees' && <StudentFeesTab student={s} />}
     </div>
   )
 }
