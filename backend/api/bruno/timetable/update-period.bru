@@ -1,0 +1,19 @@
+meta {
+  name: update-period
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/v1/periods/{{periodId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "1st period", "start_time": "08:00", "end_time": "08:45", "is_break": false}
+}

@@ -1,0 +1,15 @@
+meta {
+  name: section-routine
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/timetable?section_id={{sectionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

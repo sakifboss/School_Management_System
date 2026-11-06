@@ -1,0 +1,15 @@
+meta {
+  name: routine-pdf
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/timetable/pdf?section_id={{sectionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

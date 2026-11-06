@@ -63,6 +63,14 @@ tags:
       rules apply): admin (`dashboard:admin`), teacher (`attendance:read` +
       linked staff record), accountant (`fees:read`).
 
+  - name: timetable
+    description: |
+      Class routine: the bell schedule (periods), rooms, and classes placed
+      in day x period slots. A section, a teacher and a room can each be in
+      only one place per slot; clashes are refused with `timetable_clash`
+      naming the conflict. Read with `timetable:read`, edit with
+      `timetable:write` (admins).
+
 paths:
   /healthz:
     get:
@@ -3223,6 +3231,288 @@ paths:
                   notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/periods:
+    get:
+      tags: [timetable]
+      operationId: listPeriods
+      summary: The bell schedule, by start time
+      description: "Permission: `timetable:read`. Times are HH:MM in Dhaka."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Periods
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Period" } }
+    post:
+      tags: [timetable]
+      operationId: createPeriod
+      summary: Add a period (or a break)
+      description: "Permission: `timetable:write`. Names are unique (ignoring case); `end_time` after `start_time`."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PeriodRequest" }
+            example: { name: 1st period, start_time: "08:00", end_time: "08:45", is_break: false }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Period" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/periods/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    put:
+      tags: [timetable]
+      operationId: updatePeriod
+      summary: Rename or re-time a period
+      description: "Permission: `timetable:write`. A period with classes can't become a break (409 `period_in_use`)."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PeriodRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Period" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Duplicate name, or classes in it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: period_in_use, message: "classes are set in this period; move or remove them first", details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [timetable]
+      operationId: deletePeriod
+      summary: Remove a period without classes
+      description: "Permission: `timetable:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Classes are set in it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: period_in_use, message: "classes are set in this period; move or remove them first", details: {} } }
+
+  /api/v1/rooms:
+    get:
+      tags: [timetable]
+      operationId: listRooms
+      summary: Rooms and labs, by name
+      description: "Permission: `timetable:read`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Rooms
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Room" } }
+    post:
+      tags: [timetable]
+      operationId: createRoom
+      summary: Add a room
+      description: "Permission: `timetable:write`. Names are unique (ignoring case)."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomRequest" }
+            example: { name: Room 101, capacity: 45 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/rooms/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    put:
+      tags: [timetable]
+      operationId: updateRoom
+      summary: Rename a room or change its capacity
+      description: "Permission: `timetable:write`"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [timetable]
+      operationId: deleteRoom
+      summary: Remove a room no class uses
+      description: "Permission: `timetable:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Classes use it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: room_in_use, message: "classes use this room; move or remove them first", details: {} } }
+
+  /api/v1/timetable:
+    get:
+      tags: [timetable]
+      operationId: getTimetable
+      summary: One routine - a section's, a teacher's or a room's
+      description: |
+        Permission: `timetable:read`. Give exactly one of `section_id`,
+        `staff_id`, `room_id` (422 otherwise). `academic_year_id` defaults to
+        the active year. `days` is Saturday to Thursday (Friday too when a
+        class is set on Friday); `periods` are the columns, by time.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: section_id, in: query, schema: { type: string, format: uuid } }
+        - { name: staff_id, in: query, schema: { type: string, format: uuid } }
+        - { name: room_id, in: query, schema: { type: string, format: uuid } }
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Routine
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimetableView" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/timetable/pdf:
+    get:
+      tags: [timetable]
+      operationId: getTimetablePDF
+      summary: Download a routine as a PDF (A4 landscape, Bangla/English)
+      description: "Permission: `timetable:read`. Same query as GET /timetable; one row per day, one column per period."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: section_id, in: query, schema: { type: string, format: uuid } }
+        - { name: staff_id, in: query, schema: { type: string, format: uuid } }
+        - { name: room_id, in: query, schema: { type: string, format: uuid } }
+        - { name: academic_year_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: PDF
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename=routine-class-6-a.pdf
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "503":
+          description: PDF rendering not configured (CHROME_URL empty)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: pdf_unavailable, message: "PDF rendering is not configured", details: {} } }
+
+  /api/v1/timetable/entries:
+    post:
+      tags: [timetable]
+      operationId: createTimetableEntry
+      summary: Put a class in a slot
+      description: |
+        Permission: `timetable:write`. The subject must be one of the
+        section's class subjects, the teacher an active teacher, the period
+        not a break. If the section, the teacher or the room is already busy
+        in that slot it is 409 `timetable_clash`: the message names each
+        conflict and `details.conflicts` lists them (`kind` section / teacher /
+        room, a sentence, and the entry already there). Two saves at the same
+        moment get the same answer (unique indexes).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimetableEntryRequest" }
+            example:
+              day: sun
+              period_id: 01928100-0000-7000-8000-000000000002
+              section_id: 01927a00-0000-7000-8000-000000000020
+              subject_id: 01927a00-0000-7000-8000-000000000031
+              staff_id: 01927c00-0000-7000-8000-000000000011
+              room_id: 01928100-0000-7000-8000-000000000101
+      responses:
+        "201":
+          description: Placed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimetableEntry" }
+        "409": { $ref: "#/components/responses/TimetableClash" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/timetable/entries/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    put:
+      tags: [timetable]
+      operationId: updateTimetableEntry
+      summary: Move or change a class (drag and drop)
+      description: "Permission: `timetable:write`. Same body and checks as create; the class itself never counts as a clash. It keeps its academic year."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimetableEntryRequest" }
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimetableEntry" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/TimetableClash" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [timetable]
+      operationId: deleteTimetableEntry
+      summary: Take a class out of the routine
+      description: "Permission: `timetable:write`"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -4120,6 +4410,87 @@ components:
         attachments: { type: array, items: { $ref: "#/components/schemas/NoticeAttachment" } }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    Period:
+      type: object
+      required: [id, name, start_time, end_time, is_break, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: 1st period }
+        start_time: { type: string, example: "08:00", description: HH:MM, Dhaka }
+        end_time: { type: string, example: "08:45" }
+        is_break: { type: boolean, description: "Tiffin: no classes can be put in it" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    PeriodRequest:
+      type: object
+      required: [name, start_time, end_time]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 50 }
+        start_time: { type: string, example: "08:00" }
+        end_time: { type: string, example: "08:45" }
+        is_break: { type: boolean, default: false }
+    Room:
+      type: object
+      required: [id, name, capacity, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Room 101 }
+        capacity: { type: [integer, "null"] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    RoomRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 50 }
+        capacity: { type: [integer, "null"], minimum: 1, maximum: 1000 }
+    TimetableEntryRequest:
+      type: object
+      required: [day, period_id, section_id, subject_id, staff_id]
+      additionalProperties: false
+      properties:
+        academic_year_id: { type: string, format: uuid, description: "Create only; default the active year" }
+        day: { type: string, enum: [sat, sun, mon, tue, wed, thu, fri] }
+        period_id: { type: string, format: uuid }
+        section_id: { type: string, format: uuid }
+        subject_id: { type: string, format: uuid }
+        staff_id: { type: string, format: uuid }
+        room_id: { type: [string, "null"], format: uuid }
+    TimetableEntry:
+      type: object
+      required: [id, academic_year_id, day, period_id, period_name, start_time, end_time, class_id, class_name, section_id, section_name, subject_id, subject_code, subject_name, staff_id, staff_name, room_id, room_name]
+      properties:
+        id: { type: string, format: uuid }
+        academic_year_id: { type: string, format: uuid }
+        day: { type: string, enum: [sat, sun, mon, tue, wed, thu, fri] }
+        period_id: { type: string, format: uuid }
+        period_name: { type: string, example: 2nd period }
+        start_time: { type: string, example: "08:45" }
+        end_time: { type: string, example: "09:30" }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string, example: Class 6 }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string, example: A }
+        subject_id: { type: string, format: uuid }
+        subject_code: { type: string, example: "109" }
+        subject_name: { type: string, example: Mathematics }
+        staff_id: { type: string, format: uuid }
+        staff_name: { type: string, example: Karim Hossain }
+        room_id: { type: [string, "null"], format: uuid }
+        room_name: { type: string, example: Room 101, description: Empty without a room }
+    TimetableView:
+      type: object
+      required: [academic_year_id, kind, id, name, days, periods, entries]
+      properties:
+        academic_year_id: { type: string, format: uuid }
+        kind: { type: string, enum: [section, teacher, room] }
+        id: { type: string, format: uuid }
+        name: { type: string, example: Class 6 · A }
+        days: { type: array, items: { type: string, enum: [sat, sun, mon, tue, wed, thu, fri] } }
+        periods: { type: array, items: { $ref: "#/components/schemas/Period" } }
+        entries: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
     DashboardCounts:
       type: object
       required: [present, absent, late, leave]
@@ -4268,6 +4639,20 @@ components:
           description: Flat, sorted list of permission strings like "attendance:write"
 
   responses:
+    TimetableClash:
+      description: The section, the teacher or the room is already busy in that slot
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error:
+              code: timetable_clash
+              message: Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period
+              details:
+                conflicts:
+                  - kind: teacher
+                    message: Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period
+                    entry: { id: 01928100-0000-7000-8000-000000000201, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928100-0000-7000-8000-000000000002, period_name: 2nd period, start_time: "08:45", end_time: "09:30", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000021, section_name: B, subject_id: 01927a00-0000-7000-8000-000000000031, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000011, staff_name: Karim Hossain, room_id: null, room_name: "" }
     BadRequest:
       description: Malformed request
       content:

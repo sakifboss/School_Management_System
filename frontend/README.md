@@ -208,6 +208,23 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **MVP e2e** (`e2e/mvp.spec.ts`): sign in → dashboard → notice → attendance → marks and publish → fee and receipt →
   sign out, on desktop and a phone.
 
+## Timetable (WEB 9)
+
+`/timetable` (needs `timetable:read`; editing and setup `timetable:write`):
+
+- **Routine** (`/timetable?section_id=` | `staff_id=` | `room_id=`): a grid with a row per day (Saturday to
+  Thursday, Friday when used) and a column per period, breaks shaded. "Show" switches between a section's, a
+  teacher's and a room's week; with nothing in the URL a teacher sees their own week, an admin the first section.
+  "Download PDF" saves the API's routine PDF.
+- **Editing** (section routines, admins): drag a class by its handle to another slot (dnd-kit; mouse, touch or
+  keyboard: space, arrows, space), or use the pencil to change or move it, + to add one (the subject's assigned
+  teacher is picked), the bin to remove it. Breaks take no classes.
+- **Clashes come from the API**: a refused move stays where it was and the slot it aimed at turns red with each
+  conflict in the UI language ("Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period."),
+  built from `details.conflicts`; the dialog lists them too. Screen readers hear subject and slot names.
+- **Setup** (`/timetable/setup`): periods (name, start / end, break) and rooms (name, seats), with `period_in_use`
+  / `room_in_use` explained.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

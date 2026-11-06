@@ -1,0 +1,15 @@
+meta {
+  name: delete-entry
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/timetable/entries/{{entryId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

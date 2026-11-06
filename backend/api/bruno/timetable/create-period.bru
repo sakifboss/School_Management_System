@@ -1,0 +1,19 @@
+meta {
+  name: create-period
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/periods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "7th period", "start_time": "13:00", "end_time": "13:45", "is_break": false}
+}
