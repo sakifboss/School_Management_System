@@ -17,7 +17,8 @@
     "students": "Students",
     "staff": "Staff",
     "attendance": "Attendance",
-    "exams": "Exams"
+    "exams": "Exams",
+    "fees": "Fees"
   },
   "theme": {
     "label": "Theme",
@@ -370,7 +371,8 @@
         "enrollments": "Enrollments",
         "documents": "Documents",
         "attendance": "Attendance",
-        "results": "Results"
+        "results": "Results",
+        "fees": "Fees"
       },
       "edit": "Edit details",
       "editTitle": "Edit student",
@@ -848,6 +850,206 @@
       "pdf_unavailable": "PDF marksheets are not set up on the server yet.",
       "no_active_academic_year": "No academic year is active. Set one in Academic settings.",
       "duplicate": "This class already has an exam with this name."
+    }
+  },
+  "fees": {
+    "title": "Fees",
+    "description": "Collect fees at the counter, follow dues and collections, and set up fee amounts.",
+    "tabs": {
+      "collect": "Collect fee",
+      "dues": "Due list",
+      "collections": "Collections",
+      "setup": "Setup"
+    },
+    "status": {
+      "unpaid": "Unpaid",
+      "partial": "Partly paid",
+      "paid": "Paid",
+      "waived": "Waived",
+      "cancelled": "Cancelled"
+    },
+    "method": {
+      "cash": "Cash",
+      "bank": "Bank"
+    },
+    "frequency": {
+      "monthly": "Every month",
+      "yearly": "Once a year"
+    },
+    "totals": {
+      "billed": "Billed",
+      "total": "Total",
+      "discount": "Discount",
+      "paid": "Paid",
+      "due": "Due"
+    },
+    "filters": {
+      "month": "Month",
+      "allMonths": "All months",
+      "class": "Class",
+      "allClasses": "All classes",
+      "section": "Section",
+      "allSections": "All sections"
+    },
+    "collect": {
+      "step1": "1. Find the student",
+      "step2": "2. Dues",
+      "step3": "3. Take the payment: {{month}}",
+      "searchLabel": "Student",
+      "searchPlaceholder": "Name, student ID or phone",
+      "searchTitle": "Search a student",
+      "searchHint": "Type at least 2 letters of the name, the student ID or a phone number.",
+      "results": "Students found",
+      "noStudents": "No active student matches. Check the spelling or search by student ID.",
+      "otherStudent": "Another student",
+      "pickInvoice": "Invoice to pay",
+      "noDuesTitle": "No dues",
+      "noDues": "Everything billed so far is paid.",
+      "payFor": "Payment for {{invoice}}",
+      "amount": "Amount (৳)",
+      "amountHint": "Due {{due}}. Less is fine (a partial payment).",
+      "method": "Method",
+      "reference": "Reference",
+      "referenceBank": "Bank slip / transaction no.",
+      "notes": "Notes",
+      "collect": "Collect",
+      "collectAmount": "Collect {{amount}}"
+    },
+    "receipt": {
+      "title": "Payment received",
+      "no": "Receipt no.",
+      "invoice": "Invoice",
+      "amount": "Amount",
+      "paidAt": "Paid at",
+      "dueNow": "Due on this invoice now",
+      "pdf": "Download receipt (PDF)",
+      "pdfShort": "PDF",
+      "pdfOf": "Receipt PDF {{receipt}}",
+      "another": "Collect another payment"
+    },
+    "invoice": {
+      "invoice": "Invoice",
+      "student": "Student",
+      "status": "Status",
+      "details": "Details",
+      "detailsOf": "Details of {{invoice}}",
+      "items": "Fees",
+      "payments": "Payments",
+      "noPayments": "No payments yet.",
+      "dueDate": "Due by"
+    },
+    "discount": {
+      "button": "Discount",
+      "titleOf": "Discount on {{invoice}}",
+      "hint": "The new total discount, not added to the old one (0 removes it). At most {{max}}. A full discount waives the invoice.",
+      "amount": "Discount (৳)",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. sibling discount",
+      "done": "Discount saved on {{invoice}}.",
+      "waived": "{{invoice}} waived."
+    },
+    "cancel": {
+      "button": "Cancel",
+      "titleOf": "Cancel {{invoice}}?",
+      "hint": "Only an invoice without payments can be cancelled. The reason is kept in the audit log.",
+      "reasonPlaceholder": "e.g. student left in February",
+      "confirm": "Cancel invoice",
+      "done": "{{invoice}} cancelled."
+    },
+    "dues": {
+      "table": "Due list",
+      "totals": "Due totals",
+      "count": "{{invoices}} invoices with money owed",
+      "emptyTitle": "No dues",
+      "empty": "No unpaid or partly paid invoices for these filters.",
+      "collectFrom": "Collect from {{name}}"
+    },
+    "collections": {
+      "from": "From",
+      "to": "To",
+      "today": "Today",
+      "thisMonth": "This month",
+      "summary": "Collection totals",
+      "total": "Total collected",
+      "count": "Payments",
+      "byDay": "Collections per day",
+      "day": "Day",
+      "amount": "Amount",
+      "payments": "Payments in the range",
+      "emptyTitle": "Nothing collected",
+      "empty": "No payments in these days."
+    },
+    "generate": {
+      "title": "Generate invoices",
+      "hint": "One invoice per active student for the month, from the class's fee amounts. Safe to run again: students who already have that month's invoice are skipped.",
+      "dueDay": "Due day",
+      "dueDayHint": "Day of the month the invoice is due (1–28).",
+      "button": "Generate",
+      "result": "{{month}}: {{created}} created, {{skipped}} already had one, {{none}} without fee amounts."
+    },
+    "structures": {
+      "title": "Fee amounts per class",
+      "hint": "Monthly heads go on every invoice; yearly heads once per student, on their first invoice of the year.",
+      "add": "Add amount",
+      "edit": "Change amount",
+      "addHint": "For the active academic year. Only new invoices use it.",
+      "editHint": "Only invoices generated after the change use the new amount.",
+      "head": "Fee head",
+      "amount": "Amount (৳)",
+      "frequency": "Billed",
+      "frequencyHint": "Every month, or once a year.",
+      "pick": "Select…",
+      "editOf": "Change {{name}}",
+      "deleteOf": "Remove {{name}}",
+      "deleteTitle": "Remove {{name}}?",
+      "deleteHint": "New invoices won't include it; existing invoices don't change.",
+      "emptyTitle": "No fee amounts",
+      "empty": "Add what each class pays per fee head."
+    },
+    "heads": {
+      "title": "Fee heads",
+      "hint": "What the school charges for, e.g. Tuition, Session, Exam.",
+      "add": "Add fee head",
+      "edit": "Rename fee head",
+      "editHint": "Invoices already made keep the old name.",
+      "name": "Name (English)",
+      "nameBn": "Name (Bangla)",
+      "namePlaceholder": "e.g. Tuition Fee",
+      "editOf": "Rename {{name}}",
+      "deleteOf": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteHint": "Only a head that no class uses can be deleted.",
+      "emptyTitle": "No fee heads",
+      "empty": "Add the fees the school charges."
+    },
+    "profile": {
+      "title": "Fees",
+      "invoices": "Invoices",
+      "collect": "Collect fee",
+      "empty": "No invoices yet.",
+      "noEnrollment": "This student has no enrollment."
+    },
+    "validation": {
+      "amount": "Enter an amount in taka, e.g. 1500 or 1500.50.",
+      "positive": "Enter more than ৳0.",
+      "overDue": "More than the due ({{max}}).",
+      "overMax": "At most {{max}}.",
+      "reasonShort": "Write at least 3 characters.",
+      "reasonLong": "Use at most 300 characters."
+    },
+    "errors": {
+      "fee_head_not_found": "This fee head was not found.",
+      "fee_structure_not_found": "This fee amount was not found.",
+      "invoice_not_found": "This invoice was not found.",
+      "payment_not_found": "This payment was not found.",
+      "enrollment_not_found": "This student’s enrollment was not found.",
+      "fee_head_in_use": "A class still uses this fee head. Remove it from all fee amounts first.",
+      "invoice_closed": "This invoice is cancelled or already settled. The list is refreshed.",
+      "invoice_has_payments": "An invoice with payments can’t be cancelled.",
+      "pdf_unavailable": "PDF receipts are not set up on the server yet.",
+      "no_active_academic_year": "No academic year is active. Set one in Academic settings.",
+      "headDuplicate": "A fee head with this name already exists.",
+      "structureDuplicate": "This class already has this fee head for the year."
     }
   }
 }

@@ -165,6 +165,29 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **Student profile → Results** (only with `exams:read`): published results of each enrollment, with PDF.
 - GPA, grades, pass / fail and positions always come from the API (rule 11); the frontend only shows them.
 
+## Fees (WEB 7)
+
+`/fees` (needs `fees:read`; taking money `payments:write`, setup `fees:write`, discounts / cancelling `fees:waive`):
+
+- **Collect fee** (`/fees?q=&enrollment_id=&payment_id=`), the counter, one step per URL state:
+  1. search an active student (name, ID, phone);
+  2. their statement (billed / discount / paid / due from the API) and the invoices still owed, oldest first, with
+     lines and payments on demand;
+  3. pay one invoice: amount in taka (the full due by default, partial allowed, Bangla digits and commas accepted,
+     never more than the due), cash or bank with a reference;
+  4. the receipt (receipt no., amount, what is still due on the invoice) with the API's PDF, then "Collect another".
+  An invoice settled at another counter meanwhile (`invoice_closed`) refreshes the dues.
+- **Discount / cancel** (`fees:waive`, admins): the new total discount up to total − paid (a full discount waives
+  the invoice), or cancel an invoice without payments; both need a reason (audited by the API).
+- **Due list** (`/fees/dues?month=&class_id=&section_id=&page=`): unpaid and partly paid invoices with the API's
+  totals (all pages), each with a link to the counter.
+- **Collections** (`/fees/collections?from=&to=`): total, count, cash / bank, per day and every payment with its
+  receipt PDF.
+- **Setup** (`/fees/setup`, `fees:write`): fee heads, amounts per class (monthly / yearly) and "Generate invoices"
+  for a month (idempotent in the API; shows created / skipped / without amounts).
+- **Student profile → Fees** (only with `fees:read`): the statement, each invoice's lines and payments, receipt PDFs.
+- Amounts are typed in taka and sent as integer poisha (`parseTaka`, no floats); every total comes from the API.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

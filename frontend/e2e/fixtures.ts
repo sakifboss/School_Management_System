@@ -710,6 +710,118 @@ export async function mockExamsApi(page: Page) {
 }
 
 /**
+ * Fees at the counter: one student (Ayesha, Class 6 A) with a partly paid
+ * February invoice and an unpaid March one. Payments are recorded and issue
+ * receipts; the receipt PDF is a stub with the API's filename.
+ */
+export async function mockFeesApi(page: Page) {
+  const enrollmentId = '00000000-0000-4000-8000-00000000e002'
+  const student = {
+    enrollment_id: enrollmentId,
+    student_code: '20260002',
+    full_name: 'Ayesha Siddika',
+    full_name_bn: '',
+    class_name: 'Class 6',
+    section_name: 'A',
+    roll: 2,
+  }
+  const invoice = (n: number, month: string, total: number, paid: number) => ({
+    id: `00000000-0000-4000-8000-00000000f00${n}`,
+    invoice_no: `INV-${month.replace('-', '')}-000${n}`,
+    student,
+    class_id: 'c-6',
+    section_id: 's-6a',
+    month,
+    issue_date: `${month}-01`,
+    due_date: `${month}-10`,
+    total_poisha: total,
+    discount_poisha: 0,
+    paid_poisha: paid,
+    due_poisha: total - paid,
+    status: paid === 0 ? 'unpaid' : paid === total ? 'paid' : 'partial',
+    items: [{ fee_head_id: 'h-1', description: `Tuition Fee (${month})`, amount_poisha: total }],
+    payments: [] as unknown[],
+    created_at: '2026-02-01T04:00:00Z',
+  })
+  const invoices = [invoice(1, '2026-02', 420000, 210000), invoice(2, '2026-03', 120000, 0)]
+  const db = { payments: [] as Record<string, unknown>[], posts: [] as unknown[] }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const recount = (inv: (typeof invoices)[number]) => {
+    inv.due_poisha = inv.total_poisha - inv.paid_poisha
+    inv.status = inv.due_poisha === 0 ? 'paid' : inv.paid_poisha > 0 ? 'partial' : 'unpaid'
+  }
+  const sum = (k: 'total_poisha' | 'paid_poisha' | 'due_poisha') => invoices.reduce((s, i) => s + i[k], 0)
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    if (path === '/api/v1/students' && method === 'GET') {
+      const row = {
+        id: 'st-2',
+        student_code: student.student_code,
+        full_name: student.full_name,
+        full_name_bn: '',
+        status: 'active',
+        enrollment: { id: enrollmentId, class_name: 'Class 6', section_name: 'A', roll: 2 },
+      }
+      return route.fulfill(json(200, { data: [row], meta: { page: 1, page_size: 10, total: 1, total_pages: 1 } }))
+    }
+    if (path === `/api/v1/fees/statements/${enrollmentId}`)
+      return route.fulfill(
+        json(200, {
+          student,
+          billed_poisha: sum('total_poisha'),
+          discount_poisha: 0,
+          paid_poisha: sum('paid_poisha'),
+          due_poisha: sum('due_poisha'),
+          invoices: invoices.map((i) => ({ ...i, items: [], payments: [] })),
+        }),
+      )
+    const inv = invoices.find((i) => path === `/api/v1/invoices/${i.id}`)
+    if (inv) return route.fulfill(json(200, inv))
+    if (path === '/api/v1/payments' && method === 'POST') {
+      const b = req.postDataJSON() as { invoice_id: string; amount_poisha: number; method: string }
+      db.posts.push(b)
+      const target = invoices.find((i) => i.id === b.invoice_id)!
+      const p = {
+        id: `00000000-0000-4000-8000-0000000000${String(db.payments.length + 1).padStart(2, '0')}`,
+        receipt_no: `RCP-2026-00000${db.payments.length + 2}`,
+        invoice_id: target.id,
+        invoice_no: target.invoice_no,
+        student,
+        amount_poisha: b.amount_poisha,
+        method: b.method,
+        reference: '',
+        notes: '',
+        paid_at: '2026-03-10T05:00:00Z',
+        received_by: null,
+      }
+      db.payments.push(p)
+      target.paid_poisha += b.amount_poisha
+      target.payments.push(p)
+      recount(target)
+      return route.fulfill(json(201, p))
+    }
+    const pay = db.payments.find((p) => path.startsWith(`/api/v1/payments/${String(p.id)}`))
+    if (pay && path.endsWith('/receipt.pdf'))
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        headers: { 'Content-Disposition': `attachment; filename=receipt-${String(pay.receipt_no)}.pdf` },
+        body: '%PDF-1.4',
+      })
+    if (pay) return route.fulfill(json(200, pay))
+    return route.fallback()
+  })
+  return db
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.

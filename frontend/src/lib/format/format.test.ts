@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { formatDate, formatDateTime, formatMonth, todayInDhaka } from './dates'
-import { formatTaka } from './money'
+import { formatTaka, parseTaka, takaInput } from './money'
 import { fromBanglaDigits, localizeDigits, toBanglaDigits } from './numerals'
 import { formatPercent } from './percent'
 
@@ -26,6 +26,23 @@ describe('formatTaka', () => {
   it('rejects non-integer amounts (money is integer poisha)', () => {
     expect(() => formatTaka(10.5, 'en')).toThrow(RangeError)
     expect(() => formatTaka(Number.NaN, 'en')).toThrow(RangeError)
+  })
+})
+
+describe('parseTaka / takaInput', () => {
+  it('reads typed taka as integer poisha, without floats', () => {
+    expect(parseTaka('1500')).toBe(150000)
+    expect(parseTaka('1,500.5')).toBe(150050)
+    expect(parseTaka(' ৳১২০০.০৫ ')).toBe(120005)
+    expect(parseTaka('0.29')).toBe(29) // 0.29 * 100 would be 28.999… as a float
+    expect(parseTaka('0')).toBe(0)
+    for (const bad of ['', '-5', '1.234', 'abc', '1.']) expect(parseTaka(bad)).toBeNull()
+  })
+
+  it('writes poisha back as an editable amount', () => {
+    expect(takaInput(150000)).toBe('1500')
+    expect(takaInput(120050)).toBe('1200.50')
+    expect(takaInput(5)).toBe('0.05')
   })
 })
 

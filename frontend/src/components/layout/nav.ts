@@ -2,6 +2,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import {
   BriefcaseBusiness,
   ClipboardCheck,
+  Wallet,
   GraduationCap,
   House,
   LayoutDashboard,
@@ -26,6 +27,7 @@ export const appNav: NavItem[] = [
   { to: '/students', labelKey: 'nav.students', icon: Users, permission: 'students:read' },
   { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
   { to: '/exams', labelKey: 'nav.exams', icon: NotebookPen, permission: 'exams:read' },
+  { to: '/fees', labelKey: 'nav.fees', icon: Wallet, permission: 'fees:read' },
   { to: '/staff', labelKey: 'nav.staff', icon: BriefcaseBusiness, permission: 'staff:read' },
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
 ]
