@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 9: Timetable
+- Routine grid (days × periods, breaks shaded) by section, teacher or room, with the routine PDF; a teacher opens on their own week.
+- Drag and drop with dnd-kit (mouse, touch, keyboard) to move a class, plus add / change / move / remove dialogs (the assigned teacher is suggested); the API decides clashes, and a refused move stays put while the slot it aimed at shows each conflict in bn / en from `details.conflicts`.
+- Periods and rooms setup. Tests: 10 new Vitest (pages against an in-memory timetable API fake, grid helpers) and a Playwright drag test (free slot moves, busy slot shows the clash).
+
 ### Added — Phase 9: Timetable
 - Tables `periods` (bell schedule, breaks), `rooms` and `timetable_entries` (day × period × section → subject, teacher, room); permissions `timetable:read` (admin, teacher, accountant, librarian) and `timetable:write` (admin).
 - Clash checks for section, teacher and room in one slot: 409 `timetable_clash` with a sentence per conflict ("Karim Hossain already teaches Class 6 · B (Mathematics) on Sunday, 2nd period") and the conflicting entries in `details.conflicts`; unique indexes keep it true under concurrent saves.
