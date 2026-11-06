@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB 7: Fees
+- Collect-fee counter: search a student → statement and dues (oldest first, invoice lines and payments on demand) → pay one invoice (taka input with Bangla digits and commas, partial allowed, inline "more than the due" check, cash / bank with reference) → receipt with PDF download; each step in the URL.
+- Discount / waiver and cancel (with audited reasons) for `fees:waive`; a settled-elsewhere invoice (`invoice_closed`) refreshes the dues.
+- Due list with month / class / section filters, server pagination and the API's totals; collection report for a date range (totals, cash / bank, per day, payments with receipt PDFs).
+- Fee setup: fee heads, amounts per class (monthly / yearly), generate a month's invoices; student profile "Fees" tab.
+- `parseTaka` / `takaInput` (integer poisha, no floats). Tests: 14 new Vitest (pages against an in-memory fees API fake, money parsing) and a Playwright counter flow; checked against the real API without saving.
+
 ### Added — WEB 6: Exams
 - Exam list per year and class; setup wizard: details (class, name, dates) → subjects and marks schemes (dialog with inline pass ≤ full checks, `exam_has_marks` explained) → review.
 - Spreadsheet-like marks grid per subject and section: Enter / arrows / Esc, Bangla digits, inline full-marks validation, below-pass marks in red, Absent; per-row autosave (one-row PUT when the row is left) with saving / saved / error + Retry per row; unsaved-row leave guard; teachers' own subjects first, others and published exams read-only.
