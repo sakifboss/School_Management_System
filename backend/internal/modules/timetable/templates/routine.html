@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Class Routine</title>
+<style>
+  @font-face { font-family: "Noto Sans Bengali"; src: url("{{.FontURL}}") format("truetype"); font-weight: 100 900; }
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Bengali", sans-serif; font-size: 9pt; color: #111; margin: 0; }
+  header { text-align: center; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 8px; }
+  header h1 { font-size: 15pt; margin: 0; }
+  header .sub { font-size: 9pt; color: #444; }
+  .title { text-align: center; font-weight: 700; font-size: 12pt; margin: 4px 0 8px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #555; padding: 4px; vertical-align: top; }
+  th { background: #eee; font-weight: 700; }
+  th .t { display: block; font-weight: 400; font-size: 8pt; color: #444; }
+  td.day { background: #f6f6f6; font-weight: 700; width: 11%; }
+  td.break { background: #e8e8e8; text-align: center; color: #555; }
+  .e { margin-bottom: 2px; }
+  .e .s { font-weight: 700; }
+  .e .m { font-size: 8pt; color: #333; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{.School.Name}}</h1>
+  {{if .School.Address}}<div class="sub">{{.School.Address}}{{if .School.Phone}} · {{.School.Phone}}{{end}}</div>{{end}}
+</header>
+<div class="title">ক্লাস রুটিন · Class Routine: {{.View.Name}}</div>
+
+<table>
+  <tr>
+    <th>দিন / Day</th>
+    {{range .View.Periods}}<th>{{.Name}}<span class="t">{{clock .StartMinute}}–{{clock .EndMinute}}</span></th>{{end}}
+  </tr>
+  {{range $i, $row := .Rows}}
+  <tr>
+    <td class="day">{{day (index $.View.Days $i)}}</td>
+    {{range $row}}
+      {{if .Break}}<td class="break">Break</td>{{else}}<td>
+        {{range .Entries}}<div class="e"><span class="s">{{.SubjectName}}</span>
+          <div class="m">{{if ne $.View.Kind "section"}}{{.ClassName}} · {{.SectionName}}<br>{{end}}{{if ne $.View.Kind "teacher"}}{{.StaffName}}{{end}}{{if and .RoomName (ne $.View.Kind "room")}} · {{.RoomName}}{{end}}</div>
+        </div>{{end}}
+      </td>{{end}}
+    {{end}}
+  </tr>
+  {{end}}
+</table>
+</body>
+</html>

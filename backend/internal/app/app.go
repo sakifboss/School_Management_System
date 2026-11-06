@@ -21,6 +21,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/server"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
@@ -94,8 +95,9 @@ func NewRouter(o Options) http.Handler {
 	// interface type would make it non-nil and break "PDF disabled" checks.
 	var examsPDF exams.PDFRenderer
 	var feesPDF fees.PDFRenderer
+	var timetablePDF timetable.PDFRenderer
 	if o.PDF != nil {
-		examsPDF, feesPDF = o.PDF, o.PDF
+		examsPDF, feesPDF, timetablePDF = o.PDF, o.PDF, o.PDF
 	}
 	examsSvc := exams.NewService(exams.Deps{
 		Pool: pool, Academics: academicsSvc, Students: studentsSvc, Scope: staffSvc, PDF: examsPDF,
@@ -111,6 +113,13 @@ func NewRouter(o Options) http.Handler {
 			return fees.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
 		}),
 	})
+	timetableSvc := timetable.NewService(timetable.Deps{
+		Pool: pool, Academics: academicsSvc, Staff: staffSvc, PDF: timetablePDF,
+		Schools: func(ctx context.Context) (timetable.SchoolInfo, error) {
+			sc, err := authSvc.CurrentSchool(ctx)
+			return timetable.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
+		},
+	})
 	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: staffSvc, Store: o.Store, Now: o.Clock})
 	dashboardSvc := dashboard.NewService(dashboard.Deps{
 		Students: studentsSvc, Staff: staffSvc, Attendance: attendanceSvc, Exams: examsSvc, Fees: feesSvc, Notices: noticesSvc,
@@ -124,6 +133,7 @@ func NewRouter(o Options) http.Handler {
 	examsHandler := exams.NewHandler(examsSvc)
 	feesHandler := fees.NewHandler(feesSvc)
 	noticesHandler := notices.NewHandler(noticesSvc)
+	timetableHandler := timetable.NewHandler(timetableSvc)
 	dashboardHandler := dashboard.NewHandler(dashboardSvc)
 
 	// authn verifies the access token and loads the caller's permissions.
@@ -143,6 +153,7 @@ func NewRouter(o Options) http.Handler {
 			func(r chi.Router) { examsHandler.Routes(r, authn) },
 			func(r chi.Router) { feesHandler.Routes(r, authn) },
 			func(r chi.Router) { noticesHandler.Routes(r, authn) },
+			func(r chi.Router) { timetableHandler.Routes(r, authn) },
 			func(r chi.Router) { dashboardHandler.Routes(r, authn) },
 		},
 	})
