@@ -412,6 +412,10 @@ func (h *Handler) collections(w http.ResponseWriter, r *http.Request) {
 	today := h.svc.Today()
 	from := qDate(r, "from", today, bad)
 	to := qDate(r, "to", today, bad)
+	format := r.URL.Query().Get("format")
+	if format != "" && format != "json" && format != "csv" {
+		bad["format"] = "must be json or csv"
+	}
 	if len(bad) > 0 {
 		httpx.Error(w, r, errInvalid(bad))
 		return
@@ -419,6 +423,10 @@ func (h *Handler) collections(w http.ResponseWriter, r *http.Request) {
 	rep, err := h.svc.CollectionReport(r.Context(), from, to)
 	if err != nil {
 		httpx.Error(w, r, err)
+		return
+	}
+	if format == "csv" {
+		writeCollectionsCSV(w, rep)
 		return
 	}
 	out := collectionResponse{

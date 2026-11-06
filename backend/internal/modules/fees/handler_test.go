@@ -124,6 +124,19 @@ func TestFeesHTTP(t *testing.T) {
 		assert.Equal(t, 200000.0, r.JSON()["amount_poisha"])
 		assert.Equal(t, 200000.0, r.JSON()["by_method"].(map[string]any)["cash"])
 
+		// The same report as an Excel-friendly CSV.
+		r = api.Do("GET", "/api/v1/fees/collections?from=2026-03-01&to=2026-03-31&format=csv", accountant, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		assert.Equal(t, "text/csv; charset=utf-8", r.Header().Get("Content-Type"))
+		assert.Equal(t, "attachment; filename=collections-2026-03-01-to-2026-03-31.csv", r.Header().Get("Content-Disposition"))
+		csvBody := strings.TrimPrefix(r.Body.String(), "\xEF\xBB\xBF")
+		assert.True(t, strings.HasPrefix(csvBody, "receipt_no,paid_at,"), csvBody)
+		assert.Contains(t, csvBody, "TOTAL,,,payments: 1,,,,,,,,2000.00")
+		assert.Equal(t, 403, api.Do("GET", "/api/v1/fees/collections?format=csv", nobody, nil).Code)
+		r = api.Do("GET", "/api/v1/fees/collections?format=xlsx", accountant, nil)
+		require.Equal(t, 422, r.Code)
+		assert.Contains(t, r.ErrDetails(), "format")
+
 		r = api.Do("GET", "/api/v1/fees/collections", accountant, nil)
 		require.Equal(t, 200, r.Code, "defaults to today")
 		assert.Equal(t, "2026-03-15", r.JSON()["from"])

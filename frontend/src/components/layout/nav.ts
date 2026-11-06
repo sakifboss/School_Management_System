@@ -6,6 +6,7 @@ import {
   GraduationCap,
   House,
   LayoutDashboard,
+  Megaphone,
   NotebookPen,
   Users,
   type LucideIcon,
@@ -28,6 +29,7 @@ export const appNav: NavItem[] = [
   { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
   { to: '/exams', labelKey: 'nav.exams', icon: NotebookPen, permission: 'exams:read' },
   { to: '/fees', labelKey: 'nav.fees', icon: Wallet, permission: 'fees:read' },
+  { to: '/notices', labelKey: 'nav.notices', icon: Megaphone, permission: 'notices:read' },
   { to: '/staff', labelKey: 'nav.staff', icon: BriefcaseBusiness, permission: 'staff:read' },
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
 ]

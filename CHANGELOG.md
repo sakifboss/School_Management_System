@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — API: collection report CSV
+- `GET /fees/collections?format=csv`: the collection report as an Excel-friendly CSV (UTF-8 BOM, Dhaka times, plain decimal taka, TOTAL row), named `collections-<from>-to-<to>.csv`. Unit and handler tests, openapi example, Bruno request.
+
+## [web-v1.0.0] — Web MVP
+
+The React dashboard for the MVP: auth, academics, students, staff, attendance, exams, fees, notices and dashboards against API v1.0.0.
+
+### Added — WEB 8: Notices and role dashboards
+- Notices: managers (`notices:write`) list every notice by state (showing / scheduled / expired), write and edit them (title, text, roles, class / section, show from / until in Dhaka time, pin), attach PDF / JPEG / PNG files (up to 5, 5 MB), download and remove them, delete; everyone else gets their notice board.
+- Dashboard at `/` by role, all numbers from the API: admin (students, staff, teachers, exams, today's attendance with sections marked, fees this month / outstanding / collected today and this month, today's payments, notices); teacher (own sections with today's attendance and a "Mark attendance" link, exams open for marks, subjects, notices); accountant (fee snapshot, counter shortcuts, today's payments, notices); others the notice board. Saving attendance, taking a payment or changing a notice refreshes the dashboard.
+- Playwright: the whole MVP in one walk (sign in → dashboard → notice → attendance → marks and publish → fee and receipt → sign out) on desktop and Pixel 7. Tests: 10 new Vitest (notices against an in-memory API fake, dashboards, Dhaka datetime inputs).
+
+### Fixed — WEB 8
+- Phones: choosing a page in the sidebar now closes the sidebar sheet; before, it stayed open over the new page.
+
+### Added — web: collections for Excel
+- Collections page: "Download for Excel (CSV)" saves the API's CSV for the chosen range under its filename; errors show their own message.
+
 ### Added — WEB 7: Fees
 - Collect-fee counter: search a student → statement and dues (oldest first, invoice lines and payments on demand) → pay one invoice (taka input with Bangla digits and commas, partial allowed, inline "more than the due" check, cash / bank with reference) → receipt with PDF download; each step in the URL.
 - Discount / waiver and cancel (with audited reasons) for `fees:waive`; a settled-elsewhere invoice (`invoice_closed`) refreshes the dues.

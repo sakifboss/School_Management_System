@@ -182,11 +182,31 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **Due list** (`/fees/dues?month=&class_id=&section_id=&page=`): unpaid and partly paid invoices with the API's
   totals (all pages), each with a link to the counter.
 - **Collections** (`/fees/collections?from=&to=`): total, count, cash / bank, per day and every payment with its
-  receipt PDF.
+  receipt PDF; "Download for Excel (CSV)" saves the API's CSV of the range.
 - **Setup** (`/fees/setup`, `fees:write`): fee heads, amounts per class (monthly / yearly) and "Generate invoices"
   for a month (idempotent in the API; shows created / skipped / without amounts).
 - **Student profile → Fees** (only with `fees:read`): the statement, each invoice's lines and payments, receipt PDFs.
 - Amounts are typed in taka and sent as integer poisha (`parseTaka`, no floats); every total comes from the API.
+
+## Notices and dashboards (WEB 8)
+
+- **Notices** (`/notices?state=&page=`, needs `notices:read`):
+  - Managers (`notices:write`) see every notice with its state (showing / scheduled / expired) and write / edit
+    them: title, text, roles (none ticked = everyone), class and section (a section alone is enough), "show from"
+    and "show until" as Dhaka time (`datetime-local`, sent as `+06:00`; empty "show from" = now, or unchanged on
+    edit), pin.
+  - A notice page (`/notices/$noticeId`) shows its text and attachments (download); managers attach PDF / JPEG /
+    PNG files (5 MB, at most 5), remove them, edit and delete.
+  - Everyone else gets their board (the API decides what is on it).
+- **Dashboard** (`/`), picked by permission, every number from the API:
+  - admin (`dashboard:admin`): students, staff, teachers, exams; today's attendance (sections marked, counts,
+    percentage); fees this month / outstanding / collected today and this month; today's payments; notices;
+  - teacher (`attendance:read` with a staff record): own sections with today's attendance and "Mark attendance",
+    exams open for marks, subjects, notices; a login without a staff record falls back to the board;
+  - accountant (`fees:read`): fee snapshot, counter shortcuts, today's payments, notices;
+  - anyone else with `notices:read`: the notice board.
+- **MVP e2e** (`e2e/mvp.spec.ts`): sign in → dashboard → notice → attendance → marks and publish → fee and receipt →
+  sign out, on desktop and a phone.
 
 ## Conventions
 

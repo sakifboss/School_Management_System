@@ -18,7 +18,8 @@
     "staff": "Staff",
     "attendance": "Attendance",
     "exams": "Exams",
-    "fees": "Fees"
+    "fees": "Fees",
+    "notices": "Notices"
   },
   "theme": {
     "label": "Theme",
@@ -69,7 +70,48 @@
     "title": "Dashboard",
     "description": "Today at your school",
     "emptyTitle": "Nothing here yet",
-    "emptyHint": "Your dashboard will show attendance, fees and notices."
+    "emptyHint": "Your dashboard will show attendance, fees and notices.",
+    "greeting": "Hello {{name}} · {{date}}",
+    "allNotices": "All notices",
+    "admin": {
+      "students": "Active students",
+      "staff": "Staff",
+      "teachers": "Teachers",
+      "exams": "Exams this year",
+      "examsHint": "{{draft}} open for marks · {{published}} published"
+    },
+    "attendance": {
+      "title": "Today's attendance",
+      "report": "Daily report",
+      "marked": "{{marked}} of {{sections}} sections marked",
+      "counts": "Today's counts",
+      "unmarked": "Not marked {{students}}"
+    },
+    "fees": {
+      "title": "Fees",
+      "today": "Collected today",
+      "month": "Collected this month",
+      "billedMonth": "Billed this month",
+      "dueOf": "Still due",
+      "outstanding": "All outstanding dues",
+      "payments": "{{payments}} payments",
+      "invoices": "{{invoices}} invoices",
+      "recent": "Today's payments",
+      "noneToday": "No payments yet today."
+    },
+    "teacher": {
+      "sections": "Your sections today",
+      "toMark": "{{sections}} to mark",
+      "noSections": "You aren't assigned to any section this year.",
+      "classTeacher": "Class teacher",
+      "enrolled": "{{students}} students",
+      "notMarked": "Attendance not marked yet",
+      "markNow": "Mark attendance",
+      "openRegister": "Open register",
+      "marksOpen": "Exams open for marks",
+      "noDraftExams": "No exam is open for marks in your classes.",
+      "subjects": "Your subjects"
+    }
   },
   "portal": {
     "title": "Portal",
@@ -977,7 +1019,8 @@
       "amount": "Amount",
       "payments": "Payments in the range",
       "emptyTitle": "Nothing collected",
-      "empty": "No payments in these days."
+      "empty": "No payments in these days.",
+      "download": "Download for Excel (CSV)"
     },
     "generate": {
       "title": "Generate invoices",
@@ -1050,6 +1093,86 @@
       "no_active_academic_year": "No academic year is active. Set one in Academic settings.",
       "headDuplicate": "A fee head with this name already exists.",
       "structureDuplicate": "This class already has this fee head for the year."
+    }
+  },
+  "notices": {
+    "title": "Notices",
+    "description": "Notices for you from the school.",
+    "descriptionManager": "Publish notices to roles, classes or sections; schedule them and attach files.",
+    "add": "New notice",
+    "backToList": "All notices",
+    "pinned": "Pinned",
+    "until": "until",
+    "stateLabel": "State",
+    "allStates": "All",
+    "state": {
+      "active": "Showing",
+      "scheduled": "Scheduled",
+      "expired": "Expired"
+    },
+    "roles": {
+      "school_admin": "Admins",
+      "teacher": "Teachers",
+      "accountant": "Accountants",
+      "librarian": "Librarians",
+      "student": "Students",
+      "guardian": "Guardians"
+    },
+    "audience": {
+      "everyone": "Everyone",
+      "wholeSchool": "Whole school"
+    },
+    "emptyManager": "No notices with this state.",
+    "noBody": "No text, only the title.",
+    "notFound": "Notice not found",
+    "notFoundHint": "It may have been deleted, or it is not for you.",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteHint": "The notice and its attachments are removed for everyone.",
+    "board": {
+      "title": "Notice board",
+      "emptyTitle": "No notices",
+      "empty": "Nothing on the board right now."
+    },
+    "form": {
+      "addTitle": "New notice",
+      "editTitle": "Edit notice",
+      "title": "Title",
+      "body": "Text",
+      "audience": "For",
+      "audienceHint": "Tick nothing to show it to everyone.",
+      "class": "Class",
+      "section": "Section",
+      "allSections": "All sections",
+      "publishAt": "Show from",
+      "publishAtHint": "Empty = now. A later time schedules it (Dhaka time).",
+      "publishAtKeep": "Empty keeps the current time (Dhaka time).",
+      "expiresAt": "Show until",
+      "expiresAtHint": "Optional. It leaves the board after this.",
+      "pin": "Pin to the top of the board",
+      "publish": "Publish",
+      "published": "Notice published.",
+      "scheduled": "Notice scheduled."
+    },
+    "attachments": {
+      "title": "Attachments",
+      "none": "No files attached.",
+      "add": "Attach a file",
+      "full": "5 files attached (the most)",
+      "choose": "Choose a PDF, JPEG or PNG (max 5 MB)",
+      "added": "{{name}} attached.",
+      "tooBig": "Files can be at most 5 MB.",
+      "count": "{{files}} file(s)",
+      "downloadOf": "Download {{name}}",
+      "removeOf": "Remove {{name}}"
+    },
+    "validation": {
+      "expiresAfter": "Must be after “Show from”."
+    },
+    "errors": {
+      "notice_not_found": "This notice was not found. It may have been deleted.",
+      "attachment_not_found": "This file was not found.",
+      "too_many_attachments": "A notice can have at most 5 files.",
+      "payload_too_large": "The file is too large (max 5 MB)."
     }
   }
 }

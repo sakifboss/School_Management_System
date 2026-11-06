@@ -18,7 +18,8 @@
     "staff": "শিক্ষক ও কর্মচারী",
     "attendance": "হাজিরা",
     "exams": "পরীক্ষা",
-    "fees": "ফি"
+    "fees": "ফি",
+    "notices": "নোটিশ"
   },
   "theme": {
     "label": "থিম",
@@ -69,7 +70,48 @@
     "title": "ড্যাশবোর্ড",
     "description": "আজ আপনার স্কুলে",
     "emptyTitle": "এখনো কিছু নেই",
-    "emptyHint": "এখানে উপস্থিতি, ফি ও নোটিশ দেখা যাবে।"
+    "emptyHint": "এখানে উপস্থিতি, ফি ও নোটিশ দেখা যাবে।",
+    "greeting": "স্বাগতম {{name}} · {{date}}",
+    "allNotices": "সব নোটিশ",
+    "admin": {
+      "students": "সক্রিয় শিক্ষার্থী",
+      "staff": "কর্মী",
+      "teachers": "শিক্ষক",
+      "exams": "এ বছরের পরীক্ষা",
+      "examsHint": "{{draft}}টিতে নম্বর চলছে · {{published}}টি প্রকাশিত"
+    },
+    "attendance": {
+      "title": "আজকের হাজিরা",
+      "report": "দৈনিক রিপোর্ট",
+      "marked": "{{sections}}টি শাখার মধ্যে {{marked}}টির হাজিরা নেওয়া",
+      "counts": "আজকের হিসাব",
+      "unmarked": "নেওয়া হয়নি {{students}}"
+    },
+    "fees": {
+      "title": "ফি",
+      "today": "আজ আদায়",
+      "month": "এই মাসে আদায়",
+      "billedMonth": "এই মাসের বিল",
+      "dueOf": "বাকি",
+      "outstanding": "মোট বকেয়া",
+      "payments": "{{payments}}টি পরিশোধ",
+      "invoices": "{{invoices}}টি ইনভয়েস",
+      "recent": "আজকের পরিশোধ",
+      "noneToday": "আজ এখনো কোনো পরিশোধ নেই।"
+    },
+    "teacher": {
+      "sections": "আজ আপনার শাখা",
+      "toMark": "{{sections}}টি বাকি",
+      "noSections": "এ বছর আপনি কোনো শাখায় নিযুক্ত নন।",
+      "classTeacher": "শ্রেণি শিক্ষক",
+      "enrolled": "{{students}} জন শিক্ষার্থী",
+      "notMarked": "হাজিরা এখনো নেওয়া হয়নি",
+      "markNow": "হাজিরা নিন",
+      "openRegister": "রেজিস্টার খুলুন",
+      "marksOpen": "নম্বর দেওয়া চলছে এমন পরীক্ষা",
+      "noDraftExams": "আপনার শ্রেণিতে এখন কোনো পরীক্ষার নম্বর দেওয়া চলছে না।",
+      "subjects": "আপনার বিষয়"
+    }
   },
   "portal": {
     "title": "পোর্টাল",
@@ -977,7 +1019,8 @@
       "amount": "পরিমাণ",
       "payments": "এই সময়ের পরিশোধ",
       "emptyTitle": "কিছু আদায় হয়নি",
-      "empty": "এই দিনগুলোতে কোনো পরিশোধ নেই।"
+      "empty": "এই দিনগুলোতে কোনো পরিশোধ নেই।",
+      "download": "এক্সেলের জন্য ডাউনলোড (CSV)"
     },
     "generate": {
       "title": "ইনভয়েস তৈরি",
@@ -1050,6 +1093,86 @@
       "no_active_academic_year": "কোনো শিক্ষাবর্ষ চালু নেই। একাডেমিক সেটিংসে চালু করুন।",
       "headDuplicate": "এই নামে আগেই একটি ফি খাত আছে।",
       "structureDuplicate": "এই শ্রেণিতে এ বছর এই খাত আগেই আছে।"
+    }
+  },
+  "notices": {
+    "title": "নোটিশ",
+    "description": "স্কুলের পক্ষ থেকে আপনার জন্য নোটিশ।",
+    "descriptionManager": "ভূমিকা, শ্রেণি বা শাখার জন্য নোটিশ দিন; সময় ঠিক করুন ও ফাইল যুক্ত করুন।",
+    "add": "নতুন নোটিশ",
+    "backToList": "সব নোটিশ",
+    "pinned": "পিন করা",
+    "until": "পর্যন্ত",
+    "stateLabel": "অবস্থা",
+    "allStates": "সব",
+    "state": {
+      "active": "দেখাচ্ছে",
+      "scheduled": "নির্ধারিত",
+      "expired": "মেয়াদ শেষ"
+    },
+    "roles": {
+      "school_admin": "অ্যাডমিন",
+      "teacher": "শিক্ষক",
+      "accountant": "হিসাবরক্ষক",
+      "librarian": "গ্রন্থাগারিক",
+      "student": "শিক্ষার্থী",
+      "guardian": "অভিভাবক"
+    },
+    "audience": {
+      "everyone": "সবাই",
+      "wholeSchool": "পুরো স্কুল"
+    },
+    "emptyManager": "এই অবস্থার কোনো নোটিশ নেই।",
+    "noBody": "কোনো লেখা নেই, শুধু শিরোনাম।",
+    "notFound": "নোটিশ পাওয়া যায়নি",
+    "notFoundHint": "হয়তো মুছে ফেলা হয়েছে, বা এটি আপনার জন্য নয়।",
+    "deleteTitle": "“{{title}}” মুছবেন?",
+    "deleteHint": "নোটিশ ও এর ফাইলগুলো সবার জন্য মুছে যাবে।",
+    "board": {
+      "title": "নোটিশ বোর্ড",
+      "emptyTitle": "কোনো নোটিশ নেই",
+      "empty": "এখন বোর্ডে কিছু নেই।"
+    },
+    "form": {
+      "addTitle": "নতুন নোটিশ",
+      "editTitle": "নোটিশ সম্পাদনা",
+      "title": "শিরোনাম",
+      "body": "লেখা",
+      "audience": "কাদের জন্য",
+      "audienceHint": "কিছু না বাছলে সবাই দেখবে।",
+      "class": "শ্রেণি",
+      "section": "শাখা",
+      "allSections": "সব শাখা",
+      "publishAt": "দেখানো শুরু",
+      "publishAtHint": "খালি = এখনই। পরের সময় দিলে নির্ধারিত থাকবে (ঢাকার সময়)।",
+      "publishAtKeep": "খালি রাখলে আগের সময় থাকবে (ঢাকার সময়)।",
+      "expiresAt": "দেখানো শেষ",
+      "expiresAtHint": "ঐচ্ছিক। এর পরে বোর্ড থেকে সরে যাবে।",
+      "pin": "বোর্ডের ওপরে পিন করুন",
+      "publish": "প্রকাশ",
+      "published": "নোটিশ প্রকাশিত হয়েছে।",
+      "scheduled": "নোটিশ নির্ধারিত হয়েছে।"
+    },
+    "attachments": {
+      "title": "সংযুক্তি",
+      "none": "কোনো ফাইল যুক্ত নেই।",
+      "add": "ফাইল যুক্ত করুন",
+      "full": "৫টি ফাইল যুক্ত (সর্বোচ্চ)",
+      "choose": "PDF, JPEG বা PNG বাছুন (সর্বোচ্চ ৫ MB)",
+      "added": "{{name}} যুক্ত হয়েছে।",
+      "tooBig": "ফাইল সর্বোচ্চ ৫ MB হতে পারে।",
+      "count": "{{files}}টি ফাইল",
+      "downloadOf": "{{name}} ডাউনলোড",
+      "removeOf": "{{name}} সরান"
+    },
+    "validation": {
+      "expiresAfter": "“দেখানো শুরু” এর পরে হতে হবে।"
+    },
+    "errors": {
+      "notice_not_found": "নোটিশটি পাওয়া যায়নি। হয়তো মুছে ফেলা হয়েছে।",
+      "attachment_not_found": "ফাইলটি পাওয়া যায়নি।",
+      "too_many_attachments": "একটি নোটিশে সর্বোচ্চ ৫টি ফাইল থাকতে পারে।",
+      "payload_too_large": "ফাইলটি খুব বড় (সর্বোচ্চ ৫ MB)।"
     }
   }
 }

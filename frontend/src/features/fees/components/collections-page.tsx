@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { Receipt } from 'lucide-react'
+import { FileSpreadsheet, Loader2, Receipt } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { DateText } from '@/components/common/date-text'
 import { EmptyState } from '@/components/common/empty-state'
@@ -16,7 +17,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { todayInDhaka } from '@/lib/format/dates'
 import { localizeDigits } from '@/lib/format/numerals'
 
-import { collectionsQuery } from '../api'
+import { collectionsQuery, downloadCollectionsCsv } from '../api'
 import { useFeesError } from '../errors'
 import { METHODS } from '../schemas'
 import { ReceiptButton, StudentLine } from './fee-bits'
@@ -37,6 +38,10 @@ export function CollectionsPage() {
   const report = useQuery(collectionsQuery(from, to))
   const errs = useFeesError()
   const set = (patch: { from?: string; to?: string }) => void navigate({ to: '.', search: { from, to, ...patch } })
+  const csv = useMutation({
+    mutationFn: () => downloadCollectionsCsv(from, to),
+    onError: (err) => toast.error(errs.message(err)),
+  })
 
   return (
     <>
@@ -51,6 +56,14 @@ export function CollectionsPage() {
             {t('fees.collections.thisMonth')}
           </Button>
         </div>
+        <Button className="sm:ml-auto" disabled={csv.isPending} onClick={() => csv.mutate()}>
+          {csv.isPending ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <FileSpreadsheet className="size-4" aria-hidden />
+          )}
+          {t('fees.collections.download')}
+        </Button>
       </div>
 
       {report.error ? (

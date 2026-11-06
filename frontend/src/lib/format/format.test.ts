@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatDateTime, formatMonth, todayInDhaka } from './dates'
+import { formatDate, formatDateTime, formatMonth, fromDhakaInput, toDhakaInput, todayInDhaka } from './dates'
 import { formatTaka, parseTaka, takaInput } from './money'
 import { fromBanglaDigits, localizeDigits, toBanglaDigits } from './numerals'
 import { formatPercent } from './percent'
@@ -54,6 +54,16 @@ describe('Bangla numerals', () => {
     expect(fromBanglaDigits('০১২৩৪৫৬৭৮৯ and 12')).toBe('0123456789 and 12')
     expect(localizeDigits(42, 'en')).toBe('42')
     expect(localizeDigits(42, 'bn')).toBe('৪২')
+  })
+})
+
+describe('Dhaka datetime inputs', () => {
+  it('reads a datetime-local value as Dhaka time and writes it back', () => {
+    expect(fromDhakaInput('2026-03-20T09:00')).toBe('2026-03-20T09:00:00+06:00')
+    expect(fromDhakaInput('')).toBeNull()
+    expect(toDhakaInput('2026-03-20T03:00:00Z')).toBe('2026-03-20T09:00')
+    expect(toDhakaInput('2026-03-19T20:30:00Z')).toBe('2026-03-20T02:30') // the next day in Dhaka
+    expect(toDhakaInput(null)).toBe('')
   })
 })
 

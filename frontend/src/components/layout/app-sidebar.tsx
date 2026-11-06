@@ -13,6 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { useMe } from '@/features/auth/api'
 import { hasPermission } from '@/lib/auth/permissions'
@@ -24,6 +25,11 @@ export function AppSidebar() {
   const { data: me } = useMe()
   // Only links the user may open (UX; the API still checks every request).
   const items = appNav.filter((item) => !item.permission || hasPermission(me, item.permission))
+  // On phones the sidebar is a sheet over the page: close it once a link is chosen.
+  const { isMobile, setOpenMobile } = useSidebar()
+  const close = () => {
+    if (isMobile) setOpenMobile(false)
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -31,7 +37,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link to="/">
+              <Link to="/" onClick={close}>
                 <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
                   <GraduationCap className="size-4" />
                 </span>
@@ -54,6 +60,7 @@ export function AppSidebar() {
                         to={item.to}
                         activeOptions={{ exact: item.to === '/' }}
                         activeProps={{ 'data-active': true, 'aria-current': 'page' }}
+                        onClick={close}
                       >
                         <item.icon />
                         <span>{t(item.labelKey)}</span>

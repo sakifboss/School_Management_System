@@ -137,7 +137,10 @@ export function duesQuery(params: DuesParams) {
 export function collectionsQuery(from: string, to: string) {
   return queryOptions({
     queryKey: feeKeys.collections(from, to),
-    queryFn: async () => unwrap(await api.GET('/api/v1/fees/collections', { params: { query: { from, to } } })),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/fees/collections', { params: { query: { from, to, format: 'json' } } }),
+      ) as Collections,
     placeholderData: keepPreviousData,
   })
 }
@@ -165,7 +168,11 @@ export function useCollectPayment() {
     mutationFn: async (body: PaymentInput) => unwrap(await api.POST('/api/v1/payments', { body })),
     onSuccess: async (payment) => {
       qc.setQueryData(feeKeys.payment(payment.id), payment)
-      await qc.invalidateQueries({ queryKey: feeKeys.money() })
+      // Dashboards show today's collection.
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: feeKeys.money() }),
+        qc.invalidateQueries({ queryKey: ['dashboard'] }),
+      ])
     },
     // Paid or cancelled at another counter meanwhile: show the invoice as it is now.
     onError: (err) => {
@@ -207,4 +214,14 @@ export async function downloadReceiptPdf(paymentId: string) {
   // Errors are still JSON ({"error": {"code": "pdf_unavailable"}}), so pass them on.
   unwrap({ data, error, response })
   saveResponse(data as Blob, response, 'receipt.pdf')
+}
+
+/** The collection report as the API's CSV (opens in Excel), saved under its filename (rule 10). */
+export async function downloadCollectionsCsv(from: string, to: string) {
+  const { data, error, response } = await api.GET('/api/v1/fees/collections', {
+    params: { query: { from, to, format: 'csv' } },
+    parseAs: 'blob',
+  })
+  unwrap({ data, error, response })
+  saveResponse(data as Blob, response, `collections-${from}-to-${to}.csv`)
 }

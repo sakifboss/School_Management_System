@@ -124,6 +124,7 @@ export function useMarkAttendance(sectionId: string, date: string) {
       Promise.all([
         qc.invalidateQueries({ queryKey: attendanceKeys.reports() }),
         qc.invalidateQueries({ queryKey: attendanceKeys.students() }),
+        qc.invalidateQueries({ queryKey: ['dashboard'] }), // today's attendance
       ]),
   })
 }
