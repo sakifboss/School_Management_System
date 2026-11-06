@@ -182,7 +182,7 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **Due list** (`/fees/dues?month=&class_id=&section_id=&page=`): unpaid and partly paid invoices with the API's
   totals (all pages), each with a link to the counter.
 - **Collections** (`/fees/collections?from=&to=`): total, count, cash / bank, per day and every payment with its
-  receipt PDF.
+  receipt PDF; "Download for Excel (CSV)" saves the API's CSV of the range.
 - **Setup** (`/fees/setup`, `fees:write`): fee heads, amounts per class (monthly / yearly) and "Generate invoices"
   for a month (idempotent in the API; shows created / skipped / without amounts).
 - **Student profile → Fees** (only with `fees:read`): the statement, each invoice's lines and payments, receipt PDFs.

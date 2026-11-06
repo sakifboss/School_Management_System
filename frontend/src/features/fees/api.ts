@@ -211,3 +211,13 @@ export async function downloadReceiptPdf(paymentId: string) {
   unwrap({ data, error, response })
   saveResponse(data as Blob, response, 'receipt.pdf')
 }
+
+/** The collection report as the API's CSV (opens in Excel), saved under its filename (rule 10). */
+export async function downloadCollectionsCsv(from: string, to: string) {
+  const { data, error, response } = await api.GET('/api/v1/fees/collections', {
+    params: { query: { from, to, format: 'csv' } },
+    parseAs: 'blob',
+  })
+  unwrap({ data, error, response })
+  saveResponse(data as Blob, response, `collections-${from}-to-${to}.csv`)
+}

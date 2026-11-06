@@ -316,6 +316,15 @@ export function fakeFeesApi() {
       db.calls.push(`GET collections ${from}..${to}`)
       if (to < from) return apiError(422, 'validation_failed', { to: 'must not be before from' })
       const rows = db.payments.filter((p) => p.paid_at.slice(0, 10) >= from && p.paid_at.slice(0, 10) <= to)
+      if (u.searchParams.get('format') === 'csv') {
+        db.calls.push(`GET collections csv ${from}..${to}`)
+        return new HttpResponse('﻿receipt_no,amount_taka\n', {
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename=collections-${from}-to-${to}.csv`,
+          },
+        })
+      }
       const days = [...new Set(rows.map((p) => p.paid_at.slice(0, 10)))].sort()
       return HttpResponse.json({
         from,

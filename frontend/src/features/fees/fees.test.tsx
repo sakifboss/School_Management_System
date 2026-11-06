@@ -197,6 +197,11 @@ describe('due list and collections', () => {
 
     await userEvent.click(within(payments).getByRole('button', { name: 'Receipt PDF RCP-2026-000002' }))
     await waitFor(() => expect(saved).toEqual(['receipt-RCP-2026-000002.pdf']))
+
+    // The whole range for Excel, as the API's CSV.
+    await userEvent.click(screen.getByRole('button', { name: 'Download for Excel (CSV)' }))
+    await waitFor(() => expect(saved.at(-1)).toBe('collections-2026-03-01-to-2026-03-10.csv'))
+    expect(fake.fees.calls).toContain('GET collections csv 2026-03-01..2026-03-10')
     fake.fees.pdfUnavailable = true
     await userEvent.click(within(payments).getByRole('button', { name: 'Receipt PDF RCP-2026-000001' }))
     expect(await screen.findByText('PDF receipts are not set up on the server yet.')).toBeInTheDocument()

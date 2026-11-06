@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — web: collections for Excel
+- Collections page: "Download for Excel (CSV)" saves the API's CSV for the chosen range under its filename; errors show their own message.
+
 ### Added — API: collection report CSV
 - `GET /fees/collections?format=csv`: the collection report as an Excel-friendly CSV (UTF-8 BOM, Dhaka times, plain decimal taka, TOTAL row), named `collections-<from>-to-<to>.csv`. Unit and handler tests, openapi example, Bruno request.
 

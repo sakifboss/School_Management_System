@@ -977,7 +977,8 @@
       "amount": "Amount",
       "payments": "Payments in the range",
       "emptyTitle": "Nothing collected",
-      "empty": "No payments in these days."
+      "empty": "No payments in these days.",
+      "download": "Download for Excel (CSV)"
     },
     "generate": {
       "title": "Generate invoices",
