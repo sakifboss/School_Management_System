@@ -168,7 +168,11 @@ export function useCollectPayment() {
     mutationFn: async (body: PaymentInput) => unwrap(await api.POST('/api/v1/payments', { body })),
     onSuccess: async (payment) => {
       qc.setQueryData(feeKeys.payment(payment.id), payment)
-      await qc.invalidateQueries({ queryKey: feeKeys.money() })
+      // Dashboards show today's collection.
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: feeKeys.money() }),
+        qc.invalidateQueries({ queryKey: ['dashboard'] }),
+      ])
     },
     // Paid or cancelled at another counter meanwhile: show the invoice as it is now.
     onError: (err) => {
