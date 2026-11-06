@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Fixed — API: student import counts
+- `POST /students/import`: `valid_rows` now counts the rows without errors (the dry-run preview and the 422 details), as `openapi.yaml` documents. Before, it was 0 whenever any row failed. A file with errors is still not imported.
+
 ### Added — API: collection report CSV
 - `GET /fees/collections?format=csv`: the collection report as an Excel-friendly CSV (UTF-8 BOM, Dhaka times, plain decimal taka, TOTAL row), named `collections-<from>-to-<to>.csv`. Unit and handler tests, openapi example, Bruno request.
 

@@ -352,10 +352,20 @@ func (s *service) validateImport(ctx context.Context, sid uuid.UUID, header []st
 		}
 	}
 	sortRowErrors(errs)
-	if len(errs) > 0 {
-		rows = nil
+	// Keep only rows without any error (the DB code check above can flag rows
+	// that passed the per-row checks), so valid_rows counts the good rows of a
+	// file with mistakes. The caller still writes nothing while errs is non-empty.
+	bad := make(map[int]bool, len(errs))
+	for _, e := range errs {
+		bad[e.Row] = true
 	}
-	return rows, errs, nil
+	valid := rows[:0]
+	for _, r := range rows {
+		if !bad[r.line] {
+			valid = append(valid, r)
+		}
+	}
+	return valid, errs, nil
 }
 
 // takenRolls marks rolls already used in the DB with -1.

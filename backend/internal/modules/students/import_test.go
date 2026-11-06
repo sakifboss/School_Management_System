@@ -94,7 +94,8 @@ Code B,male,Class 6,B,3,G Nine,01711200009,X1,
 		res, err := e.st.ImportStudents(s.ctx, strings.NewReader(csv), students.ImportOptions{})
 		require.NoError(t, err, "row problems are returned in the result, not as an error")
 		assert.Zero(t, res.Created)
-		assert.Zero(t, res.ValidRows)
+		assert.Equal(t, 9, res.TotalRows)
+		assert.Equal(t, 2, res.ValidRows, "rows 2 and 9 have no errors; the file still isn't imported")
 
 		got := map[string]bool{}
 		for _, re := range res.Errors {
@@ -124,6 +125,7 @@ Code B,male,Class 6,B,3,G Nine,01711200009,X1,
 		require.NoError(t, err)
 		require.Len(t, res.Errors, 1)
 		assert.Equal(t, students.RowError{Row: 2, Field: "student_code", Message: "is already used by another student"}, res.Errors[0])
+		assert.Zero(t, res.ValidRows, "the code found in the database makes its row invalid")
 	})
 
 	t.Run("file level problems", func(t *testing.T) {
