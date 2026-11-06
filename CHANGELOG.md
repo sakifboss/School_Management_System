@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Fixed — API: due totals for one student
+- `GET /fees/dues?enrollment_id=`: `totals` now follow the enrollment filter. Before, they added up every due in the school while `data` listed only that student's invoices.
+
 ### Fixed — dev setup: frontend port
 - `backend/.env.example`, the config defaults and `docker-compose.yml` point `FRONTEND_ORIGINS` / `FRONTEND_URL` at the web dev server's real port, 15173 (was 5173). A fresh copy of `.env.example` now passes CORS, and password-reset links open the app.
 

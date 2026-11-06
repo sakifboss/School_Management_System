@@ -76,7 +76,8 @@ FROM invoices
 WHERE school_id = sqlc.arg(school_id) AND status IN ('unpaid', 'partial')
   AND (sqlc.narg(period)::date IS NULL OR period = sqlc.narg(period))
   AND (sqlc.narg(class_id)::uuid IS NULL OR class_id = sqlc.narg(class_id))
-  AND (sqlc.narg(section_id)::uuid IS NULL OR section_id = sqlc.narg(section_id));
+  AND (sqlc.narg(section_id)::uuid IS NULL OR section_id = sqlc.narg(section_id))
+  AND (sqlc.narg(enrollment_id)::uuid IS NULL OR enrollment_id = sqlc.narg(enrollment_id));
 
 -- SumMonth totals every non-cancelled invoice of one month (dashboards).
 -- name: SumMonth :one

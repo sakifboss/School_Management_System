@@ -140,7 +140,9 @@ func (s *service) DueList(ctx context.Context, f InvoiceFilter, p httpx.Page) ([
 		m := firstOfMonth(*f.Month)
 		period = &m
 	}
-	sum, err := s.repo.q.SumDues(ctx, feesdb.SumDuesParams{SchoolID: sid, Period: period, ClassID: f.ClassID, SectionID: f.SectionID})
+	sum, err := s.repo.q.SumDues(ctx, feesdb.SumDuesParams{
+		SchoolID: sid, Period: period, ClassID: f.ClassID, SectionID: f.SectionID, EnrollmentID: f.EnrollmentID,
+	})
 	if err != nil {
 		return nil, 0, DueTotals{}, wrap("sum dues", err)
 	}

@@ -119,6 +119,20 @@ func TestFeesHTTP(t *testing.T) {
 		assert.Equal(t, 3.0, totals["invoices"])
 		assert.Equal(t, (650000*3-200000-100000)*1.0, totals["due_poisha"])
 
+		// One student's dues: the totals follow the enrollment filter too.
+		r = api.Do("GET", "/api/v1/fees/dues?enrollment_id="+s.asif.String(), accountant, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		body = r.JSON()
+		mine := body["data"].([]any)
+		totals = body["totals"].(map[string]any)
+		require.NotEmpty(t, mine)
+		assert.Equal(t, float64(len(mine)), totals["invoices"], "only this student's invoices")
+		var due float64
+		for _, inv := range mine {
+			due += inv.(map[string]any)["due_poisha"].(float64)
+		}
+		assert.Equal(t, due, totals["due_poisha"])
+
 		r = api.Do("GET", "/api/v1/fees/collections?from=2026-03-01&to=2026-03-31", accountant, nil)
 		require.Equal(t, 200, r.Code)
 		assert.Equal(t, 200000.0, r.JSON()["amount_poisha"])

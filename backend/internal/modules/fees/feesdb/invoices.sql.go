@@ -398,13 +398,15 @@ WHERE school_id = $1 AND status IN ('unpaid', 'partial')
   AND ($2::date IS NULL OR period = $2)
   AND ($3::uuid IS NULL OR class_id = $3)
   AND ($4::uuid IS NULL OR section_id = $4)
+  AND ($5::uuid IS NULL OR enrollment_id = $5)
 `
 
 type SumDuesParams struct {
-	SchoolID  uuid.UUID  `json:"school_id"`
-	Period    *time.Time `json:"period"`
-	ClassID   *uuid.UUID `json:"class_id"`
-	SectionID *uuid.UUID `json:"section_id"`
+	SchoolID     uuid.UUID  `json:"school_id"`
+	Period       *time.Time `json:"period"`
+	ClassID      *uuid.UUID `json:"class_id"`
+	SectionID    *uuid.UUID `json:"section_id"`
+	EnrollmentID *uuid.UUID `json:"enrollment_id"`
 }
 
 type SumDuesRow struct {
@@ -421,6 +423,7 @@ func (q *Queries) SumDues(ctx context.Context, arg SumDuesParams) (SumDuesRow, e
 		arg.Period,
 		arg.ClassID,
 		arg.SectionID,
+		arg.EnrollmentID,
 	)
 	var i SumDuesRow
 	err := row.Scan(
