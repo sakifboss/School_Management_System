@@ -22,8 +22,8 @@ type Config struct {
 	RedisURL string `env:"REDIS_URL" envDefault:"redis://localhost:16379/0"`
 
 	// Comma-separated exact origins allowed by CORS, e.g.
-	// "http://localhost:5173,https://app.example.com".
-	FrontendOrigins []string `env:"FRONTEND_ORIGINS" envSeparator:"," envDefault:"http://localhost:5173"`
+	// "http://localhost:15173,https://app.example.com".
+	FrontendOrigins []string `env:"FRONTEND_ORIGINS" envSeparator:"," envDefault:"http://localhost:15173"`
 
 	ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"15s"`
 
@@ -45,7 +45,7 @@ type Config struct {
 	StorageDir string `env:"STORAGE_DIR" envDefault:"storage"`
 
 	// FrontendURL is used to build links in emails/SMS (e.g. password reset).
-	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:5173"`
+	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:15173"`
 }
 
 // IsDev reports whether the app runs in local development mode.

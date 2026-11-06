@@ -210,6 +210,7 @@ func TestStudentsHTTP(t *testing.T) {
 		res := r.JSON()
 		assert.Equal(t, true, res["dry_run"])
 		assert.Equal(t, 2.0, res["total_rows"])
+		assert.Equal(t, 1.0, res["valid_rows"], "Imran's row is fine (as in the openapi example)")
 		assert.Len(t, res["errors"], 1)
 
 		body, ct = testutil.Multipart(t, nil, "file", "students.csv", []byte(csv))
@@ -217,6 +218,7 @@ func TestStudentsHTTP(t *testing.T) {
 		assert.Equal(t, 422, r.Code)
 		assert.Equal(t, "import_failed", r.ErrCode())
 		assert.Len(t, r.ErrDetails()["rows"], 1)
+		assert.Equal(t, 1.0, r.ErrDetails()["valid_rows"])
 
 		fixed := strings.Replace(csv, "robot", "male", 1)
 		body, ct = testutil.Multipart(t, nil, "file", "students.csv", []byte(fixed))

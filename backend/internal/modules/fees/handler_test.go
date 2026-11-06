@@ -119,6 +119,20 @@ func TestFeesHTTP(t *testing.T) {
 		assert.Equal(t, 3.0, totals["invoices"])
 		assert.Equal(t, (650000*3-200000-100000)*1.0, totals["due_poisha"])
 
+		// One student's dues: the totals follow the enrollment filter too.
+		r = api.Do("GET", "/api/v1/fees/dues?enrollment_id="+s.asif.String(), accountant, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		body = r.JSON()
+		mine := body["data"].([]any)
+		totals = body["totals"].(map[string]any)
+		require.NotEmpty(t, mine)
+		assert.Equal(t, float64(len(mine)), totals["invoices"], "only this student's invoices")
+		var due float64
+		for _, inv := range mine {
+			due += inv.(map[string]any)["due_poisha"].(float64)
+		}
+		assert.Equal(t, due, totals["due_poisha"])
+
 		r = api.Do("GET", "/api/v1/fees/collections?from=2026-03-01&to=2026-03-31", accountant, nil)
 		require.Equal(t, 200, r.Code)
 		assert.Equal(t, 200000.0, r.JSON()["amount_poisha"])
@@ -144,5 +158,16 @@ func TestFeesHTTP(t *testing.T) {
 		r = api.Do("GET", "/api/v1/fees/statements/"+s.asif.String(), accountant, nil)
 		require.Equal(t, 200, r.Code, r.Body.String())
 		assert.Equal(t, 650000.0, r.JSON()["billed_poisha"])
+		// Each invoice comes with its lines and payments, as the Invoice schema says.
+		var lines, paid float64
+		for _, inv := range r.JSON()["invoices"].([]any) {
+			m := inv.(map[string]any)
+			lines += float64(len(m["items"].([]any)))
+			for _, p := range m["payments"].([]any) {
+				paid += p.(map[string]any)["amount_poisha"].(float64)
+			}
+		}
+		assert.Positive(t, lines, "invoice items")
+		assert.Equal(t, r.JSON()["paid_poisha"], paid, "the payments add up to paid_poisha")
 	})
 }

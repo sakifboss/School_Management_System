@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Fixed — API: fee statement details
+- `GET /fees/statements/{enrollmentId}`: each invoice now comes with its `items` and `payments`, as the `Invoice` schema documents (they were empty). They are loaded with two batch queries for the whole statement.
+
+### Fixed — API: due totals for one student
+- `GET /fees/dues?enrollment_id=`: `totals` now follow the enrollment filter. Before, they added up every due in the school while `data` listed only that student's invoices.
+
+### Fixed — dev setup: frontend port
+- `backend/.env.example`, the config defaults and `docker-compose.yml` point `FRONTEND_ORIGINS` / `FRONTEND_URL` at the web dev server's real port, 15173 (was 5173). A fresh copy of `.env.example` now passes CORS, and password-reset links open the app.
+
+### Fixed — API: student import counts
+- `POST /students/import`: `valid_rows` now counts the rows without errors (the dry-run preview and the 422 details), as `openapi.yaml` documents. Before, it was 0 whenever any row failed. A file with errors is still not imported.
+
 ### Added — API: collection report CSV
 - `GET /fees/collections?format=csv`: the collection report as an Excel-friendly CSV (UTF-8 BOM, Dhaka times, plain decimal taka, TOTAL row), named `collections-<from>-to-<to>.csv`. Unit and handler tests, openapi example, Bruno request.
 
