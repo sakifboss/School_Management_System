@@ -822,6 +822,82 @@ export async function mockFeesApi(page: Page) {
 }
 
 /**
+ * The admin dashboard and the notice board / notice CRUD for the MVP walk.
+ * Numbers are fixed (the API computes them); notices are kept in memory.
+ */
+export async function mockDashboardAndNoticesApi(page: Page) {
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const db = { notices: [] as Record<string, unknown>[], posts: [] as unknown[] }
+  const zero = { invoices: 0, total_poisha: 0, discount_poisha: 0, paid_poisha: 0, due_poisha: 0 }
+  const dashboard = () => ({
+    date: '2026-03-10',
+    active_students: 3,
+    active_staff: 6,
+    teachers: 3,
+    attendance_today: {
+      sections: 1,
+      sections_marked: 0,
+      enrolled: 3,
+      counts: { present: 0, absent: 0, late: 0, leave: 0 },
+      unmarked: 3,
+      percentage: null,
+    },
+    fees: {
+      month: '2026-03',
+      this_month: zero,
+      outstanding: { ...zero, invoices: 2, total_poisha: 540000, paid_poisha: 210000, due_poisha: 330000 },
+      collected_today: { count: 0, amount_poisha: 0, by_method: {} },
+      collected_month: { count: 0, amount_poisha: 0, by_method: {} },
+      recent_payments: [],
+    },
+    exams: { draft: 1, published: 0 },
+    notices: db.notices.slice(0, 5),
+  })
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    if (path === '/api/v1/dashboard/admin') return route.fulfill(json(200, dashboard()))
+    if (path === '/api/v1/notices' && method === 'GET')
+      return route.fulfill(
+        json(200, { data: db.notices, meta: { page: 1, page_size: 20, total: db.notices.length, total_pages: 1 } }),
+      )
+    if (path === '/api/v1/notices' && method === 'POST') {
+      const b = req.postDataJSON() as { title: string; body: string; audience_roles: string[]; is_pinned: boolean }
+      db.posts.push(b)
+      const n = {
+        id: `00000000-0000-4000-8000-0000000a000${db.notices.length + 1}`,
+        title: b.title,
+        body: b.body,
+        audience_roles: b.audience_roles,
+        class_id: null,
+        class_name: '',
+        section_id: null,
+        section_name: '',
+        publish_at: '2026-03-10T06:00:00Z',
+        expires_at: null,
+        is_pinned: b.is_pinned,
+        state: 'active',
+        created_by: null,
+        attachments: [],
+        created_at: '2026-03-10T06:00:00Z',
+        updated_at: '2026-03-10T06:00:00Z',
+      }
+      db.notices.unshift(n)
+      return route.fulfill(json(201, n))
+    }
+    const n = db.notices.find((x) => path === `/api/v1/notices/${String(x.id)}`)
+    if (n) return route.fulfill(json(200, n))
+    return route.fallback()
+  })
+  return db
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.
