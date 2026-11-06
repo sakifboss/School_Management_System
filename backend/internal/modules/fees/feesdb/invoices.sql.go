@@ -388,6 +388,47 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]I
 	return items, nil
 }
 
+const listItemsForInvoices = `-- name: ListItemsForInvoices :many
+SELECT id, school_id, invoice_id, fee_head_id, description, amount_poisha, created_at, updated_at FROM invoice_items
+WHERE school_id = $1 AND invoice_id = ANY($2::uuid[])
+ORDER BY invoice_id, created_at, description
+`
+
+type ListItemsForInvoicesParams struct {
+	SchoolID   uuid.UUID   `json:"school_id"`
+	InvoiceIds []uuid.UUID `json:"invoice_ids"`
+}
+
+// Lines of several invoices at once (a statement), without one query each.
+func (q *Queries) ListItemsForInvoices(ctx context.Context, arg ListItemsForInvoicesParams) ([]InvoiceItem, error) {
+	rows, err := q.db.Query(ctx, listItemsForInvoices, arg.SchoolID, arg.InvoiceIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InvoiceItem{}
+	for rows.Next() {
+		var i InvoiceItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolID,
+			&i.InvoiceID,
+			&i.FeeHeadID,
+			&i.Description,
+			&i.AmountPoisha,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const sumDues = `-- name: SumDues :one
 SELECT count(*)::bigint AS invoices,
        COALESCE(sum(total_poisha), 0)::bigint AS total,

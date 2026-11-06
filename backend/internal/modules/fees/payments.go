@@ -241,6 +241,9 @@ func (s *service) Statement(ctx context.Context, enrollmentID uuid.UUID) (Statem
 	if _, ok := info[enrollmentID]; !ok {
 		return Statement{}, httpx.NewError(404, "enrollment_not_found", "enrollment not found")
 	}
+	if err := s.attachDetails(ctx, invoices); err != nil {
+		return Statement{}, err
+	}
 	st := Statement{Student: toStudent(enrollmentID, info), Invoices: invoices}
 	for _, inv := range invoices {
 		if inv.Status == StatusCancelled {
@@ -260,4 +263,38 @@ func toPayment(p feesdb.Payment, invoiceNo string, st Student) Payment {
 		AmountPoisha: p.AmountPoisha, Method: p.Method, Reference: p.Reference, Notes: p.Notes,
 		PaidAt: p.PaidAt, ReceivedBy: p.ReceivedBy,
 	}
+}
+
+// attachDetails fills in the lines and payments of listed invoices (lists
+// leave them out) with two queries in total, not two per invoice.
+func (s *service) attachDetails(ctx context.Context, invoices []Invoice) error {
+	if len(invoices) == 0 {
+		return nil
+	}
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, len(invoices))
+	at := make(map[uuid.UUID]int, len(invoices)) // invoice id -> index in invoices
+	for i, inv := range invoices {
+		ids[i], at[inv.ID] = inv.ID, i
+	}
+	items, err := s.repo.q.ListItemsForInvoices(ctx, feesdb.ListItemsForInvoicesParams{SchoolID: sid, InvoiceIds: ids})
+	if err != nil {
+		return wrap("list items", err)
+	}
+	for _, it := range items {
+		inv := &invoices[at[it.InvoiceID]]
+		inv.Items = append(inv.Items, InvoiceItem{FeeHeadID: it.FeeHeadID, Description: it.Description, AmountPoisha: it.AmountPoisha})
+	}
+	pays, err := s.repo.q.ListPaymentsForInvoices(ctx, feesdb.ListPaymentsForInvoicesParams{SchoolID: sid, InvoiceIds: ids})
+	if err != nil {
+		return wrap("list payments", err)
+	}
+	for _, p := range pays {
+		inv := &invoices[at[p.InvoiceID]]
+		inv.Payments = append(inv.Payments, toPayment(p, inv.InvoiceNo, inv.Student))
+	}
+	return nil
 }

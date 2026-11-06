@@ -186,3 +186,49 @@ func (q *Queries) ListPaymentsBetween(ctx context.Context, arg ListPaymentsBetwe
 	}
 	return items, nil
 }
+
+const listPaymentsForInvoices = `-- name: ListPaymentsForInvoices :many
+SELECT id, school_id, receipt_no, invoice_id, enrollment_id, amount_poisha, method, reference, notes, paid_at, received_by, created_at, updated_at FROM payments
+WHERE school_id = $1 AND invoice_id = ANY($2::uuid[])
+ORDER BY paid_at
+`
+
+type ListPaymentsForInvoicesParams struct {
+	SchoolID   uuid.UUID   `json:"school_id"`
+	InvoiceIds []uuid.UUID `json:"invoice_ids"`
+}
+
+// Payments of several invoices at once (a statement).
+func (q *Queries) ListPaymentsForInvoices(ctx context.Context, arg ListPaymentsForInvoicesParams) ([]Payment, error) {
+	rows, err := q.db.Query(ctx, listPaymentsForInvoices, arg.SchoolID, arg.InvoiceIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Payment{}
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolID,
+			&i.ReceiptNo,
+			&i.InvoiceID,
+			&i.EnrollmentID,
+			&i.AmountPoisha,
+			&i.Method,
+			&i.Reference,
+			&i.Notes,
+			&i.PaidAt,
+			&i.ReceivedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -26,6 +26,12 @@ SELECT * FROM invoice_items
 WHERE invoice_id = $1 AND school_id = $2
 ORDER BY created_at, description;
 
+-- Lines of several invoices at once (a statement), without one query each.
+-- name: ListItemsForInvoices :many
+SELECT * FROM invoice_items
+WHERE school_id = sqlc.arg(school_id) AND invoice_id = ANY(sqlc.arg(invoice_ids)::uuid[])
+ORDER BY invoice_id, created_at, description;
+
 -- Enrollments that already have an invoice for the month.
 -- name: ListInvoicedEnrollments :many
 SELECT enrollment_id FROM invoices

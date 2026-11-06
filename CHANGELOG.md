@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Fixed — API: fee statement details
+- `GET /fees/statements/{enrollmentId}`: each invoice now comes with its `items` and `payments`, as the `Invoice` schema documents (they were empty). They are loaded with two batch queries for the whole statement.
+
 ### Fixed — API: due totals for one student
 - `GET /fees/dues?enrollment_id=`: `totals` now follow the enrollment filter. Before, they added up every due in the school while `data` listed only that student's invoices.
 

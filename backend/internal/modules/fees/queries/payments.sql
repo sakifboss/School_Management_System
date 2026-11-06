@@ -12,6 +12,12 @@ SELECT * FROM payments
 WHERE invoice_id = $1 AND school_id = $2
 ORDER BY paid_at;
 
+-- Payments of several invoices at once (a statement).
+-- name: ListPaymentsForInvoices :many
+SELECT * FROM payments
+WHERE school_id = sqlc.arg(school_id) AND invoice_id = ANY(sqlc.arg(invoice_ids)::uuid[])
+ORDER BY paid_at;
+
 -- name: ListPaymentsBetween :many
 SELECT * FROM payments
 WHERE school_id = sqlc.arg(school_id) AND paid_at >= sqlc.arg(from_ts) AND paid_at < sqlc.arg(to_ts)

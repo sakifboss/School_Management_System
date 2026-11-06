@@ -158,5 +158,16 @@ func TestFeesHTTP(t *testing.T) {
 		r = api.Do("GET", "/api/v1/fees/statements/"+s.asif.String(), accountant, nil)
 		require.Equal(t, 200, r.Code, r.Body.String())
 		assert.Equal(t, 650000.0, r.JSON()["billed_poisha"])
+		// Each invoice comes with its lines and payments, as the Invoice schema says.
+		var lines, paid float64
+		for _, inv := range r.JSON()["invoices"].([]any) {
+			m := inv.(map[string]any)
+			lines += float64(len(m["items"].([]any)))
+			for _, p := range m["payments"].([]any) {
+				paid += p.(map[string]any)["amount_poisha"].(float64)
+			}
+		}
+		assert.Positive(t, lines, "invoice items")
+		assert.Equal(t, r.JSON()["paid_poisha"], paid, "the payments add up to paid_poisha")
 	})
 }
