@@ -19,7 +19,8 @@
     "attendance": "Attendance",
     "exams": "Exams",
     "fees": "Fees",
-    "notices": "Notices"
+    "notices": "Notices",
+    "timetable": "Timetable"
   },
   "theme": {
     "label": "Theme",
@@ -1173,6 +1174,125 @@
       "attachment_not_found": "This file was not found.",
       "too_many_attachments": "A notice can have at most 5 files.",
       "payload_too_large": "The file is too large (max 5 MB)."
+    }
+  },
+  "timetable": {
+    "title": "Timetable",
+    "description": "The class routine by section, teacher or room. Drag a class to move it.",
+    "tabs": {
+      "routine": "Routine",
+      "setup": "Periods & rooms"
+    },
+    "show": "Show",
+    "kind": {
+      "section": "Section",
+      "teacher": "Teacher",
+      "room": "Room"
+    },
+    "none": "Nothing to choose",
+    "pdf": "Download PDF",
+    "routineOf": "Routine: {{name}}",
+    "gridOf": "Routine of {{name}}",
+    "day": "Day",
+    "break": "Break",
+    "days": {
+      "sat": "Saturday",
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday"
+    },
+    "editHint": "Drag a class by its handle to another slot, or use the pencil to change or move it. + adds a class.",
+    "editInSection": "To change the routine, open a section.",
+    "emptyTitle": "No routine to show",
+    "empty": "You aren't assigned to a section or a routine yet.",
+    "noPeriodsTitle": "No periods yet",
+    "noPeriods": "An admin sets the bell schedule first (Timetable → Periods & rooms).",
+    "clash": {
+      "title": "This slot is taken:",
+      "teacher": "{{teacher}} already teaches {{section}} ({{subject}}) on {{slot}}.",
+      "room": "{{room}} is already used by {{section}} ({{subject}}) on {{slot}}.",
+      "section": "{{section}} already has {{subject}} with {{teacher}} on {{slot}}.",
+      "notMoved": "Not moved: the slot is taken. See the red cell.",
+      "dismiss": "Dismiss"
+    },
+    "dnd": {
+      "handle": "Move {{subject}}",
+      "instructions": "Press space to pick up the class, use the arrow keys to choose a slot, then space to drop it or Escape to cancel.",
+      "picked": "Picked up {{subject}}.",
+      "over": "{{subject}} is over {{slot}}.",
+      "dropped": "{{subject}} dropped on {{slot}}.",
+      "cancelled": "{{subject}} was not moved."
+    },
+    "entry": {
+      "addTitle": "Add a class",
+      "editTitle": "Change or move a class",
+      "addAt": "Add a class on {{slot}}",
+      "editOf": "Change {{subject}}",
+      "deleteOf": "Remove {{subject}}",
+      "deleteTitle": "Remove {{subject}} on {{slot}}?",
+      "day": "Day",
+      "period": "Period",
+      "subject": "Subject",
+      "teacher": "Teacher",
+      "teacherHint": "The subject's assigned teacher is picked for you.",
+      "room": "Room",
+      "noRoom": "No room",
+      "pick": "Select…",
+      "added": "Class added.",
+      "moved": "{{subject}} moved to {{slot}}."
+    },
+    "periods": {
+      "title": "Periods",
+      "hint": "The bell schedule, the same every working day. A break (tiffin) has no classes.",
+      "add": "Add period",
+      "edit": "Change period",
+      "editOf": "Change {{name}}",
+      "deleteOf": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteHint": "Only a period without classes can be deleted.",
+      "name": "Name",
+      "namePlaceholder": "e.g. 1st period",
+      "time": "Time",
+      "start": "Starts",
+      "end": "Ends",
+      "isBreak": "A break (no classes)",
+      "empty": "Add the periods of the school day.",
+      "duplicate": "A period with this name already exists."
+    },
+    "rooms": {
+      "title": "Rooms",
+      "hint": "Class rooms and labs. A room can hold one class at a time.",
+      "add": "Add room",
+      "edit": "Change room",
+      "editOf": "Change {{name}}",
+      "deleteOf": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteHint": "Only a room no class uses can be deleted.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Room 101",
+      "capacity": "Seats",
+      "capacityHint": "Optional.",
+      "emptyTitle": "No rooms yet",
+      "empty": "Rooms are optional; add them to see clashes of rooms too.",
+      "duplicate": "A room with this name already exists."
+    },
+    "validation": {
+      "time": "Enter a time like 08:00.",
+      "endAfterStart": "Must be after the start."
+    },
+    "errors": {
+      "period_not_found": "This period was not found.",
+      "room_not_found": "This room was not found.",
+      "timetable_entry_not_found": "This class is no longer in the routine.",
+      "period_in_use": "Classes are set in this period. Move or remove them first.",
+      "room_in_use": "Classes use this room. Move or remove them first.",
+      "pdf_unavailable": "PDF routines are not set up on the server yet.",
+      "no_active_academic_year": "No academic year is active. Set one in Academic settings.",
+      "section_not_found": "This section was not found.",
+      "staff_not_found": "This teacher was not found."
     }
   }
 }
