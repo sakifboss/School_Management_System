@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Fixed — dev setup: frontend port
+- `backend/.env.example`, the config defaults and `docker-compose.yml` point `FRONTEND_ORIGINS` / `FRONTEND_URL` at the web dev server's real port, 15173 (was 5173). A fresh copy of `.env.example` now passes CORS, and password-reset links open the app.
+
 ### Fixed — API: student import counts
 - `POST /students/import`: `valid_rows` now counts the rows without errors (the dry-run preview and the 422 details), as `openapi.yaml` documents. Before, it was 0 whenever any row failed. A file with errors is still not imported.
 

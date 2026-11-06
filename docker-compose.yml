@@ -49,7 +49,7 @@ services:
       LOG_LEVEL: info
       DATABASE_URL: postgres://school:school@postgres:5432/school?sslmode=disable
       REDIS_URL: redis://redis:6379/0
-      FRONTEND_ORIGINS: http://localhost:5173
+      FRONTEND_ORIGINS: http://localhost:15173
     ports:
       - "8080:8080"
     depends_on:
