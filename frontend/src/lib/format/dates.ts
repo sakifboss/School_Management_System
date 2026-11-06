@@ -48,3 +48,18 @@ export function formatMonth(value: string | Date, lang: string): string {
 export function todayInDhaka(now: Date = new Date()): string {
   return format(new TZDate(now, DHAKA), 'yyyy-MM-dd')
 }
+
+/**
+ * A <input type="datetime-local"> value ("2026-03-20T09:00") read as Dhaka
+ * wall time, as the API's instant "2026-03-20T09:00:00+06:00". Bangladesh is
+ * always UTC+6 (no DST), so the offset is fixed; the browser's own timezone
+ * plays no part. "" -> null.
+ */
+export function fromDhakaInput(local: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) ? `${local}:00+06:00` : null
+}
+
+/** An API instant as a datetime-local value in Dhaka time: "2026-03-20T03:00:00Z" -> "2026-03-20T09:00". */
+export function toDhakaInput(iso: string | null | undefined): string {
+  return iso ? format(new TZDate(new Date(iso), DHAKA), "yyyy-MM-dd'T'HH:mm") : ''
+}
