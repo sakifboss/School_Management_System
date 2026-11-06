@@ -39,7 +39,7 @@ Status is derived (pure function `statusFor`, table-driven tests): `unpaid` → 
 | GET | `/payments/{id}` | fees:read |
 | GET | `/payments/{id}/receipt.pdf` | fees:read — money receipt |
 | GET | `/fees/dues?month=&class_id=&section_id=` | fees:read — due list + totals |
-| GET | `/fees/collections?from=&to=` | fees:read — by day and by method |
+| GET | `/fees/collections?from=&to=&format=` | fees:read — by day and by method; `format=csv` downloads it for Excel |
 | GET | `/fees/statements/{enrollmentId}` | fees:read |
 
 Permissions: `fees:read`, `fees:write`, `payments:write` (admin, accountant); `fees:waive` (admin only).
@@ -63,6 +63,15 @@ Teachers have none of these.
   counts), `invoice.discount`, `invoice.cancel`, `payment.create`.
 - Due list = unpaid + partial invoices; totals are for all pages. Collection report days are Asia/Dhaka days; the
   range is at most 366 days. Statements list cancelled invoices but leave them out of the totals.
+
+## Collection report CSV
+
+`GET /fees/collections?from=&to=&format=csv` streams the same report for
+Excel: a UTF-8 BOM first (Bangla names show properly), one row per payment
+(`paid_at` in Dhaka time, `amount_taka` as a plain decimal such as `1500.50`,
+written from poisha with integer arithmetic), then a `TOTAL` row with the
+payment count and the sum. The file is `collections-<from>-to-<to>.csv`, or
+`collections-<day>.csv` for a single day. Any other `format` is 422.
 
 ## Money receipt PDF
 

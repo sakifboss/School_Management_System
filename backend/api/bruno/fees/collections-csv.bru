@@ -1,0 +1,15 @@
+meta {
+  name: collections-csv
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/v1/fees/collections?from={{month}}-01&to={{month}}-28&format=csv
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

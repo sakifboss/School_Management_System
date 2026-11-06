@@ -2802,15 +2802,34 @@ paths:
       tags: [fees]
       operationId: feeCollections
       summary: Collection report for a date range (Dhaka days)
-      description: "Permission: `fees:read`. `from` and `to` default to today; the range is at most 366 days."
+      description: |
+        Permission: `fees:read`. `from` and `to` default to today; the range is at most 366 days.
+        `format=csv` downloads the same report as a UTF-8 CSV for Excel (BOM
+        first, so Bangla names show properly), named
+        `collections-<from>-to-<to>.csv` (`collections-<day>.csv` for one day):
+        one row per payment (`receipt_no, paid_at` in Dhaka time, student,
+        class, section, roll, `invoice_no, method, reference, amount_taka`
+        as a plain decimal like `1500.50`), then a `TOTAL` row.
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv], default: json } }
       responses:
         "200":
-          description: Collections
+          description: Collections (JSON, or CSV with format=csv)
+          headers:
+            Content-Disposition:
+              description: Only with format=csv
+              schema: { type: string }
+              example: attachment; filename=collections-2026-03-01-to-2026-03-31.csv
           content:
+            text/csv:
+              schema: { type: string }
+              example: |
+                receipt_no,paid_at,student_code,name,name_bn,class,section,roll,invoice_no,method,reference,amount_taka
+                RCP-2026-000001,2026-03-05 10:30,20260001,Rafiq Islam,রফিক ইসলাম,Class 6,A,1,INV-202603-0001,cash,,1500.00
+                TOTAL,,,payments: 1,,,,,,,,1500.00
             application/json:
               schema:
                 type: object
