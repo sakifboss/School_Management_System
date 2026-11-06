@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — API: collection report CSV
+- `GET /fees/collections?format=csv`: the collection report as an Excel-friendly CSV (UTF-8 BOM, Dhaka times, plain decimal taka, TOTAL row), named `collections-<from>-to-<to>.csv`. Unit and handler tests, openapi example, Bruno request.
+
 ### Added — WEB 7: Fees
 - Collect-fee counter: search a student → statement and dues (oldest first, invoice lines and payments on demand) → pay one invoice (taka input with Bangla digits and commas, partial allowed, inline "more than the due" check, cash / bank with reference) → receipt with PDF download; each step in the URL.
 - Discount / waiver and cancel (with audited reasons) for `fees:waive`; a settled-elsewhere invoice (`invoice_closed`) refreshes the dues.

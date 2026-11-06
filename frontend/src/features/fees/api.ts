@@ -137,7 +137,10 @@ export function duesQuery(params: DuesParams) {
 export function collectionsQuery(from: string, to: string) {
   return queryOptions({
     queryKey: feeKeys.collections(from, to),
-    queryFn: async () => unwrap(await api.GET('/api/v1/fees/collections', { params: { query: { from, to } } })),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/fees/collections', { params: { query: { from, to, format: 'json' } } }),
+      ) as Collections,
     placeholderData: keepPreviousData,
   })
 }

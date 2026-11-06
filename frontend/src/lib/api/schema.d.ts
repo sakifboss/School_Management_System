@@ -1698,6 +1698,12 @@ export interface paths {
         /**
          * Collection report for a date range (Dhaka days)
          * @description Permission: `fees:read`. `from` and `to` default to today; the range is at most 366 days.
+         *     `format=csv` downloads the same report as a UTF-8 CSV for Excel (BOM
+         *     first, so Bangla names show properly), named
+         *     `collections-<from>-to-<to>.csv` (`collections-<day>.csv` for one day):
+         *     one row per payment (`receipt_no, paid_at` in Dhaka time, student,
+         *     class, section, roll, `invoice_no, method, reference, amount_taka`
+         *     as a plain decimal like `1500.50`), then a `TOTAL` row.
          */
         get: operations["feeCollections"];
         put?: never;
@@ -7650,6 +7656,7 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                format?: "json" | "csv";
             };
             header?: never;
             path?: never;
@@ -7657,12 +7664,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Collections */
+            /** @description Collections (JSON, or CSV with format=csv) */
             200: {
                 headers: {
+                    /**
+                     * @description Only with format=csv
+                     * @example attachment; filename=collections-2026-03-01-to-2026-03-31.csv
+                     */
+                    "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example receipt_no,paid_at,student_code,name,name_bn,class,section,roll,invoice_no,method,reference,amount_taka
+                     *     RCP-2026-000001,2026-03-05 10:30,20260001,Rafiq Islam,রফিক ইসলাম,Class 6,A,1,INV-202603-0001,cash,,1500.00
+                     *     TOTAL,,,payments: 1,,,,,,,,1500.00
+                     */
+                    "text/csv": string;
                     "application/json": {
                         /** Format: date */
                         from: string;
