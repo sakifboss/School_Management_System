@@ -19,6 +19,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/config"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/db"
@@ -99,6 +100,7 @@ func run() error {
 	examsSvc := exams.NewService(exams.Deps{Pool: pool, Academics: academicsSvc, Students: studentsSvc, Scope: staffSvc})
 	feesSvc := fees.NewService(fees.Deps{Pool: pool, Academics: academicsSvc, Students: studentsSvc})
 	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: staffSvc, Store: store})
+	timetableSvc := timetable.NewService(timetable.Deps{Pool: pool, Academics: academicsSvc, Staff: staffSvc})
 
 	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
@@ -128,6 +130,9 @@ func run() error {
 			}
 			if err := seedNotices(ctx, academicsSvc, noticesSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed notices: %w", err)
+			}
+			if err := seedTimetable(ctx, staffSvc, timetableSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed timetable: %w", err)
 			}
 		}
 		for _, du := range ds.users {
