@@ -898,6 +898,160 @@ export async function mockDashboardAndNoticesApi(page: Page) {
 }
 
 /**
+ * A section routine to drag classes around in: Class 6 A and B, two periods
+ * and a tiffin, Karim teaching Mathematics in 6A (Sunday 1st) and 6B (Sunday
+ * 2nd). Moves are checked for teacher / section clashes like the API does.
+ */
+export async function mockTimetableApi(page: Page) {
+  const now = '2026-01-01T00:00:00Z'
+  const u = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const secA = { id: u(1), class_id: 'c-6', name: 'A', capacity: null, created_at: now, updated_at: now }
+  const secB = { id: u(2), class_id: 'c-6', name: 'B', capacity: null, created_at: now, updated_at: now }
+  const klass = {
+    id: 'c-6',
+    name: 'Class 6',
+    numeric_level: 6,
+    sections: [secA, secB],
+    created_at: now,
+    updated_at: now,
+  }
+  const year = {
+    id: 'y-2026',
+    name: '2026',
+    start_date: '2026-01-01',
+    end_date: '2026-12-31',
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+  }
+  const periods = [
+    {
+      id: u(11),
+      name: '1st period',
+      start_time: '08:00',
+      end_time: '08:45',
+      is_break: false,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: u(12),
+      name: '2nd period',
+      start_time: '08:45',
+      end_time: '09:30',
+      is_break: false,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: u(13),
+      name: 'Tiffin',
+      start_time: '09:30',
+      end_time: '10:00',
+      is_break: true,
+      created_at: now,
+      updated_at: now,
+    },
+  ]
+  const entry = (id: number, day: string, p: (typeof periods)[number], sec: typeof secA) => ({
+    id: u(id),
+    academic_year_id: year.id,
+    day,
+    period_id: p.id,
+    period_name: p.name,
+    start_time: p.start_time,
+    end_time: p.end_time,
+    class_id: klass.id,
+    class_name: klass.name,
+    section_id: sec.id,
+    section_name: sec.name,
+    subject_id: 'sub-109',
+    subject_code: '109',
+    subject_name: 'Mathematics',
+    staff_id: 'st-karim',
+    staff_name: 'Karim Hossain',
+    room_id: null as string | null,
+    room_name: '',
+  })
+  const db = {
+    entries: [entry(21, 'sun', periods[0]!, secA), entry(22, 'sun', periods[1]!, secB)],
+    puts: [] as unknown[],
+  }
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const page1 = <T>(data: T[]) => ({ data, meta: { page: 1, page_size: 100, total: data.length, total_pages: 1 } })
+  const dayName: Record<string, string> = {
+    sat: 'Saturday',
+    sun: 'Sunday',
+    mon: 'Monday',
+    tue: 'Tuesday',
+    wed: 'Wednesday',
+    thu: 'Thursday',
+  }
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname
+    const method = req.method()
+    if (path === '/api/v1/academic-years') return route.fulfill(json(200, page1([year])))
+    if (path === '/api/v1/classes') return route.fulfill(json(200, page1([klass])))
+    if (path === '/api/v1/staff/me')
+      return route.fulfill(json(404, { error: { code: 'not_staff', message: 'not staff', details: {} } }))
+    if (path === '/api/v1/staff') return route.fulfill(json(200, page1([])))
+    if (path === '/api/v1/rooms') return route.fulfill(json(200, { data: [] }))
+    if (path === '/api/v1/timetable') {
+      const sec = [secA, secB].find((x) => x.id === url.searchParams.get('section_id')) ?? secA
+      return route.fulfill(
+        json(200, {
+          academic_year_id: year.id,
+          kind: 'section',
+          id: sec.id,
+          name: `Class 6 · ${sec.name}`,
+          days: ['sat', 'sun', 'mon', 'tue', 'wed', 'thu'],
+          periods,
+          entries: db.entries.filter((e) => e.section_id === sec.id),
+        }),
+      )
+    }
+    const target = db.entries.find((e) => path === `/api/v1/timetable/entries/${e.id}`)
+    if (target && method === 'PUT') {
+      const b = req.postDataJSON() as { day: string; period_id: string }
+      db.puts.push(b)
+      const busy = db.entries.find(
+        (e) => e.id !== target.id && e.day === b.day && e.period_id === b.period_id && e.staff_id === target.staff_id,
+      )
+      if (busy) {
+        const message = `Karim Hossain already teaches Class 6 · ${busy.section_name} (Mathematics) on ${dayName[busy.day]}, ${busy.period_name}`
+        return route.fulfill(
+          json(409, {
+            error: {
+              code: 'timetable_clash',
+              message,
+              details: { conflicts: [{ kind: 'teacher', message, entry: busy }] },
+            },
+          }),
+        )
+      }
+      const p = periods.find((x) => x.id === b.period_id)!
+      Object.assign(target, {
+        day: b.day,
+        period_id: p.id,
+        period_name: p.name,
+        start_time: p.start_time,
+        end_time: p.end_time,
+      })
+      return route.fulfill(json(200, target))
+    }
+    return route.fallback()
+  })
+  return { db, secA }
+}
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.
