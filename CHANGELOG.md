@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — free demo deployment
+- `docs/DEPLOY-FREE.md`: the MVP online for free with no card: web app on Vercel (`frontend/vercel.json`, `/api` proxied so the login cookie stays same-site), API on Render (`render.yaml` Blueprint), Postgres on Neon; demo data seeded from a PC; limits and moving to a server later.
+- `MIGRATE_ON_START=true` applies the embedded migrations when the API starts (hosts without a release step).
+
+### Changed — API settings
+- `REDIS_URL` and `CHROME_URL` are optional: unset or empty turns Redis off (`/readyz` skips it) and PDFs off (503 `pdf_unavailable`). Before, an empty value fell back to localhost.
+
+### Fixed — demo seed
+- `go run ./cmd/seed` failed on an empty database ("find user admin@dms.edu.bd: not_found"): the staff seed looked for logins that were created later. Logins are now created first, so a fresh database (e.g. Neon) seeds in one go.
+
 ### Added — WEB 9: Timetable
 - Routine grid (days × periods, breaks shaded) by section, teacher or room, with the routine PDF; a teacher opens on their own week.
 - Drag and drop with dnd-kit (mouse, touch, keyboard) to move a class, plus add / change / move / remove dialogs (the assigned teacher is suggested); the API decides clashes, and a refused move stays put while the slot it aimed at shows each conflict in bn / en from `details.conflicts`.
