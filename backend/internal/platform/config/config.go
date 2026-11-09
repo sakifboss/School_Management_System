@@ -18,8 +18,11 @@ type Config struct {
 
 	DatabaseURL string `env:"DATABASE_URL,required"`
 	DBMaxConns  int32  `env:"DB_MAX_CONNS" envDefault:"10"`
+	// MigrateOnStart applies the embedded migrations before serving (hosts
+	// without a separate release step, e.g. Render free).
+	MigrateOnStart bool `env:"MIGRATE_ON_START" envDefault:"false"`
 
-	RedisURL string `env:"REDIS_URL" envDefault:"redis://localhost:16379/0"`
+	RedisURL string `env:"REDIS_URL"` // empty: no Redis (nothing needs it yet; /readyz skips it)
 
 	// Comma-separated exact origins allowed by CORS, e.g.
 	// "http://localhost:15173,https://app.example.com".
@@ -39,7 +42,7 @@ type Config struct {
 
 	// ChromeURL is the DevTools endpoint of headless Chrome used for PDFs
 	// (docker-compose service headless-shell). Empty disables PDF endpoints.
-	ChromeURL string `env:"CHROME_URL" envDefault:"ws://localhost:19222"`
+	ChromeURL string `env:"CHROME_URL"` // empty: PDFs answer 503 pdf_unavailable
 
 	// StorageDir is where uploaded files are kept (local disk storage).
 	StorageDir string `env:"STORAGE_DIR" envDefault:"storage"`

@@ -12,8 +12,9 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/migrations"
 )
 
-// MigrateUp applies all embedded migrations. It is used by tests; in normal
-// development `make migrate-up` (the migrate CLI) does the same thing.
+// MigrateUp applies all embedded migrations. Tests use it, and the API runs it
+// at start with MIGRATE_ON_START=true; in development `make migrate-up` (the
+// migrate CLI) does the same thing.
 func MigrateUp(databaseURL string) error {
 	src, err := iofs.New(migrations.FS, ".")
 	if err != nil {

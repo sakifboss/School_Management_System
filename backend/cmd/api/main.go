@@ -44,18 +44,33 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Hosts without a release step (Render free) migrate here, before serving.
+	if cfg.MigrateOnStart {
+		if err := db.MigrateUp(cfg.DatabaseURL); err != nil {
+			return err
+		}
+		log.Info("migrations applied")
+	}
+
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL, cfg.DBMaxConns)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
-	redisOpts, err := redis.ParseURL(cfg.RedisURL)
-	if err != nil {
-		return fmt.Errorf("parse redis url: %w", err)
+	ready := map[string]server.Pinger{
+		"postgres": server.PingFunc(pool.Ping),
 	}
-	rdb := redis.NewClient(redisOpts)
-	defer func() { _ = rdb.Close() }()
+	// Redis is optional: nothing needs it yet, so a free host can leave it out.
+	if cfg.RedisURL != "" {
+		redisOpts, err := redis.ParseURL(cfg.RedisURL)
+		if err != nil {
+			return fmt.Errorf("parse redis url: %w", err)
+		}
+		rdb := redis.NewClient(redisOpts)
+		defer func() { _ = rdb.Close() }()
+		ready["redis"] = server.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() })
+	}
 
 	// ---- platform services shared by modules
 	tokens, err := auth.NewTokenIssuer(cfg.JWTSecret, cfg.AccessTokenTTL)
@@ -89,10 +104,7 @@ func run() error {
 		FrontendOrigins: cfg.FrontendOrigins,
 		CookieSecure:    cfg.CookieSecure,
 		EnableDocs:      cfg.IsDev(),
-		ReadyChecks: map[string]server.Pinger{
-			"postgres": pool,
-			"redis":    server.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
-		},
+		ReadyChecks:     ready,
 	})
 
 	srv := &http.Server{
