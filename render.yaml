@@ -1,0 +1,42 @@
+# Render Blueprint for the free demo deployment (docs/DEPLOY-FREE.md).
+# Render reads this file when you create a Blueprint from the repo.
+#
+# Free plan: 512 MB, sleeps after 15 minutes without requests (the first one
+# after that takes ~50 s), no persistent disk (uploaded files are lost on
+# restart). PDFs are off (no headless Chrome). Fine for a demo; for a real
+# school use one server with docker compose (Oracle Always Free / a VPS).
+services:
+  - type: web
+    name: school-management-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    branch: main
+    autoDeploy: true # every push to main redeploys
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: HTTP_ADDR
+        value: ":10000" # the port Render expects
+      - key: LOG_LEVEL
+        value: info
+      - key: MIGRATE_ON_START # no release step on the free plan: migrate when the API starts
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_MAX_CONNS
+        value: "5"
+      - key: JWT_SECRET
+        generateValue: true # a random secret, made once by Render
+      - key: DATABASE_URL # the Neon connection string (Dashboard -> Connect, pooling off)
+        sync: false
+      - key: FRONTEND_ORIGINS # https://<your-project>.vercel.app
+        sync: false
+      - key: FRONTEND_URL # same URL; used in password-reset links
+        sync: false
+      # REDIS_URL and CHROME_URL are left unset: Redis isn't needed yet and
+      # PDF downloads answer 503 pdf_unavailable (the app explains it).

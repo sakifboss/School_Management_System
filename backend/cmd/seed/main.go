@@ -107,6 +107,21 @@ func run() error {
 		if err != nil {
 			return err
 		}
+		// Logins first: the staff seed links staff records to them (on an empty
+		// database they must exist before seedStaff runs).
+		for _, du := range ds.users {
+			_, err := svc.CreateUser(ctx, authmod.CreateUserInput{
+				SchoolID: &schoolID, Email: du.email, Password: du.password, FullName: du.name, Roles: []string{du.role},
+			})
+			switch {
+			case errors.Is(err, authmod.ErrEmailTaken):
+				log.Info("user exists, skipped", "email", du.email)
+			case err != nil:
+				return fmt.Errorf("create user %s: %w", du.email, err)
+			default:
+				log.Info("user created", "email", du.email, "password", du.password, "role", du.role)
+			}
+		}
 		// Full academic structure only for the first demo school; the second
 		// stays empty so tenant isolation is easy to see by hand.
 		if i == 0 {
@@ -133,19 +148,6 @@ func run() error {
 			}
 			if err := seedTimetable(ctx, staffSvc, timetableSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed timetable: %w", err)
-			}
-		}
-		for _, du := range ds.users {
-			_, err := svc.CreateUser(ctx, authmod.CreateUserInput{
-				SchoolID: &schoolID, Email: du.email, Password: du.password, FullName: du.name, Roles: []string{du.role},
-			})
-			switch {
-			case errors.Is(err, authmod.ErrEmailTaken):
-				log.Info("user exists, skipped", "email", du.email)
-			case err != nil:
-				return fmt.Errorf("create user %s: %w", du.email, err)
-			default:
-				log.Info("user created", "email", du.email, "password", du.password, "role", du.role)
 			}
 		}
 	}

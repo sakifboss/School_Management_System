@@ -59,3 +59,8 @@ cd frontend
 npm ci
 npm run dev          # http://localhost:15173
 ```
+
+## Deploy
+
+- **Free demo** (no card): web app on Vercel, API on Render, database on Neon — step by step in
+  [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md). PDFs and kept uploads need a real server.
