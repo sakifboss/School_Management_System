@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB Teacher T1: Teacher panel menu, My profile, My classes, teacher dashboard
+- Teacher panel sidebar for teachers (without the admin dashboard): Dashboard, My profile, My classes, Class routine, Attendance, My students, Exams & results, Notices, Calendar, Settings. Fees, staff and academic settings are not in it (the API refuses them too). Admins keep the full menu.
+- My profile (`/profile`, also in the account menu): photo, name, ID, designation, status, read-only details and what the teacher teaches; phone, address and qualification saved with `PUT /staff/me` (field errors from the API on the form); add, change and remove the photo (JPEG / PNG / WebP up to 2 MB, checked before upload). A login without a staff record sees an empty state.
+- My classes (`/my-classes`): one card per section (class-teacher sections first) with subjects, head count, today's register status and shortcuts to attendance, students, routine and marks.
+- Teacher dashboard: welcome card with photo, designation, ID and subjects; classes today, sections, students and marks left; today's routine with the next class highlighted (or the next class day); this month's attendance per section; marks to enter per exam subject linking straight to its grid; upcoming exams.
+- Admin staff profile shows the photo; `staff:write` can set or remove it.
+- Tests: Teacher panel menu, My profile (save, API errors, photo upload / remove, wrong file type), My classes, admin photo, dashboard helpers and the new dashboard; a Playwright test (dashboard, edit profile with a photo, my classes).
+
 ### Added — Teacher T1 (API): My Profile, photos, teacher dashboard
 - Uploaded files are stored in Postgres (migration 14, table `stored_files`, `platform/storage.DB`) by default, so student documents, notice attachments and photos survive redeploys on hosts without a lasting disk (Render free). `STORAGE_DRIVER=local` keeps the disk store.
 - My Profile: `PUT /staff/me` changes the logged-in staff member's phone, address and qualification (audit `staff.self_update`); staff photos with `PUT/DELETE /staff/me/photo`, `GET /staff/{id}/photo` (own photo, or `staff:read`) and admin `PUT/DELETE /staff/{id}/photo`. JPEG/PNG/WebP up to 2 MB, type read from the bytes. Staff responses have `has_photo`.

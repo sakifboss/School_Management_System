@@ -7,6 +7,10 @@ import { DateText } from '@/components/common/date-text'
 import { MoneyText } from '@/components/common/money-text'
 import { Card, CardContent } from '@/components/ui/card'
 import { STATUS_STYLE } from '@/features/attendance/status-style'
+import { useMe } from '@/features/auth/api'
+import type { SchoolEvent } from '@/features/events/api'
+import { EventList } from '@/features/events/components/event-bits'
+import { hasPermission } from '@/lib/auth/permissions'
 import { formatDate } from '@/lib/format/dates'
 import { localizeDigits } from '@/lib/format/numerals'
 import { formatPercent } from '@/lib/format/percent'
@@ -182,5 +186,17 @@ export function FeesPeriodSummary({ p }: { p: AdminDashboard['fees_period'] }) {
         </ul>
       )}
     </div>
+  )
+}
+
+/** The next few events (at most 5, from the API); hidden without events:read. */
+export function UpcomingEvents({ events }: { events: SchoolEvent[] }) {
+  const { t } = useTranslation()
+  const { data: me } = useMe()
+  if (!hasPermission(me, 'events:read')) return null
+  return (
+    <Panel title={t('events.upcoming.title')} action={<SeeAll to="/calendar">{t('events.upcoming.all')}</SeeAll>}>
+      <EventList events={events} />
+    </Panel>
   )
 }

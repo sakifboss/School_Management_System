@@ -6,6 +6,9 @@ import {
   History,
   Presentation,
   ClipboardCheck,
+  School,
+  Settings,
+  UserRound,
   Wallet,
   GraduationCap,
   House,
@@ -16,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { hasPermission } from '@/lib/auth/permissions'
 import type en from '@/locales/en.json'
 
 export type NavItem = {
@@ -49,6 +53,37 @@ export const appNav: NavItem[] = [
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
   { to: '/activity', labelKey: 'nav.activity', icon: History, permission: 'audit:read' },
 ]
+
+/**
+ * Teacher panel sidebar (Teacher_Panel_Feature_List): the teacher's own
+ * work only. Fees, staff management and academic settings are not in it
+ * (and the API refuses them: teachers lack those permissions).
+ */
+export const teacherNav: NavItem[] = [
+  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/profile', labelKey: 'nav.myProfile', icon: UserRound },
+  { to: '/my-classes', labelKey: 'nav.myClasses', icon: School },
+  { to: '/timetable', labelKey: 'nav.routine', icon: CalendarDays, permission: 'timetable:read' },
+  { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
+  { to: '/students', labelKey: 'nav.myStudents', icon: Users, permission: 'students:read' },
+  { to: '/exams', labelKey: 'nav.examsResults', icon: NotebookPen, permission: 'exams:read' },
+  { to: '/notices', labelKey: 'nav.notices', icon: Megaphone, permission: 'notices:read' },
+  { to: '/calendar', labelKey: 'nav.calendar', icon: CalendarRange, permission: 'events:read' },
+  { to: '/account/password', labelKey: 'nav.settings', icon: Settings },
+]
+
+type Me = Parameters<typeof hasPermission>[0]
+
+/** Teachers (without the admin dashboard) get the Teacher panel menu; everyone else the full one. */
+export function isTeacherPanel(me: Me): boolean {
+  return !!me && me.roles.includes('teacher') && !hasPermission(me, 'dashboard:admin')
+}
+
+/** The sidebar items this user may open (UX only; the API checks every request). */
+export function navFor(me: Me): NavItem[] {
+  const items = isTeacherPanel(me) ? teacherNav : appNav
+  return items.filter((item) => !item.permission || hasPermission(me, item.permission))
+}
 
 /**
  * The item for the current page: the one whose path matches (the path or

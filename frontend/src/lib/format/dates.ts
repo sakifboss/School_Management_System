@@ -38,6 +38,11 @@ export function formatDateTime(value: string | Date, lang: string): string {
   return localizeDigits(format(toDhaka(value), 'd MMM yyyy, h:mm a', { locale: localeFor(lang) }), lang)
 }
 
+/** "Sunday, 15 Mar" / "রবিবার, ১৫ মার্চ" for a calendar date (e.g. the next class day). */
+export function formatDayDate(value: string | Date, lang: string): string {
+  return localizeDigits(format(toDhaka(value), 'EEEE, d MMM', { locale: localeFor(lang) }), lang)
+}
+
 /** "March 2026" / "মার্চ ২০২৬" for a "2026-03" month or a date. */
 export function formatMonth(value: string | Date, lang: string): string {
   const v = typeof value === 'string' && /^\d{4}-\d{2}$/.test(value) ? `${value}-01` : value

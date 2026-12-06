@@ -11,6 +11,7 @@ export type StaffProfile = components['schemas']['StaffProfile']
 export type TeacherAssignment = components['schemas']['TeacherAssignment']
 export type ClassTeacher = components['schemas']['ClassTeacher']
 export type StaffType = Staff['staff_type']
+export type ContactInput = components['schemas']['StaffContactRequest']
 
 export type StaffListParams = NonNullable<paths['/api/v1/staff']['get']['parameters']['query']>
 export type AssignmentParams = NonNullable<paths['/api/v1/teacher-assignments']['get']['parameters']['query']>
@@ -33,6 +34,9 @@ export const staffKeys = {
   assignmentList: (params: AssignmentParams) => [...staffKeys.assignments(), params] as const,
   classTeachers: () => [...staffKeys.all, 'class-teachers'] as const,
   classTeacherList: (yearId: string | undefined) => [...staffKeys.classTeachers(), yearId ?? 'active'] as const,
+  me: () => [...staffKeys.all, 'me'] as const,
+  photos: () => [...staffKeys.all, 'photo'] as const,
+  photo: (id: string) => [...staffKeys.photos(), id] as const,
 }
 
 // ---------------------------------------------------------------- queries
@@ -145,6 +149,115 @@ export function useCreateStaffAccount(id: string) {
     mutationFn: async (body: AccountInput) =>
       unwrap(await api.POST('/api/v1/staff/{id}/account', { params: { path: { id } }, body })),
     onSuccess: () => invalidatePerson(qc, id),
+  })
+}
+
+// ---------------------------------------------------------------- my profile and photos
+
+/** Photo types and size the API accepts (it checks the bytes, this only saves a round trip). */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const MAX_PHOTO_BYTES = 2 << 20
+
+/** Reads a Blob as a data: URL (an <img src> that needs no cleanup, unlike object URLs). */
+function toDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.onerror = () => reject(r.error ?? new Error('could not read the photo'))
+    r.readAsDataURL(blob)
+  })
+}
+
+/**
+ * A staff photo as a data: URL. GET /staff/{id}/photo needs the Bearer
+ * token, so an <img src> can't point at the API directly. Photos are at
+ * most 2 MB, so keeping the encoded copy in the query cache is fine.
+ */
+export function staffPhotoQuery(id: string) {
+  return queryOptions({
+    queryKey: staffKeys.photo(id),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/staff/{id}/photo', {
+        params: { path: { id } },
+        parseAs: 'blob',
+      })
+      unwrap({ data, error, response })
+      return toDataUrl(data as Blob)
+    },
+    staleTime: 5 * 60_000, // the API caches it for 5 minutes too
+    retry: false,
+  })
+}
+
+/** My record changed: my profile, the dashboard header and (for admins) the staff pages. */
+function invalidateMe(qc: ReturnType<typeof useQueryClient>, id: string, photo = false) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: staffKeys.me() }),
+    qc.invalidateQueries({ queryKey: ['dashboard', 'teacher'] }),
+    invalidatePerson(qc, id),
+    photo ? qc.invalidateQueries({ queryKey: staffKeys.photo(id) }) : undefined,
+  ])
+}
+
+/** PUT /staff/me: the fields a staff member may change themselves. */
+export function useUpdateMyContact() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: ContactInput) => unwrap(await api.PUT('/api/v1/staff/me', { body })),
+    onSuccess: (p) => invalidateMe(qc, p.id),
+  })
+}
+
+export function useUploadMyPhoto() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return unwrap(
+        await api.PUT('/api/v1/staff/me/photo', {
+          // openapi-fetch sends FormData as-is (the browser sets the boundary).
+          body: form as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      )
+    },
+    onSuccess: (s) => invalidateMe(qc, s.id, true),
+  })
+}
+
+export function useDeleteMyPhoto() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/v1/staff/me/photo')),
+    onSuccess: (s) => invalidateMe(qc, s.id, true),
+  })
+}
+
+/** An admin sets someone else's photo (staff:write). */
+export function useSetStaffPhoto(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return unwrap(
+        await api.PUT('/api/v1/staff/{id}/photo', {
+          params: { path: { id } },
+          body: form as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      )
+    },
+    onSuccess: () => invalidateMe(qc, id, true),
+  })
+}
+
+export function useDeleteStaffPhoto(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/v1/staff/{id}/photo', { params: { path: { id } } })),
+    onSuccess: () => invalidateMe(qc, id, true),
   })
 }
 

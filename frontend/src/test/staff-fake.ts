@@ -45,6 +45,10 @@ export function fakeStaffApi() {
     /** Emails that already have a login (POST account -> 409 email_taken). */
     takenEmails: new Set<string>(['admin@dms.edu.bd']),
     calls: [] as string[],
+    /** The caller's own record for /staff/me (null = the login has no staff record). */
+    meId: null as string | null,
+    /** Uploaded photos by staff id. */
+    photos: new Map<string, File>(),
   }
 
   function addStaff(name: string, staff_type: Staff['staff_type'] = 'teacher', over: Partial<Staff> = {}) {
@@ -131,7 +135,62 @@ export function fakeStaffApi() {
   const codeUsed = (code: string, except?: string) =>
     db.staff.some((s) => s.employee_code === code.trim() && s.id !== except)
 
+  const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+  const setPhoto = async (s: Staff, request: Request) => {
+    const file = (await request.formData()).get('file') as File
+    db.calls.push(`PUT photo ${s.full_name} ${file.name}`)
+    if (!PHOTO_TYPES.includes(file.type))
+      return apiError(422, 'validation_failed', { file: 'must be a JPEG, PNG or WebP image' })
+    db.photos.set(s.id, file)
+    Object.assign(s, { has_photo: true })
+    return HttpResponse.json(s)
+  }
+  const clearPhoto = (s: Staff) => {
+    db.calls.push(`DELETE photo ${s.full_name}`)
+    db.photos.delete(s.id)
+    Object.assign(s, { has_photo: false })
+    return HttpResponse.json(s)
+  }
+  const me = () => db.staff.find((s) => s.id === db.meId)
+
   server.use(
+    // /staff/me first: in one server.use call the earlier handler wins over /staff/:id.
+    http.get(apiUrl('/api/v1/staff/me'), () => {
+      const s = me()
+      return s ? HttpResponse.json(profile(s)) : apiError(404, 'not_staff')
+    }),
+    http.put(apiUrl('/api/v1/staff/me'), async ({ request }) => {
+      const s = me()
+      if (!s) return apiError(404, 'not_staff')
+      const b = (await request.json()) as { phone?: string; address?: string; qualification?: string }
+      db.calls.push(`PUT me ${JSON.stringify(b)}`)
+      if ((b.phone ?? '').startsWith('999'))
+        return apiError(422, 'validation_failed', { phone: 'is not a phone number' })
+      Object.assign(s, b)
+      return HttpResponse.json(profile(s))
+    }),
+    http.put(apiUrl('/api/v1/staff/me/photo'), ({ request }) => {
+      const s = me()
+      return s ? setPhoto(s, request) : apiError(404, 'not_staff')
+    }),
+    http.delete(apiUrl('/api/v1/staff/me/photo'), () => {
+      const s = me()
+      return s ? clearPhoto(s) : apiError(404, 'not_staff')
+    }),
+    http.get(apiUrl('/api/v1/staff/:id/photo'), ({ params }) => {
+      const file = db.photos.get(String(params.id))
+      return file
+        ? new HttpResponse(file, { headers: { 'Content-Type': file.type } })
+        : apiError(404, 'photo_not_found')
+    }),
+    http.put(apiUrl('/api/v1/staff/:id/photo'), ({ request, params }) => {
+      const s = db.staff.find((x) => x.id === params.id)
+      return s ? setPhoto(s, request) : apiError(404, 'staff_not_found')
+    }),
+    http.delete(apiUrl('/api/v1/staff/:id/photo'), ({ params }) => {
+      const s = db.staff.find((x) => x.id === params.id)
+      return s ? clearPhoto(s) : apiError(404, 'staff_not_found')
+    }),
     http.get(apiUrl('/api/v1/staff'), ({ request }) => {
       const u = new URL(request.url)
       const p = (k: string) => u.searchParams.get(k) ?? undefined

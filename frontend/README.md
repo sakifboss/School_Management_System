@@ -242,6 +242,20 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **Sidebar**: Teachers, Calendar and Activity log; the current item is the most specific match of path and
   search params, so `/staff?staff_type=teacher` marks Teachers and `/staff` marks Staff.
 
+## Teacher T1: Teacher panel, My profile, My classes
+
+- **Teacher panel menu**: a teacher (role `teacher` without `dashboard:admin`) gets their own sidebar: Dashboard,
+  My profile, My classes, Class routine, Attendance, My students, Exams & results, Notices, Calendar, Settings.
+  No fees, staff or academic settings; the API enforces the same limits (and only the teacher's own sections).
+- **My profile** (`/profile`, also in the account menu): photo, name, ID, designation, read-only details from the
+  office and the subjects / class-teacher sections of this year. Phone, address and qualification are saved with
+  `PUT /staff/me`. The photo (JPEG / PNG / WebP, 2 MB at most) is uploaded as multipart and shown through
+  `GET /staff/{id}/photo` (fetched with the token, kept as a data URL in the query cache).
+- **My classes** (`/my-classes`): each section with subjects, head count and today's register status, and links
+  to attendance, students, routine and marks.
+- **Teacher dashboard**: welcome card, today's routine with the next class, this month's attendance per section,
+  marks to enter (each links to `/exams/$examId/marks?subject_id&section_id`), upcoming exams, notices, events.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

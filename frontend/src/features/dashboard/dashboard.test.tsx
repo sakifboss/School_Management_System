@@ -141,6 +141,48 @@ function teacherDashboard(body: unknown) {
   )
 }
 
+const SEC_A = '01927a00-0000-7000-8000-000000000020'
+const SEC_B = '01927a00-0000-7000-8000-000000000021'
+const EXAM = '01927d00-0000-7000-8000-000000000001'
+const SUBJ = '01927b00-0000-7000-8000-000000000009'
+
+/** A routine entry of Class 6 (TimetableEntry shape). */
+const entry = (id: string, start: string, end: string, subject: string, section: string) => ({
+  id,
+  academic_year_id: 'y',
+  day: 'tue' as const,
+  period_id: `p-${start}`,
+  period_name: start,
+  start_time: start,
+  end_time: end,
+  class_id: 'c6',
+  class_name: 'Class 6',
+  section_id: section === 'A' ? SEC_A : SEC_B,
+  section_name: section,
+  subject_id: SUBJ,
+  subject_code: '109',
+  subject_name: subject,
+  staff_id: 's1',
+  staff_name: 'Karim Hossain',
+  room_id: null,
+  room_name: '',
+})
+
+const emptyTeacherDay = {
+  date: '2026-03-10',
+  staff: { id: 's1', employee_code: 'T-001', full_name: 'Karim Hossain', designation: '', has_photo: false },
+  sections: [],
+  subjects: [],
+  draft_exams: [],
+  notices: [],
+  upcoming_events: [],
+  today_classes: [],
+  next_class: null,
+  upcoming_exams: [],
+  pending_marks: [],
+  attendance_month: [],
+}
+
 const stat = (label: string) => screen.getByText(label).closest('[data-slot="card"]') as HTMLElement
 
 describe('dashboard', () => {
@@ -203,16 +245,24 @@ describe('dashboard', () => {
     expect(await within(period).findByText('৳4,01,000.00')).toBeInTheDocument()
   })
 
-  it('teacher: own sections with attendance status and a link to mark, exams open for marks', async () => {
-    setup(['attendance:read', 'attendance:write', 'exams:read', 'notices:read'])
+  it('teacher: welcome card, today’s routine with the next class, sections to mark, pending marks', async () => {
+    setup(['attendance:read', 'attendance:write', 'exams:read', 'marks:write', 'notices:read'])
+    const math = entry('e1', '08:00', '08:45', 'Mathematics', 'A')
+    const english = entry('e2', '09:00', '09:45', 'English', 'B')
     teacherDashboard({
       date: '2026-03-10',
-      staff: { id: 's1', employee_code: 'T-001', full_name: 'Karim Hossain' },
+      staff: {
+        id: 's1',
+        employee_code: 'T-001',
+        full_name: 'Karim Hossain',
+        designation: 'Assistant Teacher',
+        has_photo: false,
+      },
       sections: [
         {
           class_id: 'c6',
           class_name: 'Class 6',
-          section_id: '01927a00-0000-7000-8000-000000000020',
+          section_id: SEC_A,
           section_name: 'A',
           class_teacher: true,
           enrolled: 3,
@@ -222,7 +272,7 @@ describe('dashboard', () => {
         {
           class_id: 'c6',
           class_name: 'Class 6',
-          section_id: '01927a00-0000-7000-8000-000000000021',
+          section_id: SEC_B,
           section_name: 'B',
           class_teacher: false,
           enrolled: 2,
@@ -234,40 +284,123 @@ describe('dashboard', () => {
         {
           class_id: 'c6',
           class_name: 'Class 6',
-          section_id: 's',
+          section_id: SEC_A,
           section_name: 'A',
           subject_id: 'm',
           subject_code: '109',
           subject_name: 'Mathematics',
         },
-      ],
-      draft_exams: [
         {
-          id: '01927d00-0000-7000-8000-000000000001',
+          class_id: 'c6',
+          class_name: 'Class 6',
+          section_id: SEC_B,
+          section_name: 'B',
+          subject_id: 'e',
+          subject_code: '107',
+          subject_name: 'English',
+        },
+      ],
+      draft_exams: [],
+      notices: [notice],
+      upcoming_events: [],
+      today_classes: [math, english],
+      next_class: { date: '2026-03-10', entry: english },
+      upcoming_exams: [
+        {
+          id: EXAM,
           name: 'Half Yearly',
           class_id: 'c6',
           class_name: 'Class 6',
-          start_date: null,
+          start_date: '2026-06-01',
+          end_date: '2026-06-10',
+          status: 'draft',
         },
       ],
-      notices: [notice],
+      pending_marks: [
+        {
+          exam_id: EXAM,
+          exam_name: 'Half Yearly',
+          class_name: 'Class 6',
+          section_id: SEC_A,
+          section_name: 'A',
+          exam_subject_id: 'es1',
+          subject_id: SUBJ,
+          subject_name: 'Mathematics',
+          expected: 3,
+          entered: 1,
+        },
+      ],
+      attendance_month: [
+        {
+          section_id: SEC_A,
+          class_name: 'Class 6',
+          section_name: 'A',
+          counts: { present: 37, absent: 3, late: 0, leave: 0 },
+          percentage: 92.5,
+        },
+      ],
     })
     renderApp('/')
-    const a = (await screen.findByText('Class 6 · A')).closest('li')!
+
+    // Welcome card: name, designation, ID, subjects; shortcuts.
+    expect(await screen.findByText('Welcome, Karim Hossain')).toBeInTheDocument()
+    expect(screen.getByText('Assistant Teacher')).toBeInTheDocument()
+    expect(screen.getByText('T-001')).toBeInTheDocument()
+    expect(screen.getByText('Mathematics, English')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'My profile' })[0]).toHaveAttribute('href', '/profile')
+    expect(stat('Classes today')).toHaveTextContent('2')
+    expect(stat('My students')).toHaveTextContent('5')
+    expect(stat('Marks left to enter')).toHaveTextContent('2')
+
+    // Today's routine: the 08:00 class is done, the 09:00 one is next.
+    const routine = screen.getByRole('region', { name: "Today's classes" })
+    const rows = within(routine).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('08:00–08:45Mathematics · Class 6 · ADone')
+    expect(rows[1]).toHaveAttribute('aria-current', 'time')
+    expect(within(rows[1]!).getByText('Next')).toBeInTheDocument()
+
+    // Sections today: as before.
+    const sections = screen.getByRole('region', { name: 'Your sections today' })
+    const a = within(sections).getByText('Class 6 · A').closest('li')!
     expect(within(a).getByText('Class teacher')).toBeInTheDocument()
     expect(within(a).getByText('Absent 1')).toBeInTheDocument()
-    const b = screen.getByText('Class 6 · B').closest('li')!
+    const b = within(sections).getByText('Class 6 · B').closest('li')!
     expect(within(b).getByText('Attendance not marked yet')).toBeInTheDocument()
     expect(within(b).getByRole('link', { name: 'Mark attendance' })).toHaveAttribute(
       'href',
-      '/attendance?section_id=01927a00-0000-7000-8000-000000000021',
+      `/attendance?section_id=${SEC_B}`,
     )
     expect(screen.getByText('1 to mark')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Enter marks' })).toHaveAttribute(
+
+    // Pending marks open the right grid.
+    expect(screen.getByText('1 of 3 entered')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Enter marks: Mathematics, Class 6 · A' })).toHaveAttribute(
       'href',
-      '/exams/01927d00-0000-7000-8000-000000000001/marks',
+      `/exams/${EXAM}/marks?subject_id=${SUBJ}&section_id=${SEC_A}`,
     )
-    expect(screen.getByText(/Mathematics \(Class 6 · A\)/)).toBeInTheDocument()
+
+    // Month attendance and upcoming exams.
+    expect(screen.getByRole('meter', { name: 'Attendance this month, Class 6 · A' })).toHaveAttribute(
+      'aria-valuenow',
+      '92.5',
+    )
+    const exams = screen.getByRole('region', { name: 'Upcoming exams' })
+    expect(within(exams).getByRole('link', { name: 'Half Yearly' })).toHaveAttribute('href', `/exams/${EXAM}`)
+    expect(within(exams).getByText('1 Jun 2026 – 10 Jun 2026')).toBeInTheDocument()
+  })
+
+  it('teacher with no classes today sees the next class day', async () => {
+    setup(['attendance:read', 'notices:read'])
+    const next = entry('e3', '08:00', '08:45', 'Mathematics', 'A')
+    teacherDashboard({
+      ...emptyTeacherDay,
+      next_class: { date: '2026-03-14', entry: next },
+    })
+    renderApp('/')
+    expect(await screen.findByText('No classes today.')).toBeInTheDocument()
+    expect(screen.getByText('Next class: Saturday, 14 Mar, 08:00 · Mathematics · Class 6 · A')).toBeInTheDocument()
+    expect(screen.getByText('All marks are entered. Nothing is waiting.')).toBeInTheDocument()
+    expect(screen.getByText('No upcoming exams in your classes.')).toBeInTheDocument()
   })
 
   it('accountant: the fee snapshot with shortcuts to the counter', async () => {

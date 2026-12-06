@@ -4,7 +4,6 @@ import {
   Banknote,
   BookOpen,
   BriefcaseBusiness,
-  ClipboardCheck,
   GraduationCap,
   LayoutDashboard,
   NotebookPen,
@@ -16,22 +15,17 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { PageHeader } from '@/components/common/page-header'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { STATUS_STYLE } from '@/features/attendance/status-style'
 import { ActivityList } from '@/features/activity/components/activity-bits'
 import { useMe } from '@/features/auth/api'
-import type { SchoolEvent } from '@/features/events/api'
-import { EventList } from '@/features/events/components/event-bits'
 import { noticesQuery } from '@/features/notices/api'
 import { NoticeList } from '@/features/notices/components/notice-bits'
 import { hasPermission } from '@/lib/auth/permissions'
 import { formatDate } from '@/lib/format/dates'
 import { localizeDigits } from '@/lib/format/numerals'
-import { cn } from '@/lib/utils'
 
-import { accountantDashboardQuery, adminDashboardQuery, teacherDashboardQuery, type TeacherDashboard } from '../api'
+import { accountantDashboardQuery, adminDashboardQuery } from '../api'
 import {
   AttendanceTodayCard,
   FeesPeriodSummary,
@@ -40,8 +34,10 @@ import {
   RecentPayments,
   SeeAll,
   Stat,
+  UpcomingEvents,
 } from './dashboard-bits'
 import { FeePeriodForm } from './fee-period-form'
+import { TeacherDashboardView } from './teacher-dashboard'
 
 const route = getRouteApi('/_app/')
 
@@ -73,7 +69,7 @@ export function DashboardPage() {
         })}
       />
       {kind === 'admin' && <AdminDashboard />}
-      {kind === 'teacher' && <TeacherDashboardView />}
+      {kind === 'teacher' && <TeacherDashboardView fallback={<BoardOnly />} />}
       {kind === 'accountant' && <AccountantDashboard />}
       {kind === 'board' && <BoardOnly />}
       {kind === 'none' && (
@@ -173,119 +169,6 @@ function AdminDashboard() {
       >
         <RecentPayments payments={d.fees.recent_payments} />
       </Panel>
-    </div>
-  )
-}
-
-/** The next few events (at most 5, from the API); hidden without events:read. */
-function UpcomingEvents({ events }: { events: SchoolEvent[] }) {
-  const { t } = useTranslation()
-  const { data: me } = useMe()
-  if (!hasPermission(me, 'events:read')) return null
-  return (
-    <Panel title={t('events.upcoming.title')} action={<SeeAll to="/calendar">{t('events.upcoming.all')}</SeeAll>}>
-      <EventList events={events} />
-    </Panel>
-  )
-}
-
-function TeacherDashboardView() {
-  const q = useQuery(teacherDashboardQuery)
-  if (q.error) return <ErrorState onRetry={() => void q.refetch()} />
-  if (q.isPending) return <Loading />
-  // A login without a staff record (e.g. a librarian): just the board.
-  if (q.data === null) return <BoardOnly />
-  return <TeacherDay d={q.data} />
-}
-
-function TeacherDay({ d }: { d: TeacherDashboard }) {
-  const { t, i18n } = useTranslation()
-  const n = (v: number) => localizeDigits(v, i18n.language)
-  const toMark = d.sections.filter((s) => !s.attendance_marked).length
-  return (
-    <div className="space-y-8">
-      <Panel
-        title={t('dashboard.teacher.sections')}
-        action={
-          toMark > 0 ? (
-            <Badge variant="destructive">{t('dashboard.teacher.toMark', { sections: n(toMark) })}</Badge>
-          ) : undefined
-        }
-      >
-        {d.sections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('dashboard.teacher.noSections')}</p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {d.sections.map((s) => {
-              return (
-                <li key={s.section_id} className="space-y-2 rounded-lg border p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-medium">
-                      {s.class_name} · {s.section_name}
-                    </span>
-                    {s.class_teacher && <Badge variant="secondary">{t('dashboard.teacher.classTeacher')}</Badge>}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('dashboard.teacher.enrolled', { students: n(s.enrolled) })}
-                  </p>
-                  {s.attendance_marked ? (
-                    <ul className="flex flex-wrap gap-1 text-xs" aria-label={t('dashboard.attendance.counts')}>
-                      {(['present', 'absent', 'late', 'leave'] as const).map((k) => (
-                        <li key={k} className={cn('rounded-md border px-1.5 py-0.5', STATUS_STYLE[k])}>
-                          {t(`attendance.status.${k}`)} {n(s.counts[k])}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-amber-700 dark:text-amber-300">{t('dashboard.teacher.notMarked')}</p>
-                  )}
-                  <Button asChild size="sm" variant={s.attendance_marked ? 'outline' : 'default'}>
-                    <Link to="/attendance" search={{ section_id: s.section_id }}>
-                      <ClipboardCheck className="size-4" aria-hidden />
-                      {s.attendance_marked ? t('dashboard.teacher.openRegister') : t('dashboard.teacher.markNow')}
-                    </Link>
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Panel>
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <Panel title={t('dashboard.teacher.marksOpen')} action={<SeeAll to="/exams">{t('exams.title')}</SeeAll>}>
-          {d.draft_exams.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('dashboard.teacher.noDraftExams')}</p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {d.draft_exams.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-                  <span>
-                    <span className="font-medium">{e.name}</span>{' '}
-                    <span className="text-muted-foreground">· {e.class_name}</span>
-                  </span>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/exams/$examId/marks" params={{ examId: e.id }}>
-                      <NotebookPen className="size-4" aria-hidden />
-                      {t('exams.actions.enterMarks')}
-                    </Link>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {d.subjects.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {t('dashboard.teacher.subjects')}:{' '}
-              {d.subjects.map((s) => `${s.subject_name} (${s.class_name} · ${s.section_name})`).join(', ')}
-            </p>
-          )}
-        </Panel>
-        <Panel title={t('notices.board.title')} action={<SeeAll to="/notices">{t('dashboard.allNotices')}</SeeAll>}>
-          <NoticeList notices={d.notices} />
-        </Panel>
-      </div>
-      <UpcomingEvents events={d.upcoming_events} />
     </div>
   )
 }

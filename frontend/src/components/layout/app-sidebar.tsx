@@ -16,15 +16,15 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useMe } from '@/features/auth/api'
-import { hasPermission } from '@/lib/auth/permissions'
 
-import { appNav, currentNavItem } from './nav'
+import { currentNavItem, navFor } from './nav'
 
 export function AppSidebar() {
   const { t } = useTranslation()
   const { data: me } = useMe()
   // Only links the user may open (UX; the API still checks every request).
-  const items = appNav.filter((item) => !item.permission || hasPermission(me, item.permission))
+  // Teachers get their own, shorter menu (the Teacher panel).
+  const items = navFor(me)
   // Two items may share a path (Teachers = Staff filtered): mark only the most specific one.
   const location = useLocation()
   const current = currentNavItem(items, location.pathname, location.search as Record<string, unknown>)

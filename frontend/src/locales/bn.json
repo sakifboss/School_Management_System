@@ -23,7 +23,13 @@
     "timetable": "রুটিন",
     "teachers": "শিক্ষক",
     "calendar": "ক্যালেন্ডার",
-    "activity": "কার্যক্রম লগ"
+    "activity": "কার্যক্রম লগ",
+    "myProfile": "আমার প্রোফাইল",
+    "myClasses": "আমার শ্রেণি",
+    "routine": "ক্লাস রুটিন",
+    "myStudents": "আমার শিক্ষার্থী",
+    "examsResults": "পরীক্ষা ও ফলাফল",
+    "settings": "সেটিংস"
   },
   "theme": {
     "label": "থিম",
@@ -117,9 +123,33 @@
       "notMarked": "হাজিরা এখনো নেওয়া হয়নি",
       "markNow": "হাজিরা নিন",
       "openRegister": "রেজিস্টার খুলুন",
-      "marksOpen": "নম্বর দেওয়া চলছে এমন পরীক্ষা",
-      "noDraftExams": "আপনার শ্রেণিতে এখন কোনো পরীক্ষার নম্বর দেওয়া চলছে না।",
-      "subjects": "আপনার বিষয়"
+      "marksOpen": "যে নম্বর দেওয়া বাকি",
+      "subjects": "আপনার বিষয়",
+      "classesToday": "আজকের ক্লাস",
+      "mySections": "আমার শাখা",
+      "myStudents": "আমার শিক্ষার্থী",
+      "marksLeft": "বাকি নম্বর",
+      "marksLeftHint": "{{subjects}}টি পরীক্ষার বিষয়ে",
+      "welcome": "স্বাগতম, {{name}}",
+      "staffId": "কর্মচারী আইডি",
+      "todayClasses": "আজকের ক্লাস",
+      "fullRoutine": "পূর্ণ রুটিন",
+      "noClassesToday": "আজ কোনো ক্লাস নেই।",
+      "next": "পরবর্তী",
+      "done": "শেষ",
+      "nextClassOn": "পরের ক্লাস: {{day}}, {{time}} · {{subject}} · {{section}}",
+      "monthAttendance": "এ মাসের হাজিরা",
+      "monthlyReport": "মাসিক রিপোর্ট",
+      "monthAttendanceOf": "এ মাসের হাজিরা, {{section}}",
+      "noPendingMarks": "সব নম্বর দেওয়া হয়েছে। কিছু বাকি নেই।",
+      "entered": "{{expected}} জনের মধ্যে {{entered}} জনের নম্বর দেওয়া হয়েছে",
+      "enterMarksFor": "নম্বর দিন: {{subject}}, {{section}}",
+      "upcomingExams": "আসন্ন পরীক্ষা",
+      "noUpcomingExams": "আপনার শ্রেণিতে কোনো আসন্ন পরীক্ষা নেই।",
+      "examStatus": {
+        "draft": "নম্বর দেওয়া চলছে",
+        "published": "প্রকাশিত"
+      }
     },
     "recentActivity": "সাম্প্রতিক কার্যক্রম",
     "allActivity": "কার্যক্রম লগ",
@@ -649,7 +679,11 @@
       "user_already_linked": "এই লগইন অন্য একজন কর্মচারীর সাথে যুক্ত।",
       "subject_already_assigned": "এই শাখায় বিষয়টির শিক্ষক আগেই আছেন।",
       "class_teacher_not_found": "এই শাখার কোনো শ্রেণি শিক্ষক নেই।",
-      "no_active_academic_year": "কোনো শিক্ষাবর্ষ চালু নেই। একাডেমিক সেটিংসে একটি চালু করুন।"
+      "no_active_academic_year": "কোনো শিক্ষাবর্ষ চালু নেই। একাডেমিক সেটিংসে একটি চালু করুন।",
+      "not_staff": "আপনার লগইন কোনো কর্মচারী তথ্যের সাথে যুক্ত নয়।",
+      "photo_not_found": "কোনো ছবি নেই।",
+      "storage_unavailable": "ফাইল সংরক্ষণ এখন চালু নেই। পরে আবার চেষ্টা করুন।",
+      "payload_too_large": "ফাইলটি অনেক বড়।"
     }
   },
   "attendance": {
@@ -1426,5 +1460,43 @@
       "event_delete": "একটি ইভেন্ট মুছেছেন",
       "other": "{{action}} করেছেন"
     }
+  },
+  "profile": {
+    "title": "আমার প্রোফাইল",
+    "description": "আপনার কর্মচারী তথ্য, ছবি এবং এ বছর আপনি কী পড়ান।",
+    "notStaffTitle": "কর্মচারী তথ্য নেই",
+    "notStaffHint": "আপনার লগইন কোনো কর্মচারী তথ্যের সাথে যুক্ত নয়। স্কুল অফিসকে যুক্ত করতে বলুন।",
+    "contact": "যোগাযোগের তথ্য",
+    "contactHint": "এগুলো আপনি নিজেই বদলাতে পারেন। অন্য কিছু বদলাতে অফিসকে বলুন।",
+    "details": "বিস্তারিত",
+    "detailsHint": "স্কুল অফিস এগুলো সংরক্ষণ করে।",
+    "saved": "আপনার প্রোফাইল সংরক্ষণ হয়েছে।",
+    "photo": {
+      "hint": "JPEG, PNG বা WebP, সর্বোচ্চ ২ MB।",
+      "choose": "ছবি বাছাই করুন",
+      "add": "ছবি যোগ করুন",
+      "change": "ছবি বদলান",
+      "remove": "ছবি সরান",
+      "removeTitle": "ছবি সরাবেন?",
+      "removeHint": "এর বদলে {{name}}-এর নামের আদ্যক্ষর দেখাবে।",
+      "saved": "ছবি সংরক্ষণ হয়েছে।",
+      "removed": "ছবি সরানো হয়েছে।",
+      "badType": "একটি JPEG, PNG বা WebP ছবি বাছাই করুন।",
+      "tooLarge": "ছবিটি অনেক বড় (সর্বোচ্চ ২ MB)।"
+    }
+  },
+  "myClasses": {
+    "title": "আমার শ্রেণি",
+    "description": "এ বছর আপনি যে শাখাগুলোতে পড়ান বা শ্রেণি শিক্ষক।",
+    "emptyTitle": "এখনো কোনো শ্রেণি নেই",
+    "emptyHint": "এ বছর আপনি কোনো শাখায় নিযুক্ত নন। স্কুল অফিস বিষয় ও শ্রেণি শিক্ষক নির্ধারণ করে।",
+    "marked": "আজ হাজিরা নেওয়া হয়েছে",
+    "subjects": "এখানে আপনার বিষয়",
+    "noSubjects": "শুধু শ্রেণি শিক্ষক (কোনো বিষয় নেই)।",
+    "attendanceOf": "হাজিরা, {{section}}",
+    "studentsOf": "শিক্ষার্থী, {{section}}",
+    "routineOf": "রুটিন, {{section}}",
+    "marksOf": "নম্বর, {{section}}",
+    "marks": "নম্বর"
   }
 }

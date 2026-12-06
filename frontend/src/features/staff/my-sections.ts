@@ -10,7 +10,7 @@ import { staffKeys } from './api'
 
 /** The signed-in user's own staff record and duties (any staff user; 404 not_staff otherwise). */
 export const myStaffQuery = queryOptions({
-  queryKey: [...staffKeys.all, 'me'] as const,
+  queryKey: staffKeys.me(),
   queryFn: async () => {
     try {
       return unwrap(await api.GET('/api/v1/staff/me'))

@@ -23,7 +23,13 @@
     "timetable": "Timetable",
     "teachers": "Teachers",
     "calendar": "Calendar",
-    "activity": "Activity log"
+    "activity": "Activity log",
+    "myProfile": "My profile",
+    "myClasses": "My classes",
+    "routine": "Class routine",
+    "myStudents": "My students",
+    "examsResults": "Exams & results",
+    "settings": "Settings"
   },
   "theme": {
     "label": "Theme",
@@ -117,9 +123,33 @@
       "notMarked": "Attendance not marked yet",
       "markNow": "Mark attendance",
       "openRegister": "Open register",
-      "marksOpen": "Exams open for marks",
-      "noDraftExams": "No exam is open for marks in your classes.",
-      "subjects": "Your subjects"
+      "marksOpen": "Marks to enter",
+      "subjects": "Your subjects",
+      "classesToday": "Classes today",
+      "mySections": "My sections",
+      "myStudents": "My students",
+      "marksLeft": "Marks left to enter",
+      "marksLeftHint": "in {{subjects}} exam subject(s)",
+      "welcome": "Welcome, {{name}}",
+      "staffId": "Staff ID",
+      "todayClasses": "Today's classes",
+      "fullRoutine": "Full routine",
+      "noClassesToday": "No classes today.",
+      "next": "Next",
+      "done": "Done",
+      "nextClassOn": "Next class: {{day}}, {{time}} · {{subject}} · {{section}}",
+      "monthAttendance": "Attendance this month",
+      "monthlyReport": "Monthly report",
+      "monthAttendanceOf": "Attendance this month, {{section}}",
+      "noPendingMarks": "All marks are entered. Nothing is waiting.",
+      "entered": "{{entered}} of {{expected}} entered",
+      "enterMarksFor": "Enter marks: {{subject}}, {{section}}",
+      "upcomingExams": "Upcoming exams",
+      "noUpcomingExams": "No upcoming exams in your classes.",
+      "examStatus": {
+        "draft": "Marks open",
+        "published": "Published"
+      }
     },
     "recentActivity": "Recent activity",
     "allActivity": "Activity log",
@@ -649,7 +679,11 @@
       "user_already_linked": "That login is linked to another staff member.",
       "subject_already_assigned": "This subject already has a teacher in the section.",
       "class_teacher_not_found": "This section has no class teacher.",
-      "no_active_academic_year": "No academic year is active. Activate one in Academic settings."
+      "no_active_academic_year": "No academic year is active. Activate one in Academic settings.",
+      "not_staff": "Your login isn't linked to a staff record.",
+      "photo_not_found": "There is no photo.",
+      "storage_unavailable": "File storage isn't available right now. Try again later.",
+      "payload_too_large": "The file is too large."
     }
   },
   "attendance": {
@@ -1426,5 +1460,43 @@
       "event_delete": "deleted an event",
       "other": "did {{action}}"
     }
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Your staff record, photo and what you teach this year.",
+    "notStaffTitle": "No staff record",
+    "notStaffHint": "Your login isn't linked to a staff record. Ask the school office to link it.",
+    "contact": "Contact details",
+    "contactHint": "You can change these yourself. Ask the office to change anything else.",
+    "details": "Details",
+    "detailsHint": "Kept by the school office.",
+    "saved": "Your profile was saved.",
+    "photo": {
+      "hint": "JPEG, PNG or WebP, at most 2 MB.",
+      "choose": "Choose a photo",
+      "add": "Add photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "removeTitle": "Remove the photo?",
+      "removeHint": "{{name}}'s initials will show instead.",
+      "saved": "Photo saved.",
+      "removed": "Photo removed.",
+      "badType": "Choose a JPEG, PNG or WebP image.",
+      "tooLarge": "The photo is too large (2 MB at most)."
+    }
+  },
+  "myClasses": {
+    "title": "My classes",
+    "description": "The sections you teach or are class teacher of this year.",
+    "emptyTitle": "No classes yet",
+    "emptyHint": "You aren't assigned to any section this year. The school office assigns subjects and class teachers.",
+    "marked": "Attendance marked today",
+    "subjects": "Your subjects here",
+    "noSubjects": "Class teacher only (no subject).",
+    "attendanceOf": "Attendance, {{section}}",
+    "studentsOf": "Students, {{section}}",
+    "routineOf": "Routine, {{section}}",
+    "marksOf": "Marks, {{section}}",
+    "marks": "Marks"
   }
 }

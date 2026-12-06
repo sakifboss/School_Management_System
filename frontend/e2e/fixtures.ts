@@ -1151,6 +1151,171 @@ export async function mockEventsApi(page: Page) {
 }
 
 /**
+ * The Teacher panel T1 API for one teacher: the teacher dashboard and the
+ * self-service profile (GET/PUT /staff/me, PUT/DELETE /staff/me/photo,
+ * GET /staff/{id}/photo). Call it after mockAuthApi.
+ */
+export async function mockTeacherApi(page: Page) {
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const now = '2026-01-01T00:00:00Z'
+  const year = '00000000-0000-4000-8000-0000000000a1'
+  const sec = { a: '00000000-0000-4000-8000-0000000000c1', b: '00000000-0000-4000-8000-0000000000c2' }
+  const klass = '00000000-0000-4000-8000-0000000000b6'
+  const math = '00000000-0000-4000-8000-0000000000d9'
+  const staff = {
+    id: '00000000-0000-4000-8000-0000000000e1',
+    user_id: 'u1',
+    has_login: true,
+    employee_code: 'T-001',
+    full_name: 'Karim Hossain',
+    full_name_bn: 'করিম হোসেন',
+    staff_type: 'teacher',
+    designation: 'Assistant Teacher',
+    gender: 'male',
+    phone: '01711000000',
+    email: 'karim@dms.edu.bd',
+    date_of_birth: null,
+    joining_date: '2020-01-01',
+    nid: '',
+    qualification: 'B.Sc.',
+    address: '',
+    status: 'active',
+    has_photo: false,
+    created_at: now,
+    updated_at: now,
+  }
+  const assignment = {
+    id: 'as1',
+    staff_id: staff.id,
+    staff_name: staff.full_name,
+    academic_year_id: year,
+    class_id: klass,
+    class_name: 'Class 6',
+    section_id: sec.a,
+    section_name: 'A',
+    subject_id: math,
+    subject_code: '109',
+    subject_name: 'Mathematics',
+  }
+  const classTeacher = {
+    id: 'ct1',
+    staff_id: staff.id,
+    staff_name: staff.full_name,
+    academic_year_id: year,
+    class_id: klass,
+    class_name: 'Class 6',
+    section_id: sec.b,
+    section_name: 'B',
+  }
+  const entry = (id: string, start: string, end: string) => ({
+    id,
+    academic_year_id: year,
+    day: 'tue',
+    period_id: `p-${id}`,
+    period_name: start,
+    start_time: start,
+    end_time: end,
+    class_id: klass,
+    class_name: 'Class 6',
+    section_id: sec.a,
+    section_name: 'A',
+    subject_id: math,
+    subject_code: '109',
+    subject_name: 'Mathematics',
+    staff_id: staff.id,
+    staff_name: staff.full_name,
+    room_id: null,
+    room_name: 'Room 101',
+  })
+  const first = entry('t1', '08:00', '08:45')
+  const second = entry('t2', '13:00', '13:45')
+  const counts = { present: 0, absent: 0, late: 0, leave: 0 }
+  const db = { staff, puts: [] as unknown[], photo: null as Buffer | null }
+  const profile = () => ({ ...db.staff, assignments: [assignment], class_teacher_of: [classTeacher] })
+  const dashboard = () => ({
+    date: '2026-03-10',
+    staff: {
+      id: staff.id,
+      employee_code: staff.employee_code,
+      full_name: staff.full_name,
+      designation: staff.designation,
+      has_photo: db.staff.has_photo,
+    },
+    sections: [
+      {
+        class_id: klass,
+        class_name: 'Class 6',
+        section_id: sec.a,
+        section_name: 'A',
+        class_teacher: false,
+        enrolled: 32,
+        attendance_marked: false,
+        counts,
+      },
+      {
+        class_id: klass,
+        class_name: 'Class 6',
+        section_id: sec.b,
+        section_name: 'B',
+        class_teacher: true,
+        enrolled: 28,
+        attendance_marked: false,
+        counts,
+      },
+    ],
+    subjects: [assignment],
+    draft_exams: [],
+    notices: [],
+    upcoming_events: [],
+    today_classes: [first, second],
+    next_class: { date: '2026-03-10', entry: second },
+    upcoming_exams: [],
+    pending_marks: [],
+    attendance_month: [],
+  })
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    if (path === '/api/v1/dashboard/teacher') return route.fulfill(json(200, dashboard()))
+    if (path === '/api/v1/staff/me' && method === 'GET') return route.fulfill(json(200, profile()))
+    if (path === '/api/v1/staff/me' && method === 'PUT') {
+      const b = req.postDataJSON() as Record<string, string>
+      db.puts.push(b)
+      Object.assign(db.staff, b)
+      return route.fulfill(json(200, profile()))
+    }
+    if (path === '/api/v1/staff/me/photo' && method === 'PUT') {
+      db.photo = req.postDataBuffer()
+      db.staff.has_photo = true
+      return route.fulfill(json(200, db.staff))
+    }
+    if (path === '/api/v1/staff/me/photo' && method === 'DELETE') {
+      db.photo = null
+      db.staff.has_photo = false
+      return route.fulfill(json(200, db.staff))
+    }
+    if (path === `/api/v1/staff/${staff.id}/photo`)
+      return db.photo
+        ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX })
+        : route.fulfill(json(404, { error: { code: 'photo_not_found', message: 'no photo', details: {} } }))
+    return route.fallback()
+  })
+  return { db, sec }
+}
+
+/** A valid 1×1 PNG (so the browser can draw an uploaded "photo"). */
+export const PNG_1PX = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+/**
  * Every test fails if the page logs an uncaught error or a console.error
  * (e.g. a React warning). Chrome's own "Failed to load resource" lines for
  * expected 401/422 answers are not app errors and are ignored.
