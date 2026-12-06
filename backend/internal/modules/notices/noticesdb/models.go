@@ -69,6 +69,20 @@ type ClassTeacher struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
+type EmergencyContact struct {
+	ID        uuid.UUID  `json:"id"`
+	SchoolID  uuid.UUID  `json:"school_id"`
+	Name      string     `json:"name"`
+	NameBn    string     `json:"name_bn"`
+	Phone     string     `json:"phone"`
+	Category  string     `json:"category"`
+	Notes     string     `json:"notes"`
+	SortOrder int32      `json:"sort_order"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
+}
+
 type Enrollment struct {
 	ID             uuid.UUID  `json:"id"`
 	SchoolID       uuid.UUID  `json:"school_id"`

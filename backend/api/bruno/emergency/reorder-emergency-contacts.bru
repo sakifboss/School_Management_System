@@ -1,0 +1,23 @@
+meta {
+  name: reorder-emergency-contacts
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/v1/emergency-contacts/order
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"ids": ["{{contactId}}"]}
+}
+
+docs {
+  Put the ids of ALL the school's contacts in the new order (copy them from list-emergency-contacts). A missing or repeated id gets 422.
+}

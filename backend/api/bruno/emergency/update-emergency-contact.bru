@@ -1,0 +1,23 @@
+meta {
+  name: update-emergency-contact
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/emergency-contacts/{{contactId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "Mirpur Model Thana (OC)", "name_bn": "মিরপুর মডেল থানা", "phone": "01320-000000", "category": "police", "notes": ""}
+}
+
+docs {
+  Change the contact saved by create-emergency-contact; it keeps its place.
+}

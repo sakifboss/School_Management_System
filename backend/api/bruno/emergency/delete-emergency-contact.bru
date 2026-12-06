@@ -1,0 +1,19 @@
+meta {
+  name: delete-emergency-contact
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/emergency-contacts/{{contactId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  204; deleting again gives 404 contact_not_found.
+}

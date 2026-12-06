@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Emergency contacts (API)
+- `GET /emergency-contacts` for every role (`emergency:read`): the built-in country-wide numbers (999 national emergency, 1098 child helpline, 109 violence against women and children helpline) and the school's own numbers in the office's order.
+- Office (`emergency:write`, admin): `POST /emergency-contacts`, `PUT/DELETE /emergency-contacts/{id}`, `PUT /emergency-contacts/order`. Name, Bangla name, phone (3–15 digits), category (school, police, fire, hospital, ambulance, helpline, ...), notes; at most 50 per school; every change audited.
+- Migration 17 (`emergency_contacts`, the two permissions). Seed: the demo school's office number; local numbers are left for the office to add and check.
+- Unit, service and HTTP tests, openapi with examples (`schema.d.ts` regenerated), 6 Bruno requests, `docs/modules/emergency.md`.
+
 ### Added — Parent P2 (API): results, fees, notice board
 - Results: `GET /parent/children/{id}/results` (this year's published exams with GPA, grade and merit position), `/results/{examId}` (marksheet) and `/results/{examId}/marksheet.pdf`. Draft or unknown exams get 404 `result_not_found`.
 - Fees: `GET /parent/children/{id}/fees` (billed, paid, due and overdue over all the child's enrollments, every invoice with lines and payments) and `/payments/{paymentId}/receipt.pdf` (only for a payment on that child's invoices).
