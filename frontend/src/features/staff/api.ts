@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
+import { toDataUrl } from '@/lib/api/data-url'
 import { unwrap } from '@/lib/api/errors'
 import type { components, paths } from '@/lib/api/schema'
 
@@ -157,16 +158,6 @@ export function useCreateStaffAccount(id: string) {
 /** Photo types and size the API accepts (it checks the bytes, this only saves a round trip). */
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const MAX_PHOTO_BYTES = 2 << 20
-
-/** Reads a Blob as a data: URL (an <img src> that needs no cleanup, unlike object URLs). */
-function toDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader()
-    r.onload = () => resolve(String(r.result))
-    r.onerror = () => reject(r.error ?? new Error('could not read the photo'))
-    r.readAsDataURL(blob)
-  })
-}
 
 /**
  * A staff photo as a data: URL. GET /staff/{id}/photo needs the Bearer

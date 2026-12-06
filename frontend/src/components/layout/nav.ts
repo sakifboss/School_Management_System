@@ -105,5 +105,32 @@ export function currentNavItem(
   return matches.sort((a, b) => weight(b) - weight(a))[0]
 }
 
-/** Guardian / student portal bottom bar (WEB 10 fills it in). */
+/** Guardian / student portal menu before their panel exists (students until Student S1 web). */
 export const portalNav: NavItem[] = [{ to: '/portal', labelKey: 'nav.portalHome', icon: House }]
+
+/**
+ * Parents panel menu (Parents_Panel_Feature_List, Phase 1): only pages that
+ * exist. Results, exam schedule, fees, assignments, notices and messages
+ * join it in later phases, when their APIs exist.
+ */
+export const parentNav: NavItem[] = [
+  { to: '/portal', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/portal/children', labelKey: 'nav.myChildren', icon: Users },
+  { to: '/portal/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck },
+  { to: '/portal/routine', labelKey: 'nav.routine', icon: CalendarDays },
+  { to: '/portal/profile', labelKey: 'nav.myProfile', icon: UserRound },
+  { to: '/portal/password', labelKey: 'nav.settings', icon: Settings },
+]
+
+/** A guardian login (portal:guardian) gets the Parents panel. */
+export function isParentPanel(me: Me): boolean {
+  return hasPermission(me, 'portal:guardian')
+}
+
+/** The portal's menu for this user. */
+export function portalNavFor(me: Me): NavItem[] {
+  return isParentPanel(me) ? parentNav : portalNav
+}
+
+/** How many portal items fit the phone's bottom bar; the rest are in the menu. */
+export const BOTTOM_BAR_ITEMS = 4

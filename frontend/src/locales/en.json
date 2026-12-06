@@ -29,7 +29,8 @@
     "routine": "Class routine",
     "myStudents": "My students",
     "examsResults": "Exams & results",
-    "settings": "Settings"
+    "settings": "Settings",
+    "myChildren": "My children"
   },
   "theme": {
     "label": "Theme",
@@ -495,7 +496,14 @@
       "fileHint": "PDF, JPEG or PNG, at most 5 MB.",
       "noDocuments": "No documents yet",
       "deleteDocTitle": "Delete {{name}}?",
-      "uploaded": "Uploaded {{date}}"
+      "uploaded": "Uploaded {{date}}",
+      "hasLogin": "Has login",
+      "createLogin": "Create login",
+      "loginTitle": "Parents panel login for {{name}}",
+      "loginHint": "They sign in with this email and see only their linked children.",
+      "loginCreated": "Login created for {{email}}",
+      "password": "Password",
+      "passwordHint": "At least 8 characters. Give it to the guardian; they can change it later."
     },
     "import": {
       "title": "Import students from CSV",
@@ -551,7 +559,9 @@
       "enrollment_not_active": "Only active enrollments can be changed or promoted.",
       "already_enrolled": "Some students are already enrolled in the new year.",
       "section_not_assigned": "You are not assigned to this section.",
-      "import_failed": "The file has errors; nothing was imported."
+      "import_failed": "The file has errors; nothing was imported.",
+      "account_exists": "This guardian already has a login.",
+      "email_taken": "This email is already used by another login."
     }
   },
   "staff": {
@@ -1498,5 +1508,75 @@
     "routineOf": "Routine, {{section}}",
     "marksOf": "Marks, {{section}}",
     "marks": "Marks"
+  },
+  "parent": {
+    "switcher": "Choose a child",
+    "welcome": "Welcome, {{name}}",
+    "childrenCount": "Children: {{children}}",
+    "studentId": "Student ID",
+    "roll": "Roll {{roll}}",
+    "session": "Session {{year}}",
+    "notEnrolled": "Not enrolled this year",
+    "notEnrolledTitle": "{{name}} is not enrolled this year",
+    "notEnrolledHint": "Attendance and the class routine appear once the school enrolls them in the current academic year.",
+    "viewProfile": "Profile",
+    "notices": "Notices",
+    "noNotices": "No notices for you right now.",
+    "today": {
+      "notMarked": "Today: not marked yet",
+      "status": "Today: {{status}}"
+    },
+    "stats": {
+      "month": "Attendance this month",
+      "year": "Attendance this year",
+      "absent": "Absent this month",
+      "classesToday": "Classes today",
+      "present": "{{present}} of {{marked}} days present"
+    },
+    "attendance": {
+      "hint": "Your child's daily register, a month at a time.",
+      "thisMonth": "Attendance this month",
+      "details": "Details",
+      "marked": "Days counted: {{days}}",
+      "prev": "Previous month",
+      "next": "Next month",
+      "monthOf": "{{month}}",
+      "yearOf": "Academic year {{year}} so far",
+      "range": "Counted from {{from}} to {{to}}",
+      "nothingYet": "Nothing to count for this month yet.",
+      "calendar": "Month calendar",
+      "days": "Marked days",
+      "noDays": "No days marked this month."
+    },
+    "routine": {
+      "hint": "Your child's weekly class routine.",
+      "today": "Today's classes",
+      "full": "Full routine",
+      "noClassesToday": "No classes today.",
+      "nextOn": "Next class: {{day}}, {{time}} · {{subject}}",
+      "next": "Next class: {{day}} at {{time}} · {{subject}} ({{teacher}})",
+      "todayWord": "today",
+      "empty": "The routine has not been set yet."
+    },
+    "children": {
+      "hint": "The children linked to your account.",
+      "relation": "You: {{relation}}",
+      "primary": "Primary contact"
+    },
+    "child": {
+      "details": "Details",
+      "guardians": "Guardians",
+      "history": "Classes by year",
+      "correctionHint": "Something wrong? Please contact the school office to correct it.",
+      "notFound": "Child not found",
+      "notFoundHint": "This child is not linked to your account."
+    },
+    "profile": {
+      "correctionHint": "To change your details, please contact the school office."
+    },
+    "noChildren": {
+      "title": "No children linked yet",
+      "hint": "Ask the school office to link your child to your account."
+    }
   }
 }

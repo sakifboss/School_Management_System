@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { appNav, currentNavItem, isTeacherPanel, navFor, teacherNav } from './nav'
+import { appNav, currentNavItem, isTeacherPanel, navFor, teacherNav, portalNavFor } from './nav'
 
 const current = (path: string, search: Record<string, unknown> = {}) => currentNavItem(appNav, path, search)?.labelKey
 
@@ -51,5 +51,24 @@ describe('navFor', () => {
   it('marks the teacher items by path', () => {
     expect(currentNavItem(teacherNav, '/my-classes', {})?.labelKey).toBe('nav.myClasses')
     expect(currentNavItem(teacherNav, '/account/password', {})?.labelKey).toBe('nav.settings')
+  })
+})
+
+describe('portalNavFor', () => {
+  const me = (permissions: string[], roles = ['guardian']) => ({ roles, permissions })
+
+  it('gives a guardian login the Parents panel menu', () => {
+    expect(portalNavFor(me(['portal:guardian', 'events:read'])).map((i) => i.to)).toEqual([
+      '/portal',
+      '/portal/children',
+      '/portal/attendance',
+      '/portal/routine',
+      '/portal/profile',
+      '/portal/password',
+    ])
+  })
+
+  it('keeps the plain portal home for other portal users (students until their panel ships)', () => {
+    expect(portalNavFor(me(['portal:student'], ['student'])).map((i) => i.to)).toEqual(['/portal'])
   })
 })

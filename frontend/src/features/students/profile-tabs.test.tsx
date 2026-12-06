@@ -65,6 +65,34 @@ describe('profile: guardians', () => {
   })
 })
 
+describe('profile: guardian logins', () => {
+  it('creates a Parents panel login for a guardian; a used email is shown on the field', async () => {
+    const { asif } = setup()
+    renderApp(`/students/${asif.id}?tab=guardians`)
+    await screen.findByRole('heading', { level: 3, name: 'Asif Rahman Sr' })
+    expect(within(card('Asif Rahman Sr')).queryByText('Has login')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create login: Asif Rahman Sr' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Parents panel login for Asif Rahman Sr' })
+    await userEvent.type(within(dialog).getByLabelText('Email'), 'admin@dms.edu.bd')
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'short')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create login' }))
+    expect(await within(dialog).findByText('Use at least 8 characters.')).toBeInTheDocument()
+
+    await userEvent.clear(within(dialog).getByLabelText('Password'))
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'Parent@12345')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create login' }))
+    expect(await within(dialog).findByText('This email is already used by another login.')).toBeInTheDocument()
+
+    await userEvent.clear(within(dialog).getByLabelText('Email'))
+    await userEvent.type(within(dialog).getByLabelText('Email'), 'asif.sr@example.com')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create login' }))
+    expect(await screen.findByText('Login created for asif.sr@example.com')).toBeInTheDocument()
+    await waitFor(() => expect(within(card('Asif Rahman Sr')).getByText('Has login')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Create login: Asif Rahman Sr' })).not.toBeInTheDocument()
+  })
+})
+
 describe('profile: enrollments', () => {
   it('moves the student to another section and roll; a taken roll is shown on the field', async () => {
     const { fake, asif } = setup()

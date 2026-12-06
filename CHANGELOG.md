@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB Parent P1: Parents panel menu, child dashboard, attendance, routine, guardian logins
+- The portal has a menu now: a sidebar (a sheet on phones) plus the bottom bar on phones, and the account menu with logout. Guardians get Dashboard, My children, Attendance, Class routine, My profile and Settings (change password).
+- Parent dashboard: welcome card, a child switcher (choice kept in the URL), the chosen child's photo, class, roll and today's attendance, this month's numbers, today's routine with the next class, the month summary, notices and upcoming events.
+- My children (cards with class, roll and status) and each child's profile; another student's id shows "Child not found". Attendance: month calendar with prev / next month, every marked day with its remarks, month and year summary. Class routine: the week grid (read only) with the next class. My profile: the guardian's own details and linked children. A child not enrolled this year gets a clear empty state.
+- Office: the student's Guardians tab shows "Has login" and, for `students:write`, "Create login" (email + password, API errors on the fields).
+- Build: React, react-dom and scheduler are pinned to one chunk; with the new routes rolldown had put React in two chunks and every page crashed in the production build.
+- Tests: Parents panel pages against an in-memory parent API fake, guardian login dialog, portal menu helpers; a Playwright test (dashboard, switch child, attendance, routine, no horizontal scroll at 360px). Demo logins `student@dms.edu.bd` and `parent@dms.edu.bd` in docs/modules/auth.md.
+
 ### Added — Parent P1 (API): guardian logins, Parents panel
 - Guardian logins: `guardians.user_id` and the `portal:guardian` permission for the `guardian` role (migration 16); `POST /guardians/{id}/account` (`students:write`, audit `guardian.account_create`). Guardian responses have `has_login`.
 - Parents panel (`portal:guardian`): `GET /parent/me` (guardian + linked children), `/parent/dashboard?student_id=`, `/parent/children/{id}`, `/parent/children/{id}/attendance?month=YYYY-MM`, `/parent/children/{id}/routine`. A child id works only for the guardian's own linked children; any other id gets 404 `student_not_found`. Guardians see their children's photos and their children's class/section notices.

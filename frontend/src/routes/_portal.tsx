@@ -1,12 +1,15 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
 
-import { LanguageSwitcher } from '@/components/layout/language-switcher'
+import { AppSidebar } from '@/components/layout/app-sidebar'
+import { portalNavFor } from '@/components/layout/nav'
 import { PortalNav } from '@/components/layout/portal-nav'
-import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { Topbar } from '@/components/layout/topbar'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { useMe } from '@/features/auth/api'
 
-// Pathless layout for the guardian / student portal: mobile-first, with a
-// bottom navigation bar instead of a sidebar.
+// Pathless layout for the guardian / student portal. Mobile-first: on
+// phones the menu is a sheet opened from the top bar, with the main pages
+// in a bottom bar; from tablets up it is a sidebar, like the dashboard.
 export const Route = createFileRoute('/_portal')({
   beforeLoad: ({ context, location }) => {
     if (!context.me) throw redirect({ to: '/login', search: { redirect: location.href } })
@@ -16,21 +19,19 @@ export const Route = createFileRoute('/_portal')({
 })
 
 function PortalLayout() {
-  const { t } = useTranslation()
+  const { data: me } = useMe()
+  const items = portalNavFor(me)
   return (
-    <div className="min-h-svh bg-muted/40">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
-        <span className="truncate font-semibold">{t('app.shortName')}</span>
-        <div className="ml-auto flex items-center gap-1">
-          <LanguageSwitcher />
-          <ThemeToggle />
+    <SidebarProvider>
+      <AppSidebar items={items} />
+      <SidebarInset>
+        <Topbar />
+        {/* pb-24 keeps content clear of the phone's fixed bottom bar. */}
+        <div id="main" className="flex-1 space-y-6 p-4 pb-24 md:p-6">
+          <Outlet />
         </div>
-      </header>
-      {/* pb-20 keeps content clear of the fixed bottom bar. */}
-      <main id="main" className="mx-auto max-w-md space-y-4 p-4 pb-20">
-        <Outlet />
-      </main>
-      <PortalNav />
-    </div>
+      </SidebarInset>
+      <PortalNav items={items} />
+    </SidebarProvider>
   )
 }

@@ -17,14 +17,15 @@ import {
 } from '@/components/ui/sidebar'
 import { useMe } from '@/features/auth/api'
 
-import { currentNavItem, navFor } from './nav'
+import { currentNavItem, navFor, type NavItem } from './nav'
 
-export function AppSidebar() {
+/** The sidebar; `items` replaces the dashboard menu (the portal passes its own). */
+export function AppSidebar({ items: given }: { items?: NavItem[] } = {}) {
   const { t } = useTranslation()
   const { data: me } = useMe()
   // Only links the user may open (UX; the API still checks every request).
   // Teachers get their own, shorter menu (the Teacher panel).
-  const items = navFor(me)
+  const items = given ?? navFor(me)
   // Two items may share a path (Teachers = Staff filtered): mark only the most specific one.
   const location = useLocation()
   const current = currentNavItem(items, location.pathname, location.search as Record<string, unknown>)
