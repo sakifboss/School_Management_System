@@ -1,0 +1,2 @@
+ALTER TABLE staff DROP COLUMN IF EXISTS photo_key;
+DROP TABLE IF EXISTS stored_files;

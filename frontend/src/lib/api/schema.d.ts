@@ -855,9 +855,68 @@ export interface paths {
          * @description Any logged-in user linked to a staff record ("my classes"). Uses the active academic year.
          */
         get: operations["getMyStaffProfile"];
-        put?: never;
+        /**
+         * Change my phone, address and qualification
+         * @description Teacher panel "My Profile": any logged-in user linked to a staff
+         *     record may change these three fields about themselves (audit
+         *     `staff.self_update`). Name, code, designation, type, dates and NID
+         *     stay with the admin (`PUT /staff/{id}`).
+         */
+        put: operations["updateMyStaffProfile"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload or replace my photo
+         * @description Any logged-in user linked to a staff record. The old photo is removed.
+         */
+        put: operations["setMyStaffPhoto"];
+        post?: never;
+        /** Remove my photo */
+        delete: operations["deleteMyStaffPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A staff member's photo (image bytes)
+         * @description Users with `staff:read` see anyone's photo; everyone else only their
+         *     own (another person's id answers 404). `Cache-Control: private`.
+         */
+        get: operations["getStaffPhoto"];
+        /**
+         * Upload or replace a staff member's photo (admin)
+         * @description Permission: `staff:write`.
+         */
+        put: operations["setStaffPhoto"];
+        post?: never;
+        /**
+         * Remove a staff member's photo (admin)
+         * @description Permission: `staff:write`.
+         */
+        delete: operations["deleteStaffPhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1887,6 +1946,15 @@ export interface paths {
          *     record (404 `not_staff` otherwise). Sections where the teacher teaches
          *     a subject or is class teacher, with today's attendance status; their
          *     subjects; draft exams of their classes (marks entry still open); notices.
+         *
+         *     Teacher panel: `today_classes` (today's routine, by start time) and
+         *     `next_class` (later today, else the next day with classes; null with
+         *     no routine); `upcoming_exams` (their classes' exams not over yet,
+         *     soonest first, at most 5); `pending_marks` (their subjects in draft
+         *     exams with `entered` < `expected`, counted like publishing does: an
+         *     absent student counts as entered); `attendance_month` (each of their
+         *     sections from the 1st to today; `percentage` null when nothing is
+         *     marked).
          */
         get: operations["teacherDashboard"];
         put?: never;
@@ -2640,10 +2708,21 @@ export interface components {
             address: string;
             /** @enum {string} */
             status: "active" | "on_leave" | "resigned" | "retired";
+            /** @description A photo is uploaded: GET /staff/{id}/photo */
+            has_photo: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description The fields a staff member may change about themselves. */
+        StaffContactRequest: {
+            /** @example 01711000000 */
+            phone?: string;
+            /** @example Mirpur 10 */
+            address?: string;
+            /** @example M.Sc. in Mathematics */
+            qualification?: string;
         };
         TeacherAssignment: {
             /** Format: uuid */
@@ -3305,6 +3384,20 @@ export interface components {
             days: ("sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri")[];
             periods: components["schemas"]["Period"][];
             entries: components["schemas"]["TimetableEntry"][];
+        };
+        DashboardExam: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            class_id: string;
+            class_name: string;
+            /** Format: date */
+            start_date: string | null;
+            /** Format: date */
+            end_date: string | null;
+            /** @enum {string} */
+            status: "draft" | "published";
         };
         DashboardCounts: {
             present: number;
@@ -5956,6 +6049,7 @@ export interface operations {
                      *           "qualification": "",
                      *           "address": "",
                      *           "status": "active",
+                     *           "has_photo": false,
                      *           "created_at": "2026-01-01T00:00:00Z",
                      *           "updated_at": "2026-01-01T00:00:00Z"
                      *         }
@@ -6048,6 +6142,7 @@ export interface operations {
                      *       "qualification": "",
                      *       "address": "",
                      *       "status": "active",
+                     *       "has_photo": false,
                      *       "created_at": "2026-01-01T00:00:00Z",
                      *       "updated_at": "2026-01-01T00:00:00Z",
                      *       "assignments": [
@@ -6100,6 +6195,401 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    updateMyStaffProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "phone": "01711000000",
+                 *       "address": "Mirpur 10",
+                 *       "Dhaka": null,
+                 *       "qualification": "M.Sc. in Mathematics"
+                 *     }
+                 */
+                "application/json": components["schemas"]["StaffContactRequest"];
+            };
+        };
+        responses: {
+            /** @description My updated profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927c00-0000-7000-8000-000000000001",
+                     *       "user_id": "01926f3a-1c2b-7d4e-8f90-123456789abd",
+                     *       "has_login": true,
+                     *       "employee_code": "T-001",
+                     *       "full_name": "Karim Hossain",
+                     *       "full_name_bn": "করিম হোসেন",
+                     *       "staff_type": "teacher",
+                     *       "designation": "Assistant Teacher",
+                     *       "gender": "male",
+                     *       "phone": "01711000000",
+                     *       "email": null,
+                     *       "date_of_birth": null,
+                     *       "joining_date": null,
+                     *       "nid": "",
+                     *       "qualification": "M.Sc. in Mathematics",
+                     *       "address": "Mirpur 10",
+                     *       "Dhaka": null,
+                     *       "status": "active",
+                     *       "has_photo": false,
+                     *       "created_at": "2026-01-01T00:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z",
+                     *       "assignments": [],
+                     *       "class_teacher_of": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            /** @description The user has no staff record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_staff",
+                     *         "message": "your account is not linked to a staff record",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A field is too long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "phone": "must be at most 20 characters"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setMyStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG or WebP, at most 2 MB (type read from the bytes)
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The staff record (has_photo updated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927c00-0000-7000-8000-000000000001",
+                     *       "user_id": "01926f3a-1c2b-7d4e-8f90-123456789abd",
+                     *       "has_login": true,
+                     *       "employee_code": "T-001",
+                     *       "full_name": "Karim Hossain",
+                     *       "full_name_bn": "করিম হোসেন",
+                     *       "staff_type": "teacher",
+                     *       "designation": "Assistant Teacher",
+                     *       "gender": "male",
+                     *       "phone": "01700000011",
+                     *       "email": null,
+                     *       "date_of_birth": null,
+                     *       "joining_date": null,
+                     *       "nid": "",
+                     *       "qualification": "",
+                     *       "address": "",
+                     *       "status": "active",
+                     *       "has_photo": true,
+                     *       "created_at": "2026-01-01T00:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Staff"];
+                };
+            };
+            /** @description Photo too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG/PNG/WebP image, or over 2 MB */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "file": "must be a JPEG, PNG or WebP image"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteMyStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The staff record (has_photo updated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927c00-0000-7000-8000-000000000001",
+                     *       "user_id": "01926f3a-1c2b-7d4e-8f90-123456789abd",
+                     *       "has_login": true,
+                     *       "employee_code": "T-001",
+                     *       "full_name": "Karim Hossain",
+                     *       "full_name_bn": "করিম হোসেন",
+                     *       "staff_type": "teacher",
+                     *       "designation": "Assistant Teacher",
+                     *       "gender": "male",
+                     *       "phone": "01700000011",
+                     *       "email": null,
+                     *       "date_of_birth": null,
+                     *       "joining_date": null,
+                     *       "nid": "",
+                     *       "qualification": "",
+                     *       "address": "",
+                     *       "status": "active",
+                     *       "has_photo": false,
+                     *       "created_at": "2026-01-01T00:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Staff"];
+                };
+            };
+        };
+    };
+    getStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description No such staff member, not yours to see, or no photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "photo_not_found",
+                     *         "message": "this staff member has no photo",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG or WebP, at most 2 MB (type read from the bytes)
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The staff record (has_photo updated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927c00-0000-7000-8000-000000000001",
+                     *       "user_id": "01926f3a-1c2b-7d4e-8f90-123456789abd",
+                     *       "has_login": true,
+                     *       "employee_code": "T-001",
+                     *       "full_name": "Karim Hossain",
+                     *       "full_name_bn": "করিম হোসেন",
+                     *       "staff_type": "teacher",
+                     *       "designation": "Assistant Teacher",
+                     *       "gender": "male",
+                     *       "phone": "01700000011",
+                     *       "email": null,
+                     *       "date_of_birth": null,
+                     *       "joining_date": null,
+                     *       "nid": "",
+                     *       "qualification": "",
+                     *       "address": "",
+                     *       "status": "active",
+                     *       "has_photo": true,
+                     *       "created_at": "2026-01-01T00:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Staff"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Photo too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG/PNG/WebP image, or over 2 MB */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "file": "must be a JPEG, PNG or WebP image"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The staff record (has_photo updated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927c00-0000-7000-8000-000000000001",
+                     *       "user_id": "01926f3a-1c2b-7d4e-8f90-123456789abd",
+                     *       "has_login": true,
+                     *       "employee_code": "T-001",
+                     *       "full_name": "Karim Hossain",
+                     *       "full_name_bn": "করিম হোসেন",
+                     *       "staff_type": "teacher",
+                     *       "designation": "Assistant Teacher",
+                     *       "gender": "male",
+                     *       "phone": "01700000011",
+                     *       "email": null,
+                     *       "date_of_birth": null,
+                     *       "joining_date": null,
+                     *       "nid": "",
+                     *       "qualification": "",
+                     *       "address": "",
+                     *       "status": "active",
+                     *       "has_photo": false,
+                     *       "created_at": "2026-01-01T00:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Staff"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
         };
     };
     getStaff: {
@@ -8728,6 +9218,121 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "date": "2026-03-15",
+                     *       "staff": {
+                     *         "id": "01927c00-0000-7000-8000-000000000001",
+                     *         "employee_code": "T-001",
+                     *         "full_name": "Karim Hossain",
+                     *         "designation": "Assistant Teacher",
+                     *         "has_photo": true
+                     *       },
+                     *       "sections": [
+                     *         {
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "class_teacher": true,
+                     *           "enrolled": 40,
+                     *           "attendance_marked": true,
+                     *           "counts": {
+                     *             "present": 36,
+                     *             "absent": 3,
+                     *             "late": 1,
+                     *             "leave": 0
+                     *           }
+                     *         }
+                     *       ],
+                     *       "subjects": [
+                     *         {
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000031",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics"
+                     *         }
+                     *       ],
+                     *       "draft_exams": [
+                     *         {
+                     *           "id": "01927d00-0000-7000-8000-000000000001",
+                     *           "name": "Half Yearly",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "start_date": "2026-06-01",
+                     *           "end_date": "2026-06-12",
+                     *           "status": "draft"
+                     *         }
+                     *       ],
+                     *       "notices": [],
+                     *       "upcoming_events": [],
+                     *       "today_classes": [
+                     *         {
+                     *           "id": "01927e00-0000-7000-8000-000000000001",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "day": "sun",
+                     *           "period_id": "01927e00-0000-7000-8000-000000000101",
+                     *           "period_name": "1st period",
+                     *           "start_time": "08:00",
+                     *           "end_time": "08:45",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000031",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics",
+                     *           "staff_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "staff_name": "Karim Hossain",
+                     *           "room_id": null,
+                     *           "room_name": ""
+                     *         }
+                     *       ],
+                     *       "next_class": null,
+                     *       "upcoming_exams": [
+                     *         {
+                     *           "id": "01927d00-0000-7000-8000-000000000001",
+                     *           "name": "Half Yearly",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "start_date": "2026-06-01",
+                     *           "end_date": "2026-06-12",
+                     *           "status": "draft"
+                     *         }
+                     *       ],
+                     *       "pending_marks": [
+                     *         {
+                     *           "exam_id": "01927d00-0000-7000-8000-000000000001",
+                     *           "exam_name": "Half Yearly",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "exam_subject_id": "01927d00-0000-7000-8000-000000000011",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000031",
+                     *           "subject_name": "Mathematics",
+                     *           "expected": 40,
+                     *           "entered": 12
+                     *         }
+                     *       ],
+                     *       "attendance_month": [
+                     *         {
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "class_name": "Class 6",
+                     *           "section_name": "A",
+                     *           "counts": {
+                     *             "present": 380,
+                     *             "absent": 30,
+                     *             "late": 8,
+                     *             "leave": 2
+                     *           },
+                     *           "percentage": 92.38
+                     *         }
+                     *       ]
+                     *     }
+                     */
                     "application/json": {
                         /** Format: date */
                         date: string;
@@ -8736,6 +9341,8 @@ export interface operations {
                             id: string;
                             employee_code: string;
                             full_name: string;
+                            designation: string;
+                            has_photo: boolean;
                         };
                         sections: {
                             /** Format: uuid */
@@ -8761,18 +9368,42 @@ export interface operations {
                             subject_code: string;
                             subject_name: string;
                         }[];
-                        draft_exams: {
-                            /** Format: uuid */
-                            id: string;
-                            name: string;
-                            /** Format: uuid */
-                            class_id: string;
-                            class_name: string;
-                            /** Format: date */
-                            start_date: string | null;
-                        }[];
+                        draft_exams: components["schemas"]["DashboardExam"][];
                         notices: components["schemas"]["Notice"][];
                         upcoming_events: components["schemas"]["Event"][];
+                        today_classes: components["schemas"]["TimetableEntry"][];
+                        next_class: null | {
+                            /** Format: date */
+                            date: string;
+                            entry: components["schemas"]["TimetableEntry"];
+                        };
+                        upcoming_exams: components["schemas"]["DashboardExam"][];
+                        pending_marks: {
+                            /** Format: uuid */
+                            exam_id: string;
+                            exam_name: string;
+                            class_name: string;
+                            /** Format: uuid */
+                            section_id: string;
+                            section_name: string;
+                            /** Format: uuid */
+                            exam_subject_id: string;
+                            /** Format: uuid */
+                            subject_id: string;
+                            subject_name: string;
+                            /** @description Students who sit the subject */
+                            expected: number;
+                            /** @description Of them */
+                            entered: number;
+                        }[];
+                        attendance_month: {
+                            /** Format: uuid */
+                            section_id: string;
+                            class_name: string;
+                            section_name: string;
+                            counts: components["schemas"]["DashboardCounts"];
+                            percentage: number | null;
+                        }[];
                     };
                 };
             };

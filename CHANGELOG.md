@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Teacher T1 (API): My Profile, photos, teacher dashboard
+- Uploaded files are stored in Postgres (migration 14, table `stored_files`, `platform/storage.DB`) by default, so student documents, notice attachments and photos survive redeploys on hosts without a lasting disk (Render free). `STORAGE_DRIVER=local` keeps the disk store.
+- My Profile: `PUT /staff/me` changes the logged-in staff member's phone, address and qualification (audit `staff.self_update`); staff photos with `PUT/DELETE /staff/me/photo`, `GET /staff/{id}/photo` (own photo, or `staff:read`) and admin `PUT/DELETE /staff/{id}/photo`. JPEG/PNG/WebP up to 2 MB, type read from the bytes. Staff responses have `has_photo`.
+- Teacher dashboard: designation and `has_photo`; `today_classes` and `next_class` from the routine; `upcoming_exams`; `pending_marks` (subjects of draft exams with marks left, counted like publishing); `attendance_month` per section.
+- Tests (storage, self-service service + HTTP, dashboard), openapi with examples (`schema.d.ts` regenerated), 5 Bruno requests, docs.
+
 ### Added — Admin A1 (API): calendar, dashboard counts, recent activity
 - Events (school calendar): table `events` (migration 13) with category, date range, optional time, location and audience roles; `GET /events?from&to`, `GET /events/upcoming`, `GET/PUT/DELETE /events/{id}`, `POST /events`. Permissions `events:read` (every role, portals included) and `events:write` (admin).
 - Activity log: `GET /activity` (`audit:read`) reads the audit log as "who did what, when", with the actor's name and short details (title, name, receipt no., amount).

@@ -16,6 +16,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 )
@@ -58,6 +59,8 @@ type Deps struct {
 	Exams      Exams
 	Fees       Fees
 	Notices    Notices
+	Timetable  Timetable        // nil: no routine on the teacher dashboard
+	Now        func() time.Time // nil = time.Now (tests pin the time of day)
 }
 
 type service struct{ d Deps }
@@ -142,6 +145,13 @@ type Teacher struct {
 	DraftExams []exams.Exam // draft exams of the classes they teach (marks entry still open)
 	Notices    []notices.Notice
 	Events     []events.Event
+
+	// Teacher panel T1
+	TodayClasses    []timetable.Entry // today's classes, by start time
+	NextClass       *NextClass        // nil: nothing in the routine
+	UpcomingExams   []exams.Exam      // their classes' exams not over yet, soonest first
+	PendingMarks    []PendingMarks    // their subjects in draft exams with marks left
+	AttendanceMonth []SectionMonth    // their sections' attendance this month so far
 }
 
 // Accountant is the accounts office dashboard.
@@ -225,7 +235,10 @@ func (s *service) Teacher(ctx context.Context) (Teacher, error) {
 	if err != nil {
 		return Teacher{}, err
 	}
-	out := Teacher{Date: today, Staff: prof.Staff, Subjects: prof.Assignments, Sections: []SectionToday{}, DraftExams: []exams.Exam{}}
+	out := Teacher{
+		Date: today, Staff: prof.Staff, Subjects: prof.Assignments, Sections: []SectionToday{}, DraftExams: []exams.Exam{},
+		TodayClasses: []timetable.Entry{}, UpcomingExams: []exams.Exam{}, PendingMarks: []PendingMarks{}, AttendanceMonth: []SectionMonth{},
+	}
 	if out.Subjects == nil {
 		out.Subjects = []staff.Assignment{}
 	}
@@ -276,6 +289,15 @@ func (s *service) Teacher(ctx context.Context) (Teacher, error) {
 				out.DraftExams = append(out.DraftExams, e)
 			}
 		}
+		if err := s.examsOverview(ctx, &out, list, classes, prof.Assignments); err != nil {
+			return Teacher{}, err
+		}
+	}
+	if err := s.routine(ctx, &out, prof.ID); err != nil {
+		return Teacher{}, err
+	}
+	if err := s.attendanceMonth(ctx, &out); err != nil {
+		return Teacher{}, err
 	}
 
 	if out.Notices, err = s.recentNotices(ctx); err != nil {

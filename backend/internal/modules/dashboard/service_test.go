@@ -25,6 +25,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	pauth "github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
@@ -53,6 +54,7 @@ type env struct {
 	fs   fees.Service
 	ns   notices.Service
 	ev   events.Service
+	tt   timetable.Service
 	dash dashboard.Service
 }
 
@@ -79,11 +81,18 @@ func newEnv(t *testing.T) *env {
 	e.fs = fees.NewService(fees.Deps{Pool: pool, Academics: e.ac, Students: e.st, Now: clock})
 	e.ns = notices.NewService(notices.Deps{Pool: pool, Academics: e.ac, Scope: e.sf, Store: store, Now: clock})
 	e.ev = events.NewService(events.Deps{Pool: pool, Now: clock})
-	e.dash = dashboard.NewService(dashboard.Deps{
-		Academics: e.ac, Events: e.ev, Activity: activity.NewService(pool, e.auth),
-		Students: e.st, Staff: e.sf, Attendance: e.att, Exams: e.ex, Fees: e.fs, Notices: e.ns,
-	})
+	e.tt = timetable.NewService(timetable.Deps{Pool: pool, Academics: e.ac, Staff: e.sf})
+	e.dash = newDashboard(e, clock)
 	return e
+}
+
+// newDashboard builds the dashboard over e's services with its own clock.
+func newDashboard(e *env, clock func() time.Time) dashboard.Service {
+	return dashboard.NewService(dashboard.Deps{
+		Academics: e.ac, Events: e.ev, Activity: activity.NewService(e.pool, e.auth),
+		Students: e.st, Staff: e.sf, Attendance: e.att, Exams: e.ex, Fees: e.fs, Notices: e.ns,
+		Timetable: e.tt, Now: clock,
+	})
 }
 
 func principal(ctx context.Context, sid, uid uuid.UUID, roles []string, perms ...string) context.Context {

@@ -75,7 +75,7 @@ func newEnv(t *testing.T) *env {
 		},
 		Year: func(ctx context.Context, id uuid.UUID) (bool, error) { return e.st.AcademicYearInUse(ctx, id) },
 	}))
-	e.sf = staff.NewService(pool, e.ac, authSvc)
+	e.sf = staff.NewService(pool, e.ac, authSvc, staff.WithStore(storage.NewDB(pool)))
 	e.st = students.NewService(pool, e.ac, store, students.WithSectionScope(e.sf))
 	return e
 }

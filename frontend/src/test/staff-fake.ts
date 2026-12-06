@@ -66,6 +66,7 @@ export function fakeStaffApi() {
       qualification: '',
       address: '',
       status: 'active',
+      has_photo: false,
       created_at: now,
       updated_at: now,
       ...over,

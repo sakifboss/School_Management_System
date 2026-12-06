@@ -79,9 +79,18 @@ func run() error {
 	}
 	hasher := auth.NewPasswordHasher(cfg.BcryptCost)
 
-	store, err := storage.NewLocal(cfg.StorageDir)
-	if err != nil {
-		return err
+	// Uploaded files: in Postgres by default (Render's disk is wiped on
+	// every deploy), or on the local disk with STORAGE_DRIVER=local.
+	var store storage.Storage
+	switch cfg.StorageDriver {
+	case "db":
+		store = storage.NewDB(pool)
+	case "local":
+		if store, err = storage.NewLocal(cfg.StorageDir); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("STORAGE_DRIVER must be db or local, got %q", cfg.StorageDriver)
 	}
 	// PDFs (marksheets, receipts) need headless Chrome; empty CHROME_URL
 	// leaves renderer nil and the PDF endpoints answer 503.

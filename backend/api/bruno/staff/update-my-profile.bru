@@ -1,0 +1,23 @@
+meta {
+  name: update-my-profile
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/api/v1/staff/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"phone": "01711000000", "address": "Mirpur 10, Dhaka", "qualification": "M.Sc. in Mathematics"}
+}
+
+docs {
+  Log in as a teacher (teacher@dms.edu.bd). Only phone, address and qualification change; 200 with the full profile.
+}

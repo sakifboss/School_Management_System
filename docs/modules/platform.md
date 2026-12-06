@@ -10,6 +10,7 @@ platform packages; platform never imports a module.
 | `db` | `NewPool` (pgx pool + ping), `MigrateUp` (embedded migrations, used by tests). |
 | `httpx` | `JSON`, `Error`, `AppError`, `Decode`/`Validate`, `ParsePage`/`NewList`, `Recoverer`, `RequestLogger`. |
 | `server` | Root chi router, global middleware, health checks, dev-only API docs. |
+| `storage` | Uploaded files behind the `Storage` interface (Put / Open / Delete by key). `DB` keeps them in Postgres (table `stored_files`, 10 MB backstop per file) and is the default (`STORAGE_DRIVER=db`), because free hosts like Render wipe their disk on every deploy; `Local` keeps them under `STORAGE_DIR` (`STORAGE_DRIVER=local`). An S3/R2 store can be added later without touching modules. |
 | `testutil` | `Postgres(t)` starts a migrated Postgres 16 container for integration tests. |
 
 ## Conventions every module follows

@@ -19,6 +19,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 )
 
@@ -37,10 +38,17 @@ type Staff interface {
 
 type Attendance interface {
 	DailyReport(ctx context.Context, date time.Time, classID *uuid.UUID) ([]attendance.DailyRow, error)
+	MonthlyReport(ctx context.Context, sectionID uuid.UUID, month time.Time) (attendance.MonthlyReport, error)
 }
 
 type Exams interface {
 	ListExams(ctx context.Context, yearID, classID *uuid.UUID) ([]exams.Exam, error)
+	MarksProgress(ctx context.Context, examID uuid.UUID, sectionIDs []uuid.UUID) ([]exams.MarksProgress, error)
+}
+
+// Timetable gives the teacher's week (today's classes, the next class).
+type Timetable interface {
+	View(ctx context.Context, f timetable.ViewFilter) (timetable.View, error)
 }
 
 type Fees interface {
