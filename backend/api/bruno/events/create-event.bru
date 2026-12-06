@@ -1,0 +1,23 @@
+meta {
+  name: create-event
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"title": "Parents meeting", "description": "Class teachers meet guardians.", "category": "meeting", "start_date": "2026-12-19", "start_time": "10:00", "end_time": "12:00", "location": "School auditorium", "audience_roles": ["teacher", "guardian"]}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("eventId", res.body.id);
+}

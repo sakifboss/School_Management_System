@@ -58,7 +58,8 @@ func Record(ctx context.Context, db Execer, e Entry) error {
 	// Precedence: explicit override > tenant in ctx > the principal's school.
 	actor, school := e.ActorID, e.SchoolID
 	p := auth.FromContext(ctx)
-	if actor == nil && p != nil {
+	// uuid.Nil is the "system" principal (seed, jobs): no actor.
+	if actor == nil && p != nil && p.UserID != uuid.Nil {
 		actor = &p.UserID
 	}
 	if school == nil {

@@ -1,0 +1,19 @@
+meta {
+  name: update-event
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/v1/events/{{eventId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"title": "Parents meeting (moved)", "category": "meeting", "start_date": "2026-12-20", "audience_roles": ["guardian"]}
+}

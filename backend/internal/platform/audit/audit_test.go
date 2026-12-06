@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
+	pauth "github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/testutil"
 )
 
@@ -40,6 +41,17 @@ func TestRecord(t *testing.T) {
 		var isNull bool
 		require.NoError(t, pool.QueryRow(ctx, `SELECT before IS NULL FROM audit_logs WHERE entity_id = $1`, id).Scan(&isNull))
 		assert.True(t, isNull)
+	})
+
+	t.Run("the system principal (uuid.Nil) records no actor", func(t *testing.T) {
+		id, sid := uuid.New(), testutil.CreateSchool(t, pool, "au"+uuid.NewString()[:8])
+		sys := pauth.WithPrincipal(testutil.SchoolCtx(sid), &pauth.Principal{SchoolID: &sid})
+		require.NoError(t, audit.Record(sys, pool, audit.Entry{Action: "create", Entity: "x", EntityID: &id}))
+		var actor *uuid.UUID
+		var school uuid.UUID
+		require.NoError(t, pool.QueryRow(ctx, `SELECT actor_id, school_id FROM audit_logs WHERE entity_id = $1`, id).Scan(&actor, &school))
+		assert.Nil(t, actor)
+		assert.Equal(t, sid, school)
 	})
 
 	t.Run("action and entity are required", func(t *testing.T) {

@@ -1,0 +1,19 @@
+meta {
+  name: create-event-invalid
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"title": "Bad times", "start_date": "2026-12-19", "start_time": "12:00", "end_time": "10:00"}
+}
