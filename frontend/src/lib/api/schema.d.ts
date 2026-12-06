@@ -1859,6 +1859,11 @@ export interface paths {
          * School-wide dashboard
          * @description Permission: `dashboard:admin`. Today is the Asia/Dhaka date. A school
          *     without an active academic year still gets a dashboard (zeros).
+         *     `fees_period` is the money received from `from` to `to` (both, or
+         *     neither = this month so far; at most 366 days). `other_staff` =
+         *     `active_staff` - `teachers`. `recent_activity` (the last 10 changes)
+         *     is empty without `audit:read`; `upcoming_events` (at most 5) without
+         *     `events:read`.
          */
         get: operations["adminDashboard"];
         put?: never;
@@ -1904,6 +1909,122 @@ export interface paths {
          * @description Permission: `fees:read`. Today's and this month's collection, this month's billing and every outstanding due.
          */
         get: operations["accountantDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar events in a date range
+         * @description Permission: `events:read`. Every event overlapping `from`..`to`
+         *     (inclusive, at most 366 days), earliest first, all-day events before
+         *     timed ones on the same day; at most 500. Managers (`events:write`)
+         *     see every event; everyone else sees events for everyone or for one
+         *     of their roles. Not paginated: a calendar month shows all at once.
+         */
+        get: operations["listEvents"];
+        put?: never;
+        /**
+         * Add an event to the calendar
+         * @description Permission: `events:write`. `end_date` defaults to `start_date` (a
+         *     one-day event); an event lasts at most 366 days. Give both
+         *     `start_time` and `end_time` ("HH:MM", Dhaka time) or neither for an
+         *     all-day event; on a one-day event the end time must be after the
+         *     start time. Empty `audience_roles` = everyone in the school.
+         *     Audited as `event.create` (Recent activities).
+         */
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's next events
+         * @description Permission: `events:read`. Events ending today (Asia/Dhaka) or later,
+         *     so running ones are included; earliest first. Same audience rule as
+         *     the list.
+         */
+        get: operations["upcomingEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One event
+         * @description Permission: `events:read`. 404 `event_not_found` if the event is meant for other roles (managers: any).
+         */
+        get: operations["getEvent"];
+        /**
+         * Replace an event
+         * @description Permission: `events:write`. Same rules as create. Audited as `event.update`.
+         */
+        put: operations["updateEvent"];
+        post?: never;
+        /**
+         * Delete an event
+         * @description Permission: `events:write`. Soft delete; audited as `event.delete`.
+         */
+        delete: operations["deleteEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity log (who did what, when)
+         * @description Permission: `audit:read` (admins). Newest first, read from the audit
+         *     log. `details` holds a few short fields of the change (names,
+         *     titles, receipt numbers, amounts) to build a sentence; mark lists,
+         *     attendance statuses and other bulky data stay in the log. `actor`
+         *     is null for changes made by the system (seed). Actions today:
+         *     `student.admit`, `student.delete`, `staff.create`, `staff.delete`,
+         *     `create` (user, fee_structure), `update`/`delete` (fee_structure),
+         *     `password.change`, `password.reset`, `attendance.edit_past`,
+         *     `marks.save`, `exam.publish`, `exam.unlock`, `invoices.generate`,
+         *     `invoice.discount`, `invoice.cancel`, `payment.create`,
+         *     `notice.create`, `notice.delete`, `event.create`, `event.update`,
+         *     `event.delete`.
+         */
+        get: operations["listActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2994,6 +3115,80 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @enum {string} */
+        EventCategory: "holiday" | "exam" | "meeting" | "sports" | "cultural" | "academic" | "other";
+        EventRequest: {
+            title: string;
+            description?: string;
+            /** @default other */
+            category: components["schemas"]["EventCategory"];
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Defaults to start_date
+             */
+            end_date?: string | null;
+            /**
+             * @description "HH:MM" (Dhaka); empty for an all-day event
+             * @example 10:00
+             */
+            start_time?: string;
+            /**
+             * @description "HH:MM" (Dhaka); empty for an all-day event
+             * @example 12:00
+             */
+            end_time?: string;
+            location?: string;
+            /** @description Empty = everyone in the school */
+            audience_roles?: ("school_admin" | "teacher" | "accountant" | "librarian" | "student" | "guardian")[];
+        };
+        Event: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string;
+            category: components["schemas"]["EventCategory"];
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            all_day: boolean;
+            /** @description "HH:MM", null when all day */
+            start_time: string | null;
+            /** @description "HH:MM", null when all day */
+            end_time: string | null;
+            location: string;
+            audience_roles: string[];
+            /** Format: uuid */
+            created_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ActivityItem: {
+            /** Format: uuid */
+            id: string;
+            /** @example payment.create */
+            action: string;
+            /** @example payment */
+            entity: string;
+            /** Format: uuid */
+            entity_id: string | null;
+            /** @description Who did it; null = the system */
+            actor: null | {
+                /** Format: uuid */
+                id: string;
+                full_name: string;
+            };
+            /** @description Short fields of the change (title, full_name, receipt_no, amount_poisha, ...) */
+            details: {
+                [key: string]: string | number | boolean;
+            };
+            /** Format: date-time */
+            created_at: string;
         };
         Period: {
             /** Format: uuid */
@@ -8384,7 +8579,12 @@ export interface operations {
     };
     adminDashboard: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @example 2026-01-01 */
+                from?: string;
+                /** @example 2026-03-15 */
+                to?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8403,6 +8603,22 @@ export interface operations {
                      *       "active_students": 412,
                      *       "active_staff": 28,
                      *       "teachers": 22,
+                     *       "other_staff": 6,
+                     *       "classes": 5,
+                     *       "sections": 10,
+                     *       "subjects": 14,
+                     *       "fees_period": {
+                     *         "from": "2026-03-01",
+                     *         "to": "2026-03-15",
+                     *         "count": 252,
+                     *         "amount_poisha": 40100000,
+                     *         "by_method": {
+                     *           "cash": 38000000,
+                     *           "bank": 2100000
+                     *         }
+                     *       },
+                     *       "upcoming_events": [],
+                     *       "recent_activity": [],
                      *       "attendance_today": {
                      *         "sections": 10,
                      *         "sections_marked": 8,
@@ -8466,18 +8682,35 @@ export interface operations {
                         active_staff: number;
                         /** Format: int64 */
                         teachers: number;
+                        /** Format: int64 */
+                        other_staff: number;
+                        /** Format: int64 */
+                        classes: number;
+                        /** Format: int64 */
+                        sections: number;
+                        /** Format: int64 */
+                        subjects: number;
                         attendance_today: components["schemas"]["AttendanceToday"];
                         fees: components["schemas"]["FeesSnapshot"];
+                        fees_period: components["schemas"]["FeeCollection"] & {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                        };
                         exams: {
                             draft: number;
                             published: number;
                         };
                         /** @description The caller's board, at most 5 */
                         notices: components["schemas"]["Notice"][];
+                        upcoming_events: components["schemas"]["Event"][];
+                        recent_activity: components["schemas"]["ActivityItem"][];
                     };
                 };
             };
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     teacherDashboard: {
@@ -8539,6 +8772,7 @@ export interface operations {
                             start_date: string | null;
                         }[];
                         notices: components["schemas"]["Notice"][];
+                        upcoming_events: components["schemas"]["Event"][];
                     };
                 };
             };
@@ -8583,10 +8817,268 @@ export interface operations {
                         date: string;
                         fees: components["schemas"]["FeesSnapshot"];
                         notices: components["schemas"]["Notice"][];
+                        upcoming_events: components["schemas"]["Event"][];
                     };
                 };
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listEvents: {
+        parameters: {
+            query: {
+                /** @example 2026-03-01 */
+                from: string;
+                /** @example 2026-03-31 */
+                to: string;
+                category?: components["schemas"]["EventCategory"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "01927a00-0000-7000-8000-0000000000e1",
+                     *           "title": "স্বাধীনতা দিবস · Independence Day",
+                     *           "description": "",
+                     *           "category": "holiday",
+                     *           "start_date": "2026-03-26",
+                     *           "end_date": "2026-03-26",
+                     *           "all_day": true,
+                     *           "start_time": null,
+                     *           "end_time": null,
+                     *           "location": "",
+                     *           "audience_roles": [],
+                     *           "created_by": null,
+                     *           "created_at": "2026-01-02T10:00:00+06:00",
+                     *           "updated_at": "2026-01-02T10:00:00+06:00"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Event"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Parents meeting",
+                 *       "description": "Class teachers meet guardians.",
+                 *       "category": "meeting",
+                 *       "start_date": "2026-03-21",
+                 *       "start_time": "10:00",
+                 *       "end_time": "12:00",
+                 *       "location": "School auditorium",
+                 *       "audience_roles": [
+                 *         "teacher",
+                 *         "guardian"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["EventRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    upcomingEvents: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Event"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Parents meeting",
+                 *       "category": "meeting",
+                 *       "start_date": "2026-03-22",
+                 *       "audience_roles": [
+                 *         "guardian"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["EventRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listActivity: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                entity?: "attendance" | "event" | "exam" | "fee_structure" | "invoice" | "marks" | "notice" | "payment" | "staff" | "student" | "user";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "01927a00-0000-7000-8000-0000000000f1",
+                     *           "action": "payment.create",
+                     *           "entity": "payment",
+                     *           "entity_id": "01927a00-0000-7000-8000-0000000000f2",
+                     *           "actor": {
+                     *             "id": "01927a00-0000-7000-8000-000000000003",
+                     *             "full_name": "Nasrin Akter"
+                     *           },
+                     *           "details": {
+                     *             "receipt_no": "R-2026-0007",
+                     *             "invoice_no": "INV-2026-03-0012",
+                     *             "amount_poisha": 120000,
+                     *             "method": "cash"
+                     *           },
+                     *           "created_at": "2026-03-15T11:20:00+06:00"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "page_size": 20,
+                     *         "total": 1,
+                     *         "total_pages": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ActivityItem"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     listPeriods: {

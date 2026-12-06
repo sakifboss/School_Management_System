@@ -1,0 +1,15 @@
+meta {
+  name: admin-dashboard-period
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/dashboard/admin?from=2026-01-01&to=2026-12-31
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

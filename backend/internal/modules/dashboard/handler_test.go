@@ -8,8 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/activity"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/dashboard"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
@@ -23,10 +25,13 @@ func TestDashboardHTTP(t *testing.T) {
 	s := e.newSchool(t)
 	_, err := e.ns.CreateNotice(s.admin, notices.NoticeInput{Title: "Sports day"})
 	require.NoError(t, err)
+	_, err = e.ev.CreateEvent(s.admin, events.Input{Title: "Annual sports", Category: "sports", StartDate: day("2026-03-20")})
+	require.NoError(t, err)
 
 	uid := func(ctx context.Context) uuid.UUID { return pauth.FromContext(ctx).UserID }
 	admin := api.AsRoles(s.id, uid(s.admin), []string{"school_admin"},
-		dashboard.PermAdmin, staff.PermAllSections, notices.PermRead, notices.PermWrite, fees.PermRead, attendance.PermRead)
+		dashboard.PermAdmin, staff.PermAllSections, notices.PermRead, notices.PermWrite, fees.PermRead, attendance.PermRead,
+		events.PermRead, events.PermWrite, activity.PermRead)
 	teacher := api.AsRoles(s.id, uid(s.teacher), []string{"teacher"}, notices.PermRead, attendance.PermRead)
 	accountant := api.AsRoles(s.id, uid(s.accountant), []string{"accountant"}, staff.PermAllSections, notices.PermRead, fees.PermRead)
 
@@ -52,6 +57,39 @@ func TestDashboardHTTP(t *testing.T) {
 		assert.Equal(t, map[string]any{}, f["collected_today"].(map[string]any)["by_method"])
 		assert.Equal(t, []any{}, f["recent_payments"])
 		assert.Len(t, b["notices"], 1)
+
+		assert.EqualValues(t, 2, b["classes"])
+		assert.EqualValues(t, 3, b["sections"])
+		assert.EqualValues(t, 1, b["subjects"])
+		assert.EqualValues(t, 0, b["other_staff"])
+		p := b["fees_period"].(map[string]any)
+		assert.Equal(t, "2026-03-01", p["from"])
+		assert.Equal(t, "2026-03-15", p["to"])
+		assert.EqualValues(t, 0, p["amount_poisha"])
+		assert.Equal(t, map[string]any{}, p["by_method"])
+		evs := b["upcoming_events"].([]any)
+		require.Len(t, evs, 1)
+		ev := evs[0].(map[string]any)
+		assert.Equal(t, "Annual sports", ev["title"])
+		assert.Equal(t, true, ev["all_day"])
+		acts := b["recent_activity"].([]any)
+		require.NotEmpty(t, acts)
+		first := acts[0].(map[string]any)
+		assert.Equal(t, "event.create", first["action"])
+		assert.Equal(t, "Admin", first["actor"].(map[string]any)["full_name"])
+		assert.Equal(t, "Annual sports", first["details"].(map[string]any)["title"])
+	})
+
+	t.Run("admin fee period", func(t *testing.T) {
+		r := api.Do("GET", "/api/v1/dashboard/admin?from=2026-02-01&to=2026-02-28", admin, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		assert.Equal(t, "2026-02-01", r.JSON()["fees_period"].(map[string]any)["from"])
+
+		r = api.Do("GET", "/api/v1/dashboard/admin?from=1-2-2026&to=2026-02-28", admin, nil)
+		assert.Equal(t, 422, r.Code)
+		assert.Contains(t, r.ErrDetails(), "from")
+		r = api.Do("GET", "/api/v1/dashboard/admin?to=2026-02-28", admin, nil)
+		assert.Equal(t, 422, r.Code)
 	})
 
 	t.Run("teacher", func(t *testing.T) {

@@ -13,9 +13,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/activity"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/dashboard"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
@@ -121,7 +123,10 @@ func NewRouter(o Options) http.Handler {
 		},
 	})
 	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: staffSvc, Store: o.Store, Now: o.Clock})
+	eventsSvc := events.NewService(events.Deps{Pool: pool, Now: o.Clock})
+	activitySvc := activity.NewService(pool, authSvc)
 	dashboardSvc := dashboard.NewService(dashboard.Deps{
+		Academics: academicsSvc, Events: eventsSvc, Activity: activitySvc,
 		Students: studentsSvc, Staff: staffSvc, Attendance: attendanceSvc, Exams: examsSvc, Fees: feesSvc, Notices: noticesSvc,
 	})
 
@@ -135,6 +140,8 @@ func NewRouter(o Options) http.Handler {
 	noticesHandler := notices.NewHandler(noticesSvc)
 	timetableHandler := timetable.NewHandler(timetableSvc)
 	dashboardHandler := dashboard.NewHandler(dashboardSvc)
+	eventsHandler := events.NewHandler(eventsSvc)
+	activityHandler := activity.NewHandler(activitySvc)
 
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(o.Tokens, authSvc)
@@ -155,6 +162,8 @@ func NewRouter(o Options) http.Handler {
 			func(r chi.Router) { noticesHandler.Routes(r, authn) },
 			func(r chi.Router) { timetableHandler.Routes(r, authn) },
 			func(r chi.Router) { dashboardHandler.Routes(r, authn) },
+			func(r chi.Router) { eventsHandler.Routes(r, authn) },
+			func(r chi.Router) { activityHandler.Routes(r, authn) },
 		},
 	})
 }

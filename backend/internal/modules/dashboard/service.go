@@ -2,29 +2,45 @@ package dashboard
 
 import (
 	"context"
+	"net/http"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/activity"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 )
 
-// How many notices / payments a dashboard shows.
+// How many notices / payments / events / activity items a dashboard shows.
 const (
 	RecentNotices  = 5
 	RecentPayments = 5
+	UpcomingEvents = 5
+	RecentActivity = 10
 )
+
+// MaxPeriodDays bounds the admin dashboard's fee period (from..to).
+const MaxPeriodDays = 366
+
+// AdminOptions are the admin dashboard's query options. From/To nil =
+// this month so far.
+type AdminOptions struct {
+	From *time.Time
+	To   *time.Time
+}
 
 // Service is the dashboard module's public API.
 type Service interface {
-	Admin(ctx context.Context) (Admin, error)
+	Admin(ctx context.Context, o AdminOptions) (Admin, error)
 	Teacher(ctx context.Context) (Teacher, error)
 	Accountant(ctx context.Context) (Accountant, error)
 }
@@ -33,6 +49,9 @@ var _ Service = (*service)(nil)
 
 // Deps groups the modules the dashboard reads from.
 type Deps struct {
+	Academics  Academics
+	Events     Events
+	Activity   Activity
 	Students   Students
 	Staff      Staff
 	Attendance Attendance
@@ -75,17 +94,31 @@ type FeesSnapshot struct {
 	RecentPayments []fees.Payment // today's, newest first, at most 5
 }
 
+// Period is money received from From to To (inclusive days).
+type Period struct {
+	From time.Time
+	To   time.Time
+	Collection
+}
+
 // Admin is the school-wide dashboard.
 type Admin struct {
 	Date           time.Time
 	ActiveStudents int64
-	ActiveStaff    int64
+	ActiveStaff    int64 // everyone on the staff, teachers included
 	Teachers       int64
+	OtherStaff     int64 // ActiveStaff - Teachers
+	Classes        int64
+	Sections       int64
+	Subjects       int64
 	Attendance     AttendanceToday
 	Fees           FeesSnapshot
+	FeesPeriod     Period
 	ExamsDraft     int
 	ExamsPublished int
 	Notices        []notices.Notice
+	Events         []events.Event
+	Activity       []activity.Item // nil when the caller can't read the audit log
 }
 
 // SectionToday is one of a teacher's sections with today's attendance.
@@ -108,6 +141,7 @@ type Teacher struct {
 	Subjects   []staff.Assignment
 	DraftExams []exams.Exam // draft exams of the classes they teach (marks entry still open)
 	Notices    []notices.Notice
+	Events     []events.Event
 }
 
 // Accountant is the accounts office dashboard.
@@ -115,12 +149,17 @@ type Accountant struct {
 	Date    time.Time
 	Fees    FeesSnapshot
 	Notices []notices.Notice
+	Events  []events.Event
 }
 
 // ---------------------------------------------------------------- admin
 
-func (s *service) Admin(ctx context.Context) (Admin, error) {
+func (s *service) Admin(ctx context.Context, o AdminOptions) (Admin, error) {
 	today := s.d.Fees.Today()
+	from, to, err := period(o, today)
+	if err != nil {
+		return Admin{}, err
+	}
 	out := Admin{Date: today}
 	one := httpx.Page{Page: 1, PageSize: 1} // only the totals are needed
 
@@ -135,6 +174,10 @@ func (s *service) Admin(ctx context.Context) (Admin, error) {
 	if _, out.Teachers, err = s.d.Staff.ListStaff(ctx, staff.StaffFilter{Status: staff.StatusActive, StaffType: staff.TypeTeacher}, one); err != nil {
 		return Admin{}, err
 	}
+	out.OtherStaff = out.ActiveStaff - out.Teachers
+	if out.Classes, out.Sections, out.Subjects, err = s.academicCounts(ctx); err != nil {
+		return Admin{}, err
+	}
 
 	if out.Attendance, _, err = s.attendanceToday(ctx, today); err != nil {
 		return Admin{}, err
@@ -142,6 +185,11 @@ func (s *service) Admin(ctx context.Context) (Admin, error) {
 	if out.Fees, err = s.feesSnapshot(ctx, today); err != nil {
 		return Admin{}, err
 	}
+	rep, err := s.d.Fees.CollectionReport(ctx, from, to)
+	if err != nil {
+		return Admin{}, err
+	}
+	out.FeesPeriod = Period{From: from, To: to, Collection: Collection{Count: rep.Count, AmountPoisha: rep.AmountPoisha, ByMethod: rep.ByMethod}}
 
 	list, err := s.d.Exams.ListExams(ctx, nil, nil)
 	if err != nil && !missing(err) {
@@ -157,6 +205,14 @@ func (s *service) Admin(ctx context.Context) (Admin, error) {
 
 	if out.Notices, err = s.recentNotices(ctx); err != nil {
 		return Admin{}, err
+	}
+	if out.Events, err = s.upcomingEvents(ctx); err != nil {
+		return Admin{}, err
+	}
+	if p := auth.FromContext(ctx); p != nil && p.Has(activity.PermRead) {
+		if out.Activity, err = s.d.Activity.Recent(ctx, RecentActivity); err != nil {
+			return Admin{}, err
+		}
 	}
 	return out, nil
 }
@@ -225,6 +281,9 @@ func (s *service) Teacher(ctx context.Context) (Teacher, error) {
 	if out.Notices, err = s.recentNotices(ctx); err != nil {
 		return Teacher{}, err
 	}
+	if out.Events, err = s.upcomingEvents(ctx); err != nil {
+		return Teacher{}, err
+	}
 	return out, nil
 }
 
@@ -240,7 +299,11 @@ func (s *service) Accountant(ctx context.Context) (Accountant, error) {
 	if err != nil {
 		return Accountant{}, err
 	}
-	return Accountant{Date: today, Fees: snap, Notices: ns}, nil
+	evs, err := s.upcomingEvents(ctx)
+	if err != nil {
+		return Accountant{}, err
+	}
+	return Accountant{Date: today, Fees: snap, Notices: ns, Events: evs}, nil
 }
 
 // ---------------------------------------------------------------- pieces
@@ -296,6 +359,60 @@ func (s *service) feesSnapshot(ctx context.Context, today time.Time) (FeesSnapsh
 	}
 	out.CollectedMonth = Collection{Count: mon.Count, AmountPoisha: mon.AmountPoisha, ByMethod: mon.ByMethod}
 	return out, nil
+}
+
+// period works out the fee period: both given, or neither (this month so
+// far). A pure function so the rules are easy to test.
+func period(o AdminOptions, today time.Time) (from, to time.Time, err error) {
+	switch {
+	case o.From == nil && o.To == nil:
+		return time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC), today, nil
+	case o.From == nil || o.To == nil:
+		return from, to, errInvalid(map[string]any{"from": "give both from and to, or neither"})
+	case o.To.Before(*o.From):
+		return from, to, errInvalid(map[string]any{"to": "must be on or after from"})
+	case o.To.Sub(*o.From) > MaxPeriodDays*24*time.Hour:
+		return from, to, errInvalid(map[string]any{"to": "the period can be at most 366 days"})
+	}
+	return *o.From, *o.To, nil
+}
+
+func errInvalid(details map[string]any) error {
+	return httpx.NewError(http.StatusUnprocessableEntity, httpx.CodeValidation, "some fields are invalid").WithDetails(details)
+}
+
+// academicCounts counts classes, their sections and the subjects offered.
+func (s *service) academicCounts(ctx context.Context) (classes, sections, subjects int64, err error) {
+	for page := 1; ; page++ {
+		list, total, err := s.d.Academics.ListClasses(ctx, httpx.Page{Page: page, PageSize: httpx.MaxPageSize})
+		if err != nil {
+			return 0, 0, 0, err
+		}
+		classes = total
+		for _, c := range list {
+			secs, err := s.d.Academics.ListSections(ctx, c.ID)
+			if err != nil {
+				return 0, 0, 0, err
+			}
+			sections += int64(len(secs))
+		}
+		if len(list) < httpx.MaxPageSize {
+			break
+		}
+	}
+	if _, subjects, err = s.d.Academics.ListSubjects(ctx, "", httpx.Page{Page: 1, PageSize: 1}); err != nil {
+		return 0, 0, 0, err
+	}
+	return classes, sections, subjects, nil
+}
+
+// upcomingEvents is the caller's next calendar events (none without
+// events:read).
+func (s *service) upcomingEvents(ctx context.Context) ([]events.Event, error) {
+	if p := auth.FromContext(ctx); p == nil || !p.Has(events.PermRead) {
+		return []events.Event{}, nil
+	}
+	return s.d.Events.Upcoming(ctx, UpcomingEvents)
 }
 
 // recentNotices is the caller's own notice board (also for managers).

@@ -61,7 +61,19 @@ tags:
     description: |
       Home screens per role, assembled from the other modules (their scope
       rules apply): admin (`dashboard:admin`), teacher (`attendance:read` +
-      linked staff record), accountant (`fees:read`).
+      linked staff record), accountant (`fees:read`). Each includes the
+      caller's upcoming calendar events; the admin one also counts classes,
+      sections and subjects, sums fees for a chosen period and lists Recent
+      activities (with `audit:read`).
+  - name: events
+    description: |
+      School calendar: holidays, exams, meetings and other dated events,
+      all-day or with a time, for everyone or for some roles. Read:
+      `events:read` (every role); manage: `events:write` (admin).
+  - name: activity
+    description: |
+      The audit log as "who did what, when" (`audit:read`, admin): the
+      dashboard's Recent activities and the activity log page.
 
   - name: timetable
     description: |
@@ -3095,7 +3107,15 @@ paths:
       description: |
         Permission: `dashboard:admin`. Today is the Asia/Dhaka date. A school
         without an active academic year still gets a dashboard (zeros).
+        `fees_period` is the money received from `from` to `to` (both, or
+        neither = this month so far; at most 366 days). `other_staff` =
+        `active_staff` - `teachers`. `recent_activity` (the last 10 changes)
+        is empty without `audit:read`; `upcoming_events` (at most 5) without
+        `events:read`.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, example: "2026-01-01" }
+        - { name: to, in: query, schema: { type: string, format: date }, example: "2026-03-15" }
       responses:
         "200":
           description: Dashboard
@@ -3103,14 +3123,26 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [date, active_students, active_staff, teachers, attendance_today, fees, exams, notices]
+                required: [date, active_students, active_staff, teachers, other_staff, classes, sections, subjects, attendance_today, fees, fees_period, exams, notices, upcoming_events, recent_activity]
                 properties:
                   date: { type: string, format: date }
                   active_students: { type: integer, format: int64 }
                   active_staff: { type: integer, format: int64 }
                   teachers: { type: integer, format: int64 }
+                  other_staff: { type: integer, format: int64 }
+                  classes: { type: integer, format: int64 }
+                  sections: { type: integer, format: int64 }
+                  subjects: { type: integer, format: int64 }
                   attendance_today: { $ref: "#/components/schemas/AttendanceToday" }
                   fees: { $ref: "#/components/schemas/FeesSnapshot" }
+                  fees_period:
+                    allOf:
+                      - $ref: "#/components/schemas/FeeCollection"
+                      - type: object
+                        required: [from, to]
+                        properties:
+                          from: { type: string, format: date }
+                          to: { type: string, format: date }
                   exams:
                     type: object
                     required: [draft, published]
@@ -3118,11 +3150,20 @@ paths:
                       draft: { type: integer }
                       published: { type: integer }
                   notices: { type: array, items: { $ref: "#/components/schemas/Notice" }, description: "The caller's board, at most 5" }
+                  upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
+                  recent_activity: { type: array, items: { $ref: "#/components/schemas/ActivityItem" } }
               example:
                 date: "2026-03-15"
                 active_students: 412
                 active_staff: 28
                 teachers: 22
+                other_staff: 6
+                classes: 5
+                sections: 10
+                subjects: 14
+                fees_period: { from: "2026-03-01", to: "2026-03-15", count: 252, amount_poisha: 40100000, by_method: { cash: 38000000, bank: 2100000 } }
+                upcoming_events: []
+                recent_activity: []
                 attendance_today: { sections: 10, sections_marked: 8, enrolled: 412, counts: { present: 301, absent: 18, late: 9, leave: 4 }, unmarked: 80, percentage: 94.79 }
                 fees:
                   month: "2026-03"
@@ -3134,6 +3175,7 @@ paths:
                 exams: { draft: 1, published: 2 }
                 notices: []
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /api/v1/dashboard/teacher:
     get:
@@ -3153,7 +3195,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [date, staff, sections, subjects, draft_exams, notices]
+                required: [date, staff, sections, subjects, draft_exams, notices, upcoming_events]
                 properties:
                   date: { type: string, format: date }
                   staff:
@@ -3202,6 +3244,7 @@ paths:
                         class_name: { type: string }
                         start_date: { type: [string, "null"], format: date }
                   notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+                  upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404":
           description: Login not linked to a staff record
@@ -3224,12 +3267,210 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [date, fees, notices]
+                required: [date, fees, notices, upcoming_events]
                 properties:
                   date: { type: string, format: date }
                   fees: { $ref: "#/components/schemas/FeesSnapshot" }
                   notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+                  upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/events:
+    get:
+      tags: [events]
+      operationId: listEvents
+      summary: Calendar events in a date range
+      description: |
+        Permission: `events:read`. Every event overlapping `from`..`to`
+        (inclusive, at most 366 days), earliest first, all-day events before
+        timed ones on the same day; at most 500. Managers (`events:write`)
+        see every event; everyone else sees events for everyone or for one
+        of their roles. Not paginated: a calendar month shows all at once.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date }, example: "2026-03-01" }
+        - { name: to, in: query, required: true, schema: { type: string, format: date }, example: "2026-03-31" }
+        - { name: category, in: query, schema: { $ref: "#/components/schemas/EventCategory" } }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Event" } }
+              example:
+                data:
+                  - id: 01927a00-0000-7000-8000-0000000000e1
+                    title: স্বাধীনতা দিবস · Independence Day
+                    description: ""
+                    category: holiday
+                    start_date: "2026-03-26"
+                    end_date: "2026-03-26"
+                    all_day: true
+                    start_time: null
+                    end_time: null
+                    location: ""
+                    audience_roles: []
+                    created_by: null
+                    created_at: "2026-01-02T10:00:00+06:00"
+                    updated_at: "2026-01-02T10:00:00+06:00"
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    post:
+      tags: [events]
+      operationId: createEvent
+      summary: Add an event to the calendar
+      description: |
+        Permission: `events:write`. `end_date` defaults to `start_date` (a
+        one-day event); an event lasts at most 366 days. Give both
+        `start_time` and `end_time` ("HH:MM", Dhaka time) or neither for an
+        all-day event; on a one-day event the end time must be after the
+        start time. Empty `audience_roles` = everyone in the school.
+        Audited as `event.create` (Recent activities).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventRequest" }
+            example:
+              title: Parents meeting
+              description: Class teachers meet guardians.
+              category: meeting
+              start_date: "2026-03-21"
+              start_time: "10:00"
+              end_time: "12:00"
+              location: School auditorium
+              audience_roles: [teacher, guardian]
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/events/upcoming:
+    get:
+      tags: [events]
+      operationId: upcomingEvents
+      summary: The caller's next events
+      description: |
+        Permission: `events:read`. Events ending today (Asia/Dhaka) or later,
+        so running ones are included; earliest first. Same audience rule as
+        the list.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 5 } }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Event" } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/events/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [events]
+      operationId: getEvent
+      summary: One event
+      description: "Permission: `events:read`. 404 `event_not_found` if the event is meant for other roles (managers: any)."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [events]
+      operationId: updateEvent
+      summary: Replace an event
+      description: "Permission: `events:write`. Same rules as create. Audited as `event.update`."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventRequest" }
+            example: { title: Parents meeting, category: meeting, start_date: "2026-03-22", audience_roles: [guardian] }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [events]
+      operationId: deleteEvent
+      summary: Delete an event
+      description: "Permission: `events:write`. Soft delete; audited as `event.delete`."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/activity:
+    get:
+      tags: [activity]
+      operationId: listActivity
+      summary: Activity log (who did what, when)
+      description: |
+        Permission: `audit:read` (admins). Newest first, read from the audit
+        log. `details` holds a few short fields of the change (names,
+        titles, receipt numbers, amounts) to build a sentence; mark lists,
+        attendance statuses and other bulky data stay in the log. `actor`
+        is null for changes made by the system (seed). Actions today:
+        `student.admit`, `student.delete`, `staff.create`, `staff.delete`,
+        `create` (user, fee_structure), `update`/`delete` (fee_structure),
+        `password.change`, `password.reset`, `attendance.edit_past`,
+        `marks.save`, `exam.publish`, `exam.unlock`, `invoices.generate`,
+        `invoice.discount`, `invoice.cancel`, `payment.create`,
+        `notice.create`, `notice.delete`, `event.create`, `event.update`,
+        `event.delete`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: entity
+          in: query
+          schema: { type: string, enum: [attendance, event, exam, fee_structure, invoice, marks, notice, payment, staff, student, user] }
+      responses:
+        "200":
+          description: Activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ActivityItem" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - id: 01927a00-0000-7000-8000-0000000000f1
+                    action: payment.create
+                    entity: payment
+                    entity_id: 01927a00-0000-7000-8000-0000000000f2
+                    actor: { id: 01927a00-0000-7000-8000-000000000003, full_name: Nasrin Akter }
+                    details: { receipt_no: R-2026-0007, invoice_no: INV-2026-03-0012, amount_poisha: 120000, method: cash }
+                    created_at: "2026-03-15T11:20:00+06:00"
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /api/v1/periods:
     get:
@@ -4410,6 +4651,66 @@ components:
         attachments: { type: array, items: { $ref: "#/components/schemas/NoticeAttachment" } }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    EventCategory:
+      type: string
+      enum: [holiday, exam, meeting, sports, cultural, academic, other]
+    EventRequest:
+      type: object
+      required: [title, start_date]
+      properties:
+        title: { type: string, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        category: { allOf: [{ $ref: "#/components/schemas/EventCategory" }], default: other }
+        start_date: { type: string, format: date }
+        end_date: { type: [string, "null"], format: date, description: Defaults to start_date }
+        start_time: { type: string, description: '"HH:MM" (Dhaka); empty for an all-day event', example: "10:00" }
+        end_time: { type: string, description: '"HH:MM" (Dhaka); empty for an all-day event', example: "12:00" }
+        location: { type: string, maxLength: 200 }
+        audience_roles:
+          type: array
+          maxItems: 6
+          description: Empty = everyone in the school
+          items: { type: string, enum: [school_admin, teacher, accountant, librarian, student, guardian] }
+    Event:
+      type: object
+      required: [id, title, description, category, start_date, end_date, all_day, start_time, end_time, location, audience_roles, created_by, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        category: { $ref: "#/components/schemas/EventCategory" }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        all_day: { type: boolean }
+        start_time: { type: [string, "null"], description: '"HH:MM", null when all day' }
+        end_time: { type: [string, "null"], description: '"HH:MM", null when all day' }
+        location: { type: string }
+        audience_roles: { type: array, items: { type: string } }
+        created_by: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ActivityItem:
+      type: object
+      required: [id, action, entity, entity_id, actor, details, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string, example: payment.create }
+        entity: { type: string, example: payment }
+        entity_id: { type: [string, "null"], format: uuid }
+        actor:
+          description: Who did it; null = the system
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, full_name]
+              properties:
+                id: { type: string, format: uuid }
+                full_name: { type: string }
+        details:
+          type: object
+          description: Short fields of the change (title, full_name, receipt_no, amount_poisha, ...)
+          additionalProperties: { type: [string, number, boolean] }
+        created_at: { type: string, format: date-time }
     Period:
       type: object
       required: [id, name, start_time, end_time, is_break, created_at, updated_at]

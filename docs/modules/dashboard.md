@@ -11,9 +11,9 @@ board, and so on.
 
 | Method | Path | Permission | Shows |
 |---|---|---|---|
-| GET | `/dashboard/admin` | dashboard:admin | active students, staff, teachers; today's attendance over all sections (marked sections, counts, percentage); fees this month, outstanding dues, today's and this month's collection, latest payments; exams draft / published; notices |
-| GET | `/dashboard/teacher` | attendance:read + linked staff record | the teacher's sections (class teacher or subject) with today's attendance status; their subjects; draft exams of their classes; notices |
-| GET | `/dashboard/accountant` | fees:read | the fees part of the admin dashboard; notices |
+| GET | `/dashboard/admin[?from=&to=]` | dashboard:admin | active students, staff, teachers, other staff; classes, sections, subjects; today's attendance over all sections (marked sections, counts, percentage); fees this month, outstanding dues, today's and this month's collection, latest payments; fees collected in a chosen period (`fees_period`); exams draft / published; notices; upcoming events; recent activity |
+| GET | `/dashboard/teacher` | attendance:read + linked staff record | the teacher's sections (class teacher or subject) with today's attendance status; their subjects; draft exams of their classes; notices; upcoming events |
+| GET | `/dashboard/accountant` | fees:read | the fees part of the admin dashboard; notices; upcoming events |
 
 `dashboard:admin` is new (admin only). The teacher and accountant dashboards reuse the permissions of the data they
 show. A login without a staff record gets 404 `not_staff` from the teacher dashboard.
@@ -24,7 +24,11 @@ show. A login without a staff record gets 404 `not_staff` from the teacher dashb
 - Attendance percentage = (present + late) / (marked − leave), 2 decimals (`attendance.Percentage`); `null` when
   nothing is marked yet.
 - A new school without an active academic year still gets a dashboard (zeros) instead of an error.
-- Lists are short: 5 notices (the caller's board), 5 latest payments of today.
+- Lists are short: 5 notices (the caller's board), 5 latest payments of today, 5 upcoming events (the caller's,
+  from the events module), 10 recent activity items (from the activity module; only with `audit:read`).
+- `fees_period` (Admin A1): money received from `from` to `to`, both inclusive; give both or neither (neither =
+  this month so far); at most 366 days, else 422. `other_staff` = `active_staff` − `teachers`.
+- Counts (Admin A1): `classes` and `subjects` are the academics totals; `sections` adds up every class's sections.
 - Fees: `this_month` counts every non-cancelled invoice of the month (`fees.MonthSummary`); `outstanding` is every
   unpaid / partial invoice of any month.
 
