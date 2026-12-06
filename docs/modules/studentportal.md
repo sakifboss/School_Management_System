@@ -15,7 +15,8 @@ through consumer-side interfaces (`deps.go`), like the dashboard module.
   endpoints refuse them (403) and nothing here writes anything.
 - `studentportal.Scope` (used by the students and notices services) gives a student exactly one section — their
   own active-year enrollment's — and delegates to the staff scope for everyone else. So the notice board shows a
-  student school-wide notices and those for their class or section only.
+  student school-wide notices and those for their class or section only. A guardian (Parents panel) gets the
+  sections of their linked children who are enrolled this year.
 - A student photo (`GET /students/{id}/photo`) opens for the student themself or for staff with `students:read`
   in scope; anyone else gets 404.
 
@@ -45,6 +46,13 @@ an active-year enrollment. The dashboard and profile still answer when not enrol
 
 The office creates one with `POST /students/{id}/account` (see [students.md](students.md)). Seed:
 `student@dms.edu.bd` / `Student@12345` (Rafiq Islam, Class 6-A roll 1).
+
+## Reuse by the Parents panel
+
+The pages are built for a `Subject` (`ProfileOf`, `AttendanceOf`, `RoutineOf`, `DashboardOf`): the logged-in
+student (`Profile`, `Attendance`... use the login), or one of a guardian's children (`parentportal` passes
+functions that check the link). The response mappers (`ToProfileResponse`, ...) are exported so both panels answer
+with the same shapes. The dashboard has `today_status` (today's attendance, null when not marked).
 
 ## Later phases
 

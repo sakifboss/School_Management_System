@@ -27,6 +27,22 @@ type Service interface {
 	// Dashboard is the student's day: who they are, attendance, today's
 	// classes, notices and upcoming events.
 	Dashboard(ctx context.Context) (Dashboard, error)
+
+	// The same pages for any Subject (the Parents panel passes a linked
+	// child). The Subject's functions do the "may the caller see this
+	// student" check; these methods add none of their own.
+	ProfileOf(ctx context.Context, who Subject) (Profile, error)
+	AttendanceOf(ctx context.Context, who Subject, month time.Time) (Attendance, error)
+	RoutineOf(ctx context.Context, who Subject) (Routine, error)
+	DashboardOf(ctx context.Context, who Subject) (Dashboard, error)
+}
+
+// Subject is whose pages are built: the logged-in student (Self) or, in the
+// Parents panel, one linked child. Both functions run with the caller's
+// context and must refuse students the caller may not see.
+type Subject struct {
+	Profile    func(ctx context.Context) (students.Profile, error)
+	Enrollment func(ctx context.Context) (students.Enrollment, error)
 }
 
 // Profile is what "My profile" shows.
@@ -67,6 +83,7 @@ type Dashboard struct {
 	Date         time.Time
 	Profile      students.Profile
 	Enrollment   *students.Enrollment
+	TodayStatus  string  // today's attendance status; "" = not marked (or not enrolled)
 	Month        Summary // this month so far
 	Year         Summary // this academic year so far
 	TodayClasses []timetable.Entry
@@ -79,6 +96,23 @@ type service struct{ d Deps }
 
 // NewService builds the Student panel service.
 func NewService(d Deps) Service { return &service{d: d} }
+
+// self is the logged-in student.
+func (s *service) self() Subject {
+	return Subject{Profile: s.d.Students.MyProfile, Enrollment: s.d.Students.MyEnrollment}
+}
+
+func (s *service) Profile(ctx context.Context) (Profile, error) { return s.ProfileOf(ctx, s.self()) }
+
+func (s *service) Attendance(ctx context.Context, month time.Time) (Attendance, error) {
+	return s.AttendanceOf(ctx, s.self(), month)
+}
+
+func (s *service) Routine(ctx context.Context) (Routine, error) { return s.RoutineOf(ctx, s.self()) }
+
+func (s *service) Dashboard(ctx context.Context) (Dashboard, error) {
+	return s.DashboardOf(ctx, s.self())
+}
 
 func dhaka() *time.Location {
 	if loc, err := time.LoadLocation("Asia/Dhaka"); err == nil {
@@ -108,13 +142,13 @@ func missing(err error) bool {
 	return st == http.StatusNotFound || st == http.StatusUnprocessableEntity
 }
 
-func (s *service) Profile(ctx context.Context) (Profile, error) {
-	p, err := s.d.Students.MyProfile(ctx)
+func (s *service) ProfileOf(ctx context.Context, who Subject) (Profile, error) {
+	p, err := who.Profile(ctx)
 	if err != nil {
 		return Profile{}, err
 	}
 	out := Profile{Profile: p}
-	e, err := s.d.Students.MyEnrollment(ctx)
+	e, err := who.Enrollment(ctx)
 	switch {
 	case err == nil:
 		out.Enrollment = &e
@@ -157,8 +191,8 @@ func (s *service) summary(ctx context.Context, e students.Enrollment, y academic
 	return Summary{From: from, To: to, Counts: a.Counts}, a.Days, nil
 }
 
-func (s *service) Attendance(ctx context.Context, month time.Time) (Attendance, error) {
-	e, err := s.d.Students.MyEnrollment(ctx)
+func (s *service) AttendanceOf(ctx context.Context, who Subject, month time.Time) (Attendance, error) {
+	e, err := who.Enrollment(ctx)
 	if err != nil {
 		return Attendance{}, err
 	}
@@ -186,11 +220,15 @@ func (s *service) Attendance(ctx context.Context, month time.Time) (Attendance, 
 	}, nil
 }
 
-func (s *service) Routine(ctx context.Context) (Routine, error) {
-	e, err := s.d.Students.MyEnrollment(ctx)
+func (s *service) RoutineOf(ctx context.Context, who Subject) (Routine, error) {
+	e, err := who.Enrollment(ctx)
 	if err != nil {
 		return Routine{}, err
 	}
+	return s.routineFor(ctx, e)
+}
+
+func (s *service) routineFor(ctx context.Context, e students.Enrollment) (Routine, error) {
 	now := s.now()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	yearID := e.AcademicYearID
@@ -202,10 +240,10 @@ func (s *service) Routine(ctx context.Context) (Routine, error) {
 	return Routine{Enrollment: e, Date: today, View: v, TodayClasses: todays, NextClass: next}, nil
 }
 
-func (s *service) Dashboard(ctx context.Context) (Dashboard, error) {
-	p, err := s.d.Students.MyProfile(ctx)
+func (s *service) DashboardOf(ctx context.Context, who Subject) (Dashboard, error) {
+	p, err := who.Profile(ctx)
 	if err != nil {
-		return Dashboard{}, err // 404 not_student: the login has no student record
+		return Dashboard{}, err // 404 not_student / student_not_found
 	}
 	now := s.now()
 	out := Dashboard{
@@ -214,7 +252,7 @@ func (s *service) Dashboard(ctx context.Context) (Dashboard, error) {
 	}
 
 	// Not enrolled this year: the dashboard still shows the profile, notices and events.
-	if e, err := s.d.Students.MyEnrollment(ctx); err == nil {
+	if e, err := who.Enrollment(ctx); err == nil {
 		out.Enrollment = &e
 		if err := s.dashboardEnrolled(ctx, &out, e); err != nil {
 			return Dashboard{}, err
@@ -245,13 +283,19 @@ func (s *service) dashboardEnrolled(ctx context.Context, out *Dashboard, e stude
 	}
 	today := dateOf(s.d.Attendance.Today())
 	first := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)
-	if out.Month, _, err = s.summary(ctx, e, y, first, today, today); err != nil {
+	var days []attendance.Day
+	if out.Month, days, err = s.summary(ctx, e, y, first, today, today); err != nil {
 		return err
+	}
+	for _, d := range days {
+		if d.Date.Format(time.DateOnly) == today.Format(time.DateOnly) {
+			out.TodayStatus = d.Status
+		}
 	}
 	if out.Year, _, err = s.summary(ctx, e, y, dateOf(y.StartDate), dateOf(y.EndDate), today); err != nil {
 		return err
 	}
-	r, err := s.Routine(ctx)
+	r, err := s.routineFor(ctx, e)
 	if missing(err) {
 		return nil
 	}

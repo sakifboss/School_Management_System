@@ -57,6 +57,7 @@ type Guardian struct {
 	Occupation string
 	NID        string
 	Address    string
+	UserID     *uuid.UUID // the guardian's login (Parents panel), nil = none
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }

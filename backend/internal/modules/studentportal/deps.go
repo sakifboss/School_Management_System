@@ -25,6 +25,10 @@ import (
 // PermStudent guards every /student route (seeded by migration 000015).
 const PermStudent = "portal:student"
 
+// PermGuardian guards every /parent route (Parents panel, migration 000016).
+// It lives here because Scope needs it; parentportal re-exports it.
+const PermGuardian = "portal:guardian"
+
 // How many notices and events the student dashboard lists.
 const (
 	DashboardNotices = 5

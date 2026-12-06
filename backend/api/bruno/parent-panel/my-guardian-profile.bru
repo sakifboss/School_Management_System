@@ -1,0 +1,19 @@
+meta {
+  name: my-guardian-profile
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Log in as parent@dms.edu.bd / Parent@12345 first. The guardian and their linked children (copy a child id into studentId).
+}

@@ -43,3 +43,34 @@ func seedStudentLogin(ctx context.Context, st students.Service, schoolID uuid.UU
 	}
 	return nil
 }
+
+// The demo parent login (Parents panel): Jamal Islam, father of Rafiq (6-A)
+// and Sumaiya (9-A), so the child switcher has two children.
+const (
+	demoGuardianPhone    = "01711000101"
+	demoGuardianEmail    = "parent@dms.edu.bd"
+	demoGuardianPassword = "Parent@12345"
+)
+
+// seedGuardianLogin gives the demo guardian a login. Safe to re-run.
+func seedGuardianLogin(ctx context.Context, st students.Service, schoolID uuid.UUID, log *slog.Logger) error {
+	ctx = tenant.WithSchoolID(ctx, schoolID)
+	list, _, err := st.ListGuardians(ctx, demoGuardianPhone, httpx.Page{Page: 1, PageSize: 1})
+	if err != nil {
+		return err
+	}
+	if len(list) == 0 {
+		log.Warn("demo guardian not found, login skipped", "phone", demoGuardianPhone)
+		return nil
+	}
+	_, err = st.CreateGuardianAccount(ctx, list[0].ID, students.AccountInput{Email: demoGuardianEmail, Password: demoGuardianPassword})
+	switch {
+	case errors.Is(err, students.ErrGuardianAccountExists), errors.Is(err, authmod.ErrEmailTaken):
+		log.Info("parent login exists, skipped", "email", demoGuardianEmail)
+	case err != nil:
+		return err
+	default:
+		log.Info("parent login created", "email", demoGuardianEmail, "password", demoGuardianPassword, "guardian", list[0].FullName)
+	}
+	return nil
+}

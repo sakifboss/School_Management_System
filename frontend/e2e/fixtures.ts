@@ -273,6 +273,7 @@ export async function mockStudentsApi(page: Page) {
           occupation: '',
           nid: '',
           address: '',
+          has_login: false,
           created_at: now,
           updated_at: now,
           ...g.guardian,

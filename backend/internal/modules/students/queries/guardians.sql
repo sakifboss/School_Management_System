@@ -63,3 +63,19 @@ FROM student_guardians sg
 JOIN students s ON s.id = sg.student_id AND s.deleted_at IS NULL
 WHERE sg.guardian_id = $1 AND sg.school_id = $2
 ORDER BY s.full_name;
+
+-- name: GetGuardianByUser :one
+SELECT * FROM guardians
+WHERE user_id = $1 AND school_id = $2 AND deleted_at IS NULL;
+
+-- name: SetGuardianUser :one
+UPDATE guardians SET user_id = $3
+WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
+RETURNING *;
+
+-- name: IsGuardianOf :one
+SELECT EXISTS (
+    SELECT 1 FROM student_guardians sg
+    JOIN students s ON s.id = sg.student_id AND s.deleted_at IS NULL
+    WHERE sg.guardian_id = $1 AND sg.student_id = $2 AND sg.school_id = $3
+);

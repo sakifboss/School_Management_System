@@ -1,0 +1,19 @@
+meta {
+  name: my-child-attendance
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/attendance?month={{month}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  A linked child's month (YYYY-MM, default this month) plus the year so far. 422 if month is not YYYY-MM.
+}

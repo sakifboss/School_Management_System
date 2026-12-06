@@ -145,6 +145,11 @@ func (s *service) MyProfile(ctx context.Context) (Profile, error) {
 	if err != nil {
 		return Profile{}, err
 	}
+	return s.profileOf(ctx, me)
+}
+
+// profileOf is the self-service view of one student (no scope, no documents).
+func (s *service) profileOf(ctx context.Context, me Student) (Profile, error) {
 	sid, _ := tenant.SchoolID(ctx)
 	guardians, err := s.listLinkedGuardians(ctx, s.repo.q, sid, me.ID)
 	if err != nil {
@@ -177,6 +182,12 @@ func (s *service) MyEnrollment(ctx context.Context) (Enrollment, error) {
 	if err != nil {
 		return Enrollment{}, err
 	}
+	return s.enrollmentOf(ctx, me.ID)
+}
+
+// enrollmentOf is a student's active-year enrollment with names (no scope:
+// callers have already checked the caller may see this student).
+func (s *service) enrollmentOf(ctx context.Context, studentID uuid.UUID) (Enrollment, error) {
 	y, err := s.academics.GetActiveAcademicYear(ctx)
 	if err != nil {
 		if httpx.AsAppError(err).Status == http.StatusNotFound {
@@ -186,7 +197,7 @@ func (s *service) MyEnrollment(ctx context.Context) (Enrollment, error) {
 	}
 	sid, _ := tenant.SchoolID(ctx)
 	r, err := s.repo.q.GetStudentYearEnrollment(ctx, studentsdb.GetStudentYearEnrollmentParams{
-		StudentID: me.ID, AcademicYearID: y.ID, SchoolID: sid,
+		StudentID: studentID, AcademicYearID: y.ID, SchoolID: sid,
 	})
 	if isNotFound(err) {
 		return Enrollment{}, ErrNotEnrolled
@@ -268,7 +279,8 @@ func (s *service) setPhotoKey(ctx context.Context, cur Student, key *string) (St
 }
 
 // OpenPhoto returns a student's photo. Staff with students:read see the
-// students in their scope; a student only their own. Anyone else gets 404,
+// students in their scope; a student only their own; a guardian their linked
+// children. Anyone else gets 404,
 // so the endpoint never reveals which students exist.
 func (s *service) OpenPhoto(ctx context.Context, studentID uuid.UUID) (string, io.ReadCloser, error) {
 	if s.store == nil {
@@ -283,11 +295,10 @@ func (s *service) OpenPhoto(ctx context.Context, studentID uuid.UUID) (string, i
 		}
 		st = prof.Student
 	} else {
-		me, err := s.CurrentStudent(ctx)
-		if err != nil || me.ID != studentID {
-			return "", nil, ErrStudentNotFound
+		var err error
+		if st, err = s.ownOrChild(ctx, studentID); err != nil {
+			return "", nil, err
 		}
-		st = me
 	}
 	if st.PhotoKey == nil {
 		return "", nil, errNoPhoto

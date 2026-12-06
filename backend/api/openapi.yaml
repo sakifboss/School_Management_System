@@ -66,6 +66,15 @@ tags:
       record gets 404 `not_student`; a student with no enrollment in the
       active year gets 404 `not_enrolled` from attendance and routine (profile
       and dashboard still answer).
+  - name: parent-panel
+    description: |
+      Parents panel (`/parent/*`, permission `portal:guardian`, which only the
+      `guardian` role has). The guardian is found from the login. A child id
+      in a URL is accepted only for a child linked to that guardian; any
+      other id, existing or not, gets the same 404 `student_not_found`, so a
+      changed URL can't reach or reveal another student. Read-only: a parent
+      changes nothing here. A login without a guardian record gets 404
+      `not_guardian`.
   - name: dashboard
     description: |
       Home screens per role, assembled from the other modules (their scope
@@ -969,7 +978,7 @@ paths:
                 created_at: "2026-10-05T10:00:00Z"
                 updated_at: "2026-10-05T10:00:00Z"
                 guardians:
-                  - { id: 01927b00-0000-7000-8000-000000000201, full_name: Abdul Karim, full_name_bn: "", phone: "01755000001", email: null, occupation: "", nid: "", address: "", created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z", relation: father, is_primary: true }
+                  - { id: 01927b00-0000-7000-8000-000000000201, full_name: Abdul Karim, full_name_bn: "", phone: "01755000001", email: null, occupation: "", nid: "", address: "", has_login: false, created_at: "2026-10-05T10:00:00Z", updated_at: "2026-10-05T10:00:00Z", relation: father, is_primary: true }
                 enrollments:
                   - { id: 01927b00-0000-7000-8000-000000000109, student_id: 01927b00-0000-7000-8000-000000000009, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 4, status: active, promoted_from_id: null }
                 documents: []
@@ -1411,6 +1420,41 @@ paths:
               schema: { $ref: "#/components/schemas/Guardian" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Duplicate" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/guardians/{id}/account:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [students]
+      operationId: createGuardianAccount
+      summary: Create a Parents panel login for a guardian
+      description: |
+        Permission: `students:write`. The login gets the `guardian` role (and
+        with it `portal:guardian`); its phone is the guardian's phone. One
+        login per guardian. Audited as `guardian.account_create`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentAccountRequest" }
+            example: { email: parent@dms.edu.bd, password: Parent@12345 }
+      responses:
+        "201":
+          description: The guardian (has_login is now true)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Guardian" }
+              example: { id: 01927b00-0000-7000-8000-000000000201, full_name: Jamal Islam, full_name_bn: "", phone: "01711000101", email: null, occupation: "", nid: "", address: "", has_login: true, created_at: "2026-10-05T10:00:00Z", updated_at: "2026-12-06T10:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The guardian already has a login, or the email is used
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: account_exists, message: this guardian already has a login, details: {} } }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /api/v1/enrollments/promote:
@@ -3592,6 +3636,7 @@ paths:
                 date: "2026-03-15"
                 student: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, has_photo: true }
                 enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                today_status: present
                 attendance_month: { from: "2026-03-01", to: "2026-03-15", counts: { present: 10, absent: 1, late: 1, leave: 0, marked: 12, percentage: 91.67 } }
                 attendance_year: { from: "2026-01-01", to: "2026-03-15", counts: { present: 50, absent: 3, late: 2, leave: 1, marked: 56, percentage: 92.86 } }
                 today_classes: [{ id: 01928100-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928000-0000-7000-8000-000000000003, period_name: 3rd period, start_time: "11:30", end_time: "12:15", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000101, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" }]
@@ -3605,6 +3650,226 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: not_student, message: your login is not linked to a student record, details: {} } }
+
+  /api/v1/parent/me:
+    get:
+      tags: [parent-panel]
+      operationId: getMyGuardianProfile
+      summary: Parents panel "My profile" and "My children"
+      description: |
+        Permission: `portal:guardian`. The logged-in guardian's own contact
+        details (no NID) and every child linked to them, by name, with this
+        year's class / section / roll (`enrollment`, null when not enrolled).
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Me and my children
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParentPanelMe" }
+              example:
+                id: 01927b00-0000-7000-8000-000000000201
+                full_name: Jamal Islam
+                full_name_bn: ""
+                phone: "01711000101"
+                email: parent@dms.edu.bd
+                occupation: Businessman
+                address: Mirpur 10, Dhaka
+                children:
+                  - { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, has_photo: true, status: active, relation: father, is_primary: true, enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 } }
+                  - { id: 01927b00-0000-7000-8000-000000000006, student_code: "20260006", full_name: Sumaiya Islam, full_name_bn: সুমাইয়া ইসলাম, has_photo: false, status: active, relation: father, is_primary: true, enrollment: { id: 01927b00-0000-7000-8000-000000000106, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000013, class_name: Class 9, section_id: 01927a00-0000-7000-8000-000000000025, section_name: A, roll: 1 } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: The login is not linked to a guardian
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_guardian, message: your login is not linked to a guardian record, details: {} } }
+
+  /api/v1/parent/dashboard:
+    get:
+      tags: [parent-panel]
+      operationId: getParentDashboard
+      summary: Parents panel dashboard
+      description: |
+        Permission: `portal:guardian`. The guardian, their children (for a
+        child switcher) and one child's day: the same block the Student panel
+        dashboard shows (today's attendance status, this month and this year,
+        today's classes and the next one, notices and upcoming events). The
+        notices are the ones the guardian may see: school-wide, guardian-only
+        and those of their children's classes and sections. `child` is null
+        when no child is linked.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: student_id
+          in: query
+          required: false
+          description: Which child (default the first, by name). Must be one of the guardian's children.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParentPanelDashboard" }
+              example:
+                date: "2026-03-15"
+                guardian: { id: 01927b00-0000-7000-8000-000000000201, full_name: Jamal Islam, full_name_bn: "", phone: "01711000101", email: parent@dms.edu.bd, occupation: Businessman, address: Mirpur 10, Dhaka }
+                children: [{ id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, has_photo: true, status: active, relation: father, is_primary: true, enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 } }, { id: 01927b00-0000-7000-8000-000000000006, student_code: "20260006", full_name: Sumaiya Islam, full_name_bn: সুমাইয়া ইসলাম, has_photo: false, status: active, relation: father, is_primary: true, enrollment: { id: 01927b00-0000-7000-8000-000000000106, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000013, class_name: Class 9, section_id: 01927a00-0000-7000-8000-000000000025, section_name: A, roll: 1 } }]
+                student_id: 01927b00-0000-7000-8000-000000000001
+                child:
+                  date: "2026-03-15"
+                  student: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, has_photo: true }
+                  enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                  today_status: late
+                  attendance_month: { from: "2026-03-01", to: "2026-03-15", counts: { present: 10, absent: 1, late: 1, leave: 0, marked: 12, percentage: 91.67 } }
+                  attendance_year: { from: "2026-01-01", to: "2026-03-15", counts: { present: 50, absent: 3, late: 2, leave: 1, marked: 56, percentage: 92.86 } }
+                  today_classes: []
+                  next_class: null
+                  notices: []
+                  upcoming_events: []
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children (or no such student)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: student_not_found, message: student not found, details: {} } }
+        "422":
+          description: student_id is not a UUID
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { student_id: must be a UUID } } }
+
+  /api/v1/parent/children/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [parent-panel]
+      operationId: getMyChild
+      summary: A linked child's profile
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. Same shape as the Student panel "My profile" (no birth
+        registration number, documents or guardians' NID).
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The child
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelProfile" }
+              example:
+                id: 01927b00-0000-7000-8000-000000000001
+                student_code: "20260001"
+                full_name: Rafiq Islam
+                full_name_bn: রফিক ইসলাম
+                has_photo: true
+                date_of_birth: "2014-02-01"
+                gender: male
+                blood_group: B+
+                religion: Islam
+                phone: ""
+                email: null
+                present_address: Mirpur 10, Dhaka
+                permanent_address: ""
+                admission_date: "2026-01-05"
+                status: active
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                enrollments: [{ id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }]
+                guardians:
+                  - { full_name: Jamal Islam, full_name_bn: "", relation: father, phone: "01711000101", is_primary: true }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children (or no such student)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: student_not_found, message: student not found, details: {} } }
+
+  /api/v1/parent/children/{id}/attendance:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildAttendance
+      summary: A linked child's attendance for one month
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. Same shape as the Student panel attendance. 404
+        `not_enrolled` when the child has no enrollment this year.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: YYYY-MM (default this month)
+          schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$", example: "2026-03" }
+      responses:
+        "200":
+          description: The month
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelAttendance" }
+              example:
+                month: "2026-03"
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                days:
+                  - { date: "2026-03-01", status: present, remarks: "" }
+                  - { date: "2026-03-02", status: absent, remarks: Fever }
+                summary: { from: "2026-03-01", to: "2026-03-15", counts: { present: 1, absent: 1, late: 0, leave: 0, marked: 2, percentage: 50 } }
+                year: { from: "2026-01-01", to: "2026-03-15", counts: { present: 50, absent: 3, late: 2, leave: 1, marked: 56, percentage: 92.86 } }
+                academic_year_name: "2026"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children (or no such student)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: student_not_found, message: student not found, details: {} } }
+        "422":
+          description: month is not YYYY-MM
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { month: must be YYYY-MM } } }
+
+  /api/v1/parent/children/{id}/routine:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildRoutine
+      summary: A linked child's class routine
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. Same shape as the Student panel routine. 404 `not_enrolled`
+        when the child has no enrollment this year.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The routine
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelRoutine" }
+              example:
+                date: "2026-03-15"
+                today: sun
+                name: Class 6 · A
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                days: [sat, sun, mon, tue, wed, thu]
+                periods: []
+                entries: []
+                today_classes: []
+                next_class: null
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children (or no such student)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: student_not_found, message: student not found, details: {} } }
 
   /api/v1/dashboard/teacher:
     get:
@@ -4615,7 +4880,7 @@ components:
 
     StudentPanelDashboard:
       type: object
-      required: [date, student, enrollment, attendance_month, attendance_year, today_classes, next_class, notices, upcoming_events]
+      required: [date, student, enrollment, today_status, attendance_month, attendance_year, today_classes, next_class, notices, upcoming_events]
       properties:
         date: { type: string, format: date }
         student: { $ref: "#/components/schemas/StudentPanelRef" }
@@ -4623,6 +4888,10 @@ components:
           oneOf:
             - $ref: "#/components/schemas/StudentPanelEnrollment"
             - type: "null"
+        today_status:
+          type: [string, "null"]
+          enum: [present, absent, late, leave, null]
+          description: Today's attendance; null when not marked yet (or not enrolled)
         attendance_month: { $ref: "#/components/schemas/StudentPanelSummary" }
         attendance_year: { $ref: "#/components/schemas/StudentPanelSummary" }
         today_classes: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
@@ -4632,6 +4901,53 @@ components:
             - type: "null"
         notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
         upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
+
+    ParentPanelGuardian:
+      type: object
+      required: [id, full_name, full_name_bn, phone, email, occupation, address]
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        phone: { type: string }
+        email: { type: [string, "null"] }
+        occupation: { type: string }
+        address: { type: string }
+
+    ParentPanelChild:
+      allOf:
+        - $ref: "#/components/schemas/StudentPanelRef"
+        - type: object
+          required: [status, relation, is_primary, enrollment]
+          properties:
+            status: { type: string, enum: [active, transferred, graduated, dropped] }
+            relation: { type: string }
+            is_primary: { type: boolean, description: This guardian is the child's primary contact }
+            enrollment:
+              oneOf:
+                - $ref: "#/components/schemas/StudentPanelEnrollment"
+                - type: "null"
+
+    ParentPanelMe:
+      allOf:
+        - $ref: "#/components/schemas/ParentPanelGuardian"
+        - type: object
+          required: [children]
+          properties:
+            children: { type: array, items: { $ref: "#/components/schemas/ParentPanelChild" } }
+
+    ParentPanelDashboard:
+      type: object
+      required: [date, guardian, children, student_id, child]
+      properties:
+        date: { type: string, format: date }
+        guardian: { $ref: "#/components/schemas/ParentPanelGuardian" }
+        children: { type: array, items: { $ref: "#/components/schemas/ParentPanelChild" } }
+        student_id: { type: [string, "null"], format: uuid, description: The child shown }
+        child:
+          oneOf:
+            - $ref: "#/components/schemas/StudentPanelDashboard"
+            - type: "null"
 
     Enrollment:
       type: object
@@ -4672,7 +4988,7 @@ components:
 
     Guardian:
       type: object
-      required: [id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at]
+      required: [id, full_name, full_name_bn, phone, email, occupation, nid, address, has_login, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         full_name: { type: string }
@@ -4682,6 +4998,7 @@ components:
         occupation: { type: string }
         nid: { type: string }
         address: { type: string }
+        has_login: { type: boolean, description: The guardian has a Parents panel login }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 

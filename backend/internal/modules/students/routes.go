@@ -55,6 +55,7 @@ func (h *Handler) Routes(r chi.Router, authn func(http.Handler) http.Handler) {
 			r.With(read).Get("/", h.listGuardians)
 			r.With(read).Get("/{id}", h.getGuardian)
 			r.With(write).Put("/{id}", h.updateGuardian)
+			r.With(write).Post("/{id}/account", h.createGuardianAccount)
 		})
 
 		r.Route("/enrollments", func(r chi.Router) {

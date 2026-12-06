@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Parent P1 (API): guardian logins, Parents panel
+- Guardian logins: `guardians.user_id` and the `portal:guardian` permission for the `guardian` role (migration 16); `POST /guardians/{id}/account` (`students:write`, audit `guardian.account_create`). Guardian responses have `has_login`.
+- Parents panel (`portal:guardian`): `GET /parent/me` (guardian + linked children), `/parent/dashboard?student_id=`, `/parent/children/{id}`, `/parent/children/{id}/attendance?month=YYYY-MM`, `/parent/children/{id}/routine`. A child id works only for the guardian's own linked children; any other id gets 404 `student_not_found`. Guardians see their children's photos and their children's class/section notices.
+- The Student panel builds its pages for a `Subject` (the student, or a parent's child), so both panels share the logic and response shapes. Student dashboards now have `today_status`.
+- Seed: `parent@dms.edu.bd` / `Parent@12345` (Jamal Islam, two children). Service and HTTP tests, openapi with examples (`schema.d.ts` regenerated), 6 Bruno requests, `docs/modules/parentportal.md`.
+
 ### Added — Student S1 (API): student logins, photos, Student panel
 - Student logins: `students.user_id` (migration 15); `POST /students/{id}/account` (`students:write`) gives an active student a login with the `student` role (audit `student.account_create`). Student responses have `has_login` and `has_photo`.
 - Student photos: `PUT/DELETE /students/{id}/photo` (office) and `GET /students/{id}/photo` (staff in scope, or the student themself; anyone else 404). JPEG/PNG/WebP up to 2 MB, stored in Postgres.

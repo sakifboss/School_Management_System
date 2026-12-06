@@ -62,6 +62,15 @@ type Service interface {
 	// OpenPhoto returns the photo's content type and bytes; the caller closes it.
 	OpenPhoto(ctx context.Context, studentID uuid.UUID) (string, io.ReadCloser, error)
 
+	// Parents panel P1 (parent.go). CreateGuardianAccount gives a guardian a
+	// login; the rest find the guardian from the login and only ever return
+	// children linked to them (anyone else's id gets 404).
+	CreateGuardianAccount(ctx context.Context, guardianID uuid.UUID, in AccountInput) (Guardian, error)
+	CurrentGuardian(ctx context.Context) (Guardian, error)
+	MyChildren(ctx context.Context) ([]Child, error)
+	ChildProfile(ctx context.Context, studentID uuid.UUID) (Profile, error)
+	ChildEnrollment(ctx context.Context, studentID uuid.UUID) (Enrollment, error)
+
 	// Usage checks used by the academics module before deletes.
 	SectionInUse(ctx context.Context, sectionID uuid.UUID) (bool, error)
 	AcademicYearInUse(ctx context.Context, yearID uuid.UUID) (bool, error)
@@ -533,7 +542,7 @@ func toEnrollment(r studentsdb.Enrollment) Enrollment {
 func toGuardian(r studentsdb.Guardian) Guardian {
 	return Guardian{
 		ID: r.ID, FullName: r.FullName, FullNameBn: r.FullNameBn, Phone: r.Phone, Email: r.Email,
-		Occupation: r.Occupation, NID: r.Nid, Address: r.Address, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		Occupation: r.Occupation, NID: r.Nid, Address: r.Address, UserID: r.UserID, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
 

@@ -96,6 +96,7 @@ export function fakeStudentsApi() {
       occupation: '',
       nid: '',
       address: '',
+      has_login: false,
       created_at: now,
       updated_at: now,
     }
@@ -227,6 +228,7 @@ export function fakeStudentsApi() {
             occupation: '',
             nid: '',
             address: '',
+            has_login: false,
             created_at: now,
             updated_at: now,
             full_name: '',
@@ -284,6 +286,7 @@ export function fakeStudentsApi() {
           occupation: '',
           nid: '',
           address: '',
+          has_login: false,
           created_at: now,
           updated_at: now,
           full_name: '',

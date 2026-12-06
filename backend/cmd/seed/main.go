@@ -136,6 +136,9 @@ func run() error {
 			if err := seedStudentLogin(ctx, studentsSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed student login: %w", err)
 			}
+			if err := seedGuardianLogin(ctx, studentsSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed parent login: %w", err)
+			}
 			if err := seedStaff(ctx, academicsSvc, svc, staffSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed staff: %w", err)
 			}
