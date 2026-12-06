@@ -166,3 +166,15 @@ sql:
         emit_json_tags: true
         emit_pointers_for_null_types: true
         emit_empty_slices: true
+
+  - engine: postgresql
+    schema: migrations
+    queries: internal/modules/emergency/queries
+    gen:
+      go:
+        package: emergencydb
+        out: internal/modules/emergency/emergencydb
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true

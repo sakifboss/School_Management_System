@@ -1,0 +1,27 @@
+meta {
+  name: create-emergency-contact
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/emergency-contacts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "Mirpur Model Thana", "name_bn": "মিরপুর মডেল থানা", "phone": "02-9001234", "category": "police", "notes": "OC desk"}
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("contactId", res.body.id);
+}
+
+docs {
+  Admin (emergency:write). Goes last in the order. Saves the id as contactId. A parent or teacher gets 403.
+}

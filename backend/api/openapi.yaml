@@ -88,6 +88,11 @@ tags:
       School calendar: holidays, exams, meetings and other dated events,
       all-day or with a time, for everyone or for some roles. Read:
       `events:read` (every role); manage: `events:write` (admin).
+  - name: emergency
+    description: |
+      Emergency contacts on every panel: the built-in country-wide numbers
+      (999, 1098, 109) and each school's own numbers. Read:
+      `emergency:read` (every role); manage: `emergency:write` (admin).
   - name: activity
     description: |
       The audit log as "who did what, when" (`audit:read`, admin): the
@@ -4443,6 +4448,155 @@ paths:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/emergency-contacts:
+    get:
+      tags: [emergency]
+      operationId: listEmergencyContacts
+      summary: Emergency numbers (country-wide and the school's own)
+      description: |
+        Permission: `emergency:read` (every role, the portals too).
+        `national` is the built-in list of country-wide numbers (the same
+        for every school); `school` is the school's own numbers in the order
+        the office set.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmergencyContactList" }
+              example:
+                national:
+                  - { name: "National Emergency Service (police, fire, ambulance)", name_bn: "জাতীয় জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)", phone: "999", category: emergency, notes: "Free, 24 hours" }
+                  - { name: Child Helpline, name_bn: চাইল্ড হেল্পলাইন, phone: "1098", category: helpline, notes: "Free, 24 hours" }
+                  - { name: Helpline for violence against women and children, name_bn: নারী ও শিশু নির্যাতন প্রতিরোধ হেল্পলাইন, phone: "109", category: helpline, notes: "Free, 24 hours" }
+                school:
+                  - { id: 01927f00-0000-7000-8000-000000000001, name: School office, name_bn: স্কুল অফিস, phone: "+8801700000001", category: school, notes: "Sat–Thu, 8 am – 4 pm", sort_order: 0, created_at: "2026-12-06T18:21:10Z", updated_at: "2026-12-06T18:21:10Z" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [emergency]
+      operationId: createEmergencyContact
+      summary: Add one of the school's emergency numbers
+      description: |
+        Permission: `emergency:write` (admin). The new contact goes last. A
+        school can have at most 50 (409 `too_many_contacts`). Audited as
+        `emergency_contact.create`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmergencyContactRequest" }
+            example: { name: Mirpur Model Thana, name_bn: মিরপুর মডেল থানা, phone: "02-9001234", category: police, notes: OC desk }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmergencyContact" }
+              example: { id: 01927f00-0000-7000-8000-000000000002, name: Mirpur Model Thana, name_bn: মিরপুর মডেল থানা, phone: "02-9001234", category: police, notes: OC desk, sort_order: 1, created_at: "2026-12-06T18:30:00Z", updated_at: "2026-12-06T18:30:00Z" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The school already has 50 contacts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: too_many_contacts, message: a school can have at most 50 emergency contacts, details: {} } }
+        "422":
+          description: Invalid fields
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { phone: "must be a phone number: 3 to 15 digits, spaces or dashes allowed, optional leading +" } } }
+
+  /api/v1/emergency-contacts/order:
+    put:
+      tags: [emergency]
+      operationId: reorderEmergencyContacts
+      summary: Set the order of the school's emergency numbers
+      description: |
+        Permission: `emergency:write` (admin). `ids` must list every one of
+        the school's contacts exactly once, in the new order (422 otherwise).
+        Audited as `emergency_contact.reorder`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string, format: uuid } }
+            example: { ids: [01927f00-0000-7000-8000-000000000002, 01927f00-0000-7000-8000-000000000001] }
+      responses:
+        "200":
+          description: The contacts in their new order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/EmergencyContact" } }
+              example:
+                data:
+                  - { id: 01927f00-0000-7000-8000-000000000002, name: Mirpur Model Thana, name_bn: মিরপুর মডেল থানা, phone: "02-9001234", category: police, notes: OC desk, sort_order: 0, created_at: "2026-12-06T18:30:00Z", updated_at: "2026-12-06T18:31:00Z" }
+                  - { id: 01927f00-0000-7000-8000-000000000001, name: School office, name_bn: স্কুল অফিস, phone: "+8801700000001", category: school, notes: "Sat–Thu, 8 am – 4 pm", sort_order: 1, created_at: "2026-12-06T18:21:10Z", updated_at: "2026-12-06T18:31:00Z" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: ids is not exactly the school's contacts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { ids: must list each of the school's contacts exactly once } } }
+
+  /api/v1/emergency-contacts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    put:
+      tags: [emergency]
+      operationId: updateEmergencyContact
+      summary: Change one of the school's emergency numbers
+      description: "Permission: `emergency:write` (admin). Keeps its place in the order. Audited as `emergency_contact.update`."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmergencyContactRequest" }
+            example: { name: Mirpur Model Thana (OC), name_bn: মিরপুর মডেল থানা, phone: "01320-000000", category: police, notes: "" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmergencyContact" }
+              example: { id: 01927f00-0000-7000-8000-000000000002, name: Mirpur Model Thana (OC), name_bn: মিরপুর মডেল থানা, phone: "01320-000000", category: police, notes: "", sort_order: 1, created_at: "2026-12-06T18:30:00Z", updated_at: "2026-12-06T18:35:00Z" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No such contact in this school
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: contact_not_found, message: emergency contact not found, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [emergency]
+      operationId: deleteEmergencyContact
+      summary: Remove one of the school's emergency numbers
+      description: "Permission: `emergency:write` (admin). Audited as `emergency_contact.delete`."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/activity:
     get:
       tags: [activity]
@@ -5948,6 +6102,46 @@ components:
           maxItems: 6
           description: Empty = everyone in the school
           items: { type: string, enum: [school_admin, teacher, accountant, librarian, student, guardian] }
+    EmergencyCategory:
+      type: string
+      enum: [emergency, school, police, fire, hospital, ambulance, helpline, other]
+    EmergencyContactRequest:
+      type: object
+      required: [name, phone]
+      properties:
+        name: { type: string, maxLength: 100 }
+        name_bn: { type: string, maxLength: 100 }
+        phone: { type: string, description: "3 to 15 digits; spaces or dashes inside, optional leading +", example: "02-9001234" }
+        category: { allOf: [{ $ref: "#/components/schemas/EmergencyCategory" }], default: other }
+        notes: { type: string, maxLength: 300 }
+    NationalEmergencyContact:
+      type: object
+      required: [name, name_bn, phone, category, notes]
+      properties:
+        name: { type: string }
+        name_bn: { type: string }
+        phone: { type: string }
+        category: { $ref: "#/components/schemas/EmergencyCategory" }
+        notes: { type: string }
+    EmergencyContact:
+      type: object
+      required: [id, name, name_bn, phone, category, notes, sort_order, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        name_bn: { type: string }
+        phone: { type: string }
+        category: { $ref: "#/components/schemas/EmergencyCategory" }
+        notes: { type: string }
+        sort_order: { type: integer, description: Lowest first }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    EmergencyContactList:
+      type: object
+      required: [national, school]
+      properties:
+        national: { type: array, items: { $ref: "#/components/schemas/NationalEmergencyContact" } }
+        school: { type: array, items: { $ref: "#/components/schemas/EmergencyContact" } }
     Event:
       type: object
       required: [id, title, description, category, start_date, end_date, all_day, start_time, end_time, location, audience_roles, created_by, created_at, updated_at]

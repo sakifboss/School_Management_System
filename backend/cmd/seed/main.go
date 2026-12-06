@@ -14,6 +14,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/emergency"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
@@ -103,6 +104,7 @@ func run() error {
 	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: staffSvc, Store: store})
 	timetableSvc := timetable.NewService(timetable.Deps{Pool: pool, Academics: academicsSvc, Staff: staffSvc})
 	eventsSvc := events.NewService(events.Deps{Pool: pool})
+	emergencySvc := emergency.NewService(pool)
 
 	for i, ds := range schools {
 		schoolID, err := ensureSchool(ctx, svc, ds)
@@ -159,6 +161,9 @@ func run() error {
 			}
 			if err := seedEvents(ctx, eventsSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed events: %w", err)
+			}
+			if err := seedEmergency(ctx, emergencySvc, schoolID, ds.phone, log); err != nil {
+				return fmt.Errorf("seed emergency contacts: %w", err)
 			}
 		}
 	}

@@ -1,0 +1,19 @@
+meta {
+  name: list-emergency-contacts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/emergency-contacts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Any logged-in role (emergency:read): the built-in national numbers (999, 1098, 109) and the school's own, in the office's order. Try it as parent@dms.edu.bd too.
+}

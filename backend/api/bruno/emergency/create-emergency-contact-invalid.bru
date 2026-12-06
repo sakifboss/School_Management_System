@@ -1,0 +1,23 @@
+meta {
+  name: create-emergency-contact-invalid
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/emergency-contacts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"name": "", "phone": "12", "category": "pizza"}
+}
+
+docs {
+  422 validation_failed with details for name, phone and category.
+}

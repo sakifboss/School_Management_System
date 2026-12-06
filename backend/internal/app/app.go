@@ -17,6 +17,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/dashboard"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/emergency"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
@@ -158,6 +159,7 @@ func NewRouter(o Options) http.Handler {
 	timetableHandler := timetable.NewHandler(timetableSvc)
 	dashboardHandler := dashboard.NewHandler(dashboardSvc)
 	eventsHandler := events.NewHandler(eventsSvc)
+	emergencyHandler := emergency.NewHandler(emergency.NewService(pool))
 	activityHandler := activity.NewHandler(activitySvc)
 	studentPortalHandler := studentportal.NewHandler(studentPortalSvc)
 	// The Parents panel shows a linked child the same pages the Student panel builds.
@@ -185,6 +187,7 @@ func NewRouter(o Options) http.Handler {
 			func(r chi.Router) { timetableHandler.Routes(r, authn) },
 			func(r chi.Router) { dashboardHandler.Routes(r, authn) },
 			func(r chi.Router) { eventsHandler.Routes(r, authn) },
+			func(r chi.Router) { emergencyHandler.Routes(r, authn) },
 			func(r chi.Router) { activityHandler.Routes(r, authn) },
 			func(r chi.Router) { studentPortalHandler.Routes(r, authn) },
 			func(r chi.Router) { parentPortalHandler.Routes(r, authn) },

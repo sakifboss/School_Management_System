@@ -2557,6 +2557,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emergency-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Emergency numbers (country-wide and the school's own)
+         * @description Permission: `emergency:read` (every role, the portals too).
+         *     `national` is the built-in list of country-wide numbers (the same
+         *     for every school); `school` is the school's own numbers in the order
+         *     the office set.
+         */
+        get: operations["listEmergencyContacts"];
+        put?: never;
+        /**
+         * Add one of the school's emergency numbers
+         * @description Permission: `emergency:write` (admin). The new contact goes last. A
+         *     school can have at most 50 (409 `too_many_contacts`). Audited as
+         *     `emergency_contact.create`.
+         */
+        post: operations["createEmergencyContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emergency-contacts/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the order of the school's emergency numbers
+         * @description Permission: `emergency:write` (admin). `ids` must list every one of
+         *     the school's contacts exactly once, in the new order (422 otherwise).
+         *     Audited as `emergency_contact.reorder`.
+         */
+        put: operations["reorderEmergencyContacts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emergency-contacts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change one of the school's emergency numbers
+         * @description Permission: `emergency:write` (admin). Keeps its place in the order. Audited as `emergency_contact.update`.
+         */
+        put: operations["updateEmergencyContact"];
+        post?: never;
+        /**
+         * Remove one of the school's emergency numbers
+         * @description Permission: `emergency:write` (admin). Audited as `emergency_contact.delete`.
+         */
+        delete: operations["deleteEmergencyContact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activity": {
         parameters: {
             query?: never;
@@ -3928,6 +4005,46 @@ export interface components {
             location?: string;
             /** @description Empty = everyone in the school */
             audience_roles?: ("school_admin" | "teacher" | "accountant" | "librarian" | "student" | "guardian")[];
+        };
+        /** @enum {string} */
+        EmergencyCategory: "emergency" | "school" | "police" | "fire" | "hospital" | "ambulance" | "helpline" | "other";
+        EmergencyContactRequest: {
+            name: string;
+            name_bn?: string;
+            /**
+             * @description 3 to 15 digits; spaces or dashes inside, optional leading +
+             * @example 02-9001234
+             */
+            phone: string;
+            /** @default other */
+            category: components["schemas"]["EmergencyCategory"];
+            notes?: string;
+        };
+        NationalEmergencyContact: {
+            name: string;
+            name_bn: string;
+            phone: string;
+            category: components["schemas"]["EmergencyCategory"];
+            notes: string;
+        };
+        EmergencyContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            name_bn: string;
+            phone: string;
+            category: components["schemas"]["EmergencyCategory"];
+            notes: string;
+            /** @description Lowest first */
+            sort_order: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        EmergencyContactList: {
+            national: components["schemas"]["NationalEmergencyContact"][];
+            school: components["schemas"]["EmergencyContact"][];
         };
         Event: {
             /** Format: uuid */
@@ -12217,6 +12334,332 @@ export interface operations {
                 };
                 content?: never;
             };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listEmergencyContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "national": [
+                     *         {
+                     *           "name": "National Emergency Service (police, fire, ambulance)",
+                     *           "name_bn": "জাতীয় জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)",
+                     *           "phone": "999",
+                     *           "category": "emergency",
+                     *           "notes": "Free, 24 hours"
+                     *         },
+                     *         {
+                     *           "name": "Child Helpline",
+                     *           "name_bn": "চাইল্ড হেল্পলাইন",
+                     *           "phone": "1098",
+                     *           "category": "helpline",
+                     *           "notes": "Free, 24 hours"
+                     *         },
+                     *         {
+                     *           "name": "Helpline for violence against women and children",
+                     *           "name_bn": "নারী ও শিশু নির্যাতন প্রতিরোধ হেল্পলাইন",
+                     *           "phone": "109",
+                     *           "category": "helpline",
+                     *           "notes": "Free, 24 hours"
+                     *         }
+                     *       ],
+                     *       "school": [
+                     *         {
+                     *           "id": "01927f00-0000-7000-8000-000000000001",
+                     *           "name": "School office",
+                     *           "name_bn": "স্কুল অফিস",
+                     *           "phone": "+8801700000001",
+                     *           "category": "school",
+                     *           "notes": "Sat–Thu, 8 am – 4 pm",
+                     *           "sort_order": 0,
+                     *           "created_at": "2026-12-06T18:21:10Z",
+                     *           "updated_at": "2026-12-06T18:21:10Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EmergencyContactList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createEmergencyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Mirpur Model Thana",
+                 *       "name_bn": "মিরপুর মডেল থানা",
+                 *       "phone": "02-9001234",
+                 *       "category": "police",
+                 *       "notes": "OC desk"
+                 *     }
+                 */
+                "application/json": components["schemas"]["EmergencyContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927f00-0000-7000-8000-000000000002",
+                     *       "name": "Mirpur Model Thana",
+                     *       "name_bn": "মিরপুর মডেল থানা",
+                     *       "phone": "02-9001234",
+                     *       "category": "police",
+                     *       "notes": "OC desk",
+                     *       "sort_order": 1,
+                     *       "created_at": "2026-12-06T18:30:00Z",
+                     *       "updated_at": "2026-12-06T18:30:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EmergencyContact"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The school already has 50 contacts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "too_many_contacts",
+                     *         "message": "a school can have at most 50 emergency contacts",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "phone": "must be a phone number: 3 to 15 digits, spaces or dashes allowed, optional leading +"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reorderEmergencyContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "ids": [
+                 *         "01927f00-0000-7000-8000-000000000002",
+                 *         "01927f00-0000-7000-8000-000000000001"
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The contacts in their new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "01927f00-0000-7000-8000-000000000002",
+                     *           "name": "Mirpur Model Thana",
+                     *           "name_bn": "মিরপুর মডেল থানা",
+                     *           "phone": "02-9001234",
+                     *           "category": "police",
+                     *           "notes": "OC desk",
+                     *           "sort_order": 0,
+                     *           "created_at": "2026-12-06T18:30:00Z",
+                     *           "updated_at": "2026-12-06T18:31:00Z"
+                     *         },
+                     *         {
+                     *           "id": "01927f00-0000-7000-8000-000000000001",
+                     *           "name": "School office",
+                     *           "name_bn": "স্কুল অফিস",
+                     *           "phone": "+8801700000001",
+                     *           "category": "school",
+                     *           "notes": "Sat–Thu, 8 am – 4 pm",
+                     *           "sort_order": 1,
+                     *           "created_at": "2026-12-06T18:21:10Z",
+                     *           "updated_at": "2026-12-06T18:31:00Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["EmergencyContact"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description ids is not exactly the school's contacts */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "ids": "must list each of the school's contacts exactly once"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateEmergencyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Mirpur Model Thana (OC)",
+                 *       "name_bn": "মিরপুর মডেল থানা",
+                 *       "phone": "01320-000000",
+                 *       "category": "police",
+                 *       "notes": ""
+                 *     }
+                 */
+                "application/json": components["schemas"]["EmergencyContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927f00-0000-7000-8000-000000000002",
+                     *       "name": "Mirpur Model Thana (OC)",
+                     *       "name_bn": "মিরপুর মডেল থানা",
+                     *       "phone": "01320-000000",
+                     *       "category": "police",
+                     *       "notes": "",
+                     *       "sort_order": 1,
+                     *       "created_at": "2026-12-06T18:30:00Z",
+                     *       "updated_at": "2026-12-06T18:35:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EmergencyContact"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description No such contact in this school */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "contact_not_found",
+                     *         "message": "emergency contact not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteEmergencyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
