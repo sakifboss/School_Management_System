@@ -13,10 +13,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-import { staffQuery, useDeleteStaff, type StaffProfile } from '../api'
+import { staffQuery, useDeleteStaff, useDeleteStaffPhoto, useSetStaffPhoto, type StaffProfile } from '../api'
 import { useStaffError } from '../errors'
 import { canHaveLogin } from '../schemas'
 import { AccountDialog } from './account-dialog'
+import { PhotoControls } from './photo-controls'
+import { StaffAvatar } from './staff-avatar'
 import { StaffFormDialog } from './staff-form-dialog'
 
 const route = getRouteApi('/_app/staff/$staffId')
@@ -35,23 +37,37 @@ export function StaffProfilePage() {
       </Link>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{s.full_name}</h1>
-          {s.full_name_bn && (
-            <p className="text-muted-foreground" lang="bn">
-              {s.full_name_bn}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span className="font-mono">{s.employee_code}</span>
-            <span>{[t(`staff.types.${s.staff_type}`), s.designation].filter(Boolean).join(' · ')}</span>
-            <Badge variant={s.status === 'active' ? 'secondary' : 'outline'}>{t(`staff.statuses.${s.status}`)}</Badge>
-            {s.has_login && (
-              <Badge variant="outline">
-                <KeyRound aria-hidden />
-                {t('staff.profile.hasLogin')}
-              </Badge>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex flex-col items-center gap-2">
+            <StaffAvatar
+              staffId={s.id}
+              name={s.full_name}
+              hasPhoto={s.has_photo}
+              className="size-20"
+              fallbackClassName="text-xl"
+            />
+            <Can permission="staff:write">
+              <AdminPhotoControls staff={s} />
+            </Can>
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{s.full_name}</h1>
+            {s.full_name_bn && (
+              <p className="text-muted-foreground" lang="bn">
+                {s.full_name_bn}
+              </p>
             )}
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="font-mono">{s.employee_code}</span>
+              <span>{[t(`staff.types.${s.staff_type}`), s.designation].filter(Boolean).join(' · ')}</span>
+              <Badge variant={s.status === 'active' ? 'secondary' : 'outline'}>{t(`staff.statuses.${s.status}`)}</Badge>
+              {s.has_login && (
+                <Badge variant="outline">
+                  <KeyRound aria-hidden />
+                  {t('staff.profile.hasLogin')}
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
         <ProfileActions staff={s} />
@@ -63,6 +79,21 @@ export function StaffProfilePage() {
         <ClassTeacherOf staff={s} />
       </div>
     </div>
+  )
+}
+
+function AdminPhotoControls({ staff }: { staff: StaffProfile }) {
+  const upload = useSetStaffPhoto(staff.id)
+  const remove = useDeleteStaffPhoto(staff.id)
+  return (
+    <PhotoControls
+      hasPhoto={staff.has_photo}
+      name={staff.full_name}
+      upload={upload.mutateAsync}
+      remove={remove.mutateAsync}
+      pending={upload.isPending || remove.isPending}
+      compact
+    />
   )
 }
 
@@ -148,8 +179,11 @@ function Overview({ staff: s }: { staff: StaffProfile }) {
   )
 }
 
-/** Subjects taught this (active) year, sorted by class then section. */
-function Teaching({ staff }: { staff: StaffProfile }) {
+/**
+ * Subjects taught this (active) year, sorted by class then section. `manage`
+ * links each class to its assignments page (admins); My Profile shows text.
+ */
+export function Teaching({ staff, manage = true }: { staff: StaffProfile; manage?: boolean }) {
   const { t } = useTranslation()
   const rows = [...staff.assignments].sort(
     (a, b) =>
@@ -180,13 +214,17 @@ function Teaching({ staff }: { staff: StaffProfile }) {
               {rows.map((a) => (
                 <TableRow key={a.id}>
                   <TableCell>
-                    <Link
-                      to="/staff/assignments"
-                      search={{ class_id: a.class_id }}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {a.class_name} · {a.section_name}
-                    </Link>
+                    {manage ? (
+                      <Link
+                        to="/staff/assignments"
+                        search={{ class_id: a.class_id }}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {a.class_name} · {a.section_name}
+                      </Link>
+                    ) : (
+                      `${a.class_name} · ${a.section_name}`
+                    )}
                   </TableCell>
                   <TableCell>
                     <span className="mr-2 font-mono text-xs text-muted-foreground">{a.subject_code}</span>
@@ -202,7 +240,7 @@ function Teaching({ staff }: { staff: StaffProfile }) {
   )
 }
 
-function ClassTeacherOf({ staff }: { staff: StaffProfile }) {
+export function ClassTeacherOf({ staff }: { staff: StaffProfile }) {
   const { t } = useTranslation()
   return (
     <Card>

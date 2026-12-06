@@ -1405,7 +1405,7 @@ paths:
                   meta: { $ref: "#/components/schemas/PageMeta" }
               example:
                 data:
-                  - { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: "2020-01-15", nid: "", qualification: "", address: "", status: active, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+                  - { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: "2020-01-15", nid: "", qualification: "", address: "", status: active, has_photo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
                 meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
@@ -1460,6 +1460,7 @@ paths:
                 qualification: ""
                 address: ""
                 status: active
+                has_photo: false
                 created_at: "2026-01-01T00:00:00Z"
                 updated_at: "2026-01-01T00:00:00Z"
                 assignments:
@@ -1472,6 +1473,153 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: not_staff, message: your account is not linked to a staff record, details: {} } }
+    put:
+      tags: [staff]
+      operationId: updateMyStaffProfile
+      summary: Change my phone, address and qualification
+      description: |
+        Teacher panel "My Profile": any logged-in user linked to a staff
+        record may change these three fields about themselves (audit
+        `staff.self_update`). Name, code, designation, type, dates and NID
+        stay with the admin (`PUT /staff/{id}`).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffContactRequest" }
+            example: { phone: "01711000000", address: Mirpur 10, Dhaka, qualification: M.Sc. in Mathematics }
+      responses:
+        "200":
+          description: My updated profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffProfile" }
+              example: { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01711000000", email: null, date_of_birth: null, joining_date: null, nid: "", qualification: M.Sc. in Mathematics, address: Mirpur 10, Dhaka, status: active, has_photo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-03-15T05:00:00Z", assignments: [], class_teacher_of: [] }
+        "404":
+          description: The user has no staff record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_staff, message: your account is not linked to a staff record, details: {} } }
+        "422":
+          description: A field is too long
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { phone: must be at most 20 characters } } }
+
+  /api/v1/staff/me/photo:
+    put:
+      tags: [staff]
+      operationId: setMyStaffPhoto
+      summary: Upload or replace my photo
+      description: Any logged-in user linked to a staff record. The old photo is removed.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "JPEG, PNG or WebP, at most 2 MB (type read from the bytes)" }
+      responses:
+        "200":
+          description: The staff record (has_photo updated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+              example: { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: null, nid: "", qualification: "", address: "", status: active, has_photo: true, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+        "413": { description: Photo too large }
+        "422":
+          description: Not a JPEG/PNG/WebP image, or over 2 MB
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { file: "must be a JPEG, PNG or WebP image" } } }
+    delete:
+      tags: [staff]
+      operationId: deleteMyStaffPhoto
+      summary: Remove my photo
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The staff record (has_photo updated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+              example: { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: null, nid: "", qualification: "", address: "", status: active, has_photo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+
+  /api/v1/staff/{id}/photo:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [staff]
+      operationId: getStaffPhoto
+      summary: A staff member's photo (image bytes)
+      description: |
+        Users with `staff:read` see anyone's photo; everyone else only their
+        own (another person's id answers 404). `Cache-Control: private`.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The photo
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        "404":
+          description: No such staff member, not yours to see, or no photo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: photo_not_found, message: this staff member has no photo, details: {} } }
+    put:
+      tags: [staff]
+      operationId: setStaffPhoto
+      summary: Upload or replace a staff member's photo (admin)
+      description: "Permission: `staff:write`."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "JPEG, PNG or WebP, at most 2 MB (type read from the bytes)" }
+      responses:
+        "200":
+          description: The staff record (has_photo updated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+              example: { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: null, nid: "", qualification: "", address: "", status: active, has_photo: true, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: Photo too large }
+        "422":
+          description: Not a JPEG/PNG/WebP image, or over 2 MB
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { file: "must be a JPEG, PNG or WebP image" } } }
+    delete:
+      tags: [staff]
+      operationId: deleteStaffPhoto
+      summary: Remove a staff member's photo (admin)
+      description: "Permission: `staff:write`."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The staff record (has_photo updated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Staff" }
+              example: { id: 01927c00-0000-7000-8000-000000000001, user_id: 01926f3a-1c2b-7d4e-8f90-123456789abd, has_login: true, employee_code: T-001, full_name: Karim Hossain, full_name_bn: করিম হোসেন, staff_type: teacher, designation: Assistant Teacher, gender: male, phone: "01700000011", email: null, date_of_birth: null, joining_date: null, nid: "", qualification: "", address: "", status: active, has_photo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /api/v1/staff/{id}:
     parameters:
@@ -3187,6 +3335,15 @@ paths:
         record (404 `not_staff` otherwise). Sections where the teacher teaches
         a subject or is class teacher, with today's attendance status; their
         subjects; draft exams of their classes (marks entry still open); notices.
+
+        Teacher panel: `today_classes` (today's routine, by start time) and
+        `next_class` (later today, else the next day with classes; null with
+        no routine); `upcoming_exams` (their classes' exams not over yet,
+        soonest first, at most 5); `pending_marks` (their subjects in draft
+        exams with `entered` < `expected`, counted like publishing does: an
+        absent student counts as entered); `attendance_month` (each of their
+        sections from the 1st to today; `percentage` null when nothing is
+        marked).
       security: [{ bearerAuth: [] }]
       responses:
         "200":
@@ -3195,16 +3352,18 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [date, staff, sections, subjects, draft_exams, notices, upcoming_events]
+                required: [date, staff, sections, subjects, draft_exams, notices, upcoming_events, today_classes, next_class, upcoming_exams, pending_marks, attendance_month]
                 properties:
                   date: { type: string, format: date }
                   staff:
                     type: object
-                    required: [id, employee_code, full_name]
+                    required: [id, employee_code, full_name, designation, has_photo]
                     properties:
                       id: { type: string, format: uuid }
                       employee_code: { type: string }
                       full_name: { type: string }
+                      designation: { type: string }
+                      has_photo: { type: boolean }
                   sections:
                     type: array
                     items:
@@ -3232,19 +3391,66 @@ paths:
                         subject_id: { type: string, format: uuid }
                         subject_code: { type: string }
                         subject_name: { type: string }
-                  draft_exams:
+                  draft_exams: { type: array, items: { $ref: "#/components/schemas/DashboardExam" } }
+                  notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+                  upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
+                  today_classes: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
+                  next_class:
+                    oneOf:
+                      - type: "null"
+                      - type: object
+                        required: [date, entry]
+                        properties:
+                          date: { type: string, format: date }
+                          entry: { $ref: "#/components/schemas/TimetableEntry" }
+                  upcoming_exams: { type: array, items: { $ref: "#/components/schemas/DashboardExam" } }
+                  pending_marks:
                     type: array
                     items:
                       type: object
-                      required: [id, name, class_id, class_name, start_date]
+                      required: [exam_id, exam_name, class_name, section_id, section_name, exam_subject_id, subject_id, subject_name, expected, entered]
                       properties:
-                        id: { type: string, format: uuid }
-                        name: { type: string }
-                        class_id: { type: string, format: uuid }
+                        exam_id: { type: string, format: uuid }
+                        exam_name: { type: string }
                         class_name: { type: string }
-                        start_date: { type: [string, "null"], format: date }
-                  notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
-                  upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
+                        section_id: { type: string, format: uuid }
+                        section_name: { type: string }
+                        exam_subject_id: { type: string, format: uuid }
+                        subject_id: { type: string, format: uuid }
+                        subject_name: { type: string }
+                        expected: { type: integer, description: Students who sit the subject }
+                        entered: { type: integer, description: Of them, with complete marks or marked absent }
+                  attendance_month:
+                    type: array
+                    items:
+                      type: object
+                      required: [section_id, class_name, section_name, counts, percentage]
+                      properties:
+                        section_id: { type: string, format: uuid }
+                        class_name: { type: string }
+                        section_name: { type: string }
+                        counts: { $ref: "#/components/schemas/DashboardCounts" }
+                        percentage: { type: [number, "null"] }
+              example:
+                date: "2026-03-15"
+                staff: { id: 01927c00-0000-7000-8000-000000000001, employee_code: T-001, full_name: Karim Hossain, designation: Assistant Teacher, has_photo: true }
+                sections:
+                  - { class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, class_teacher: true, enrolled: 40, attendance_marked: true, counts: { present: 36, absent: 3, late: 1, leave: 0 } }
+                subjects:
+                  - { class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000031, subject_code: "109", subject_name: Mathematics }
+                draft_exams:
+                  - { id: 01927d00-0000-7000-8000-000000000001, name: Half Yearly, class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, start_date: "2026-06-01", end_date: "2026-06-12", status: draft }
+                notices: []
+                upcoming_events: []
+                today_classes:
+                  - { id: 01927e00-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01927e00-0000-7000-8000-000000000101, period_name: 1st period, start_time: "08:00", end_time: "08:45", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000031, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" }
+                next_class: null
+                upcoming_exams:
+                  - { id: 01927d00-0000-7000-8000-000000000001, name: Half Yearly, class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, start_date: "2026-06-01", end_date: "2026-06-12", status: draft }
+                pending_marks:
+                  - { exam_id: 01927d00-0000-7000-8000-000000000001, exam_name: Half Yearly, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, exam_subject_id: 01927d00-0000-7000-8000-000000000011, subject_id: 01927a00-0000-7000-8000-000000000031, subject_name: Mathematics, expected: 40, entered: 12 }
+                attendance_month:
+                  - { section_id: 01927a00-0000-7000-8000-000000000020, class_name: Class 6, section_name: A, counts: { present: 380, absent: 30, late: 8, leave: 2 }, percentage: 92.38 }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404":
           description: Login not linked to a staff record
@@ -4202,7 +4408,7 @@ components:
 
     Staff:
       type: object
-      required: [id, user_id, has_login, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at]
+      required: [id, user_id, has_login, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, has_photo, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         user_id: { type: [string, "null"], format: uuid }
@@ -4221,8 +4427,17 @@ components:
         qualification: { type: string }
         address: { type: string }
         status: { type: string, enum: [active, on_leave, resigned, retired] }
+        has_photo: { type: boolean, description: "A photo is uploaded: GET /staff/{id}/photo" }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    StaffContactRequest:
+      type: object
+      description: The fields a staff member may change about themselves.
+      properties:
+        phone: { type: string, maxLength: 20, example: "01711000000" }
+        address: { type: string, maxLength: 500, example: Mirpur 10, Dhaka }
+        qualification: { type: string, maxLength: 300, example: M.Sc. in Mathematics }
 
     TeacherAssignment:
       type: object
@@ -4792,6 +5007,17 @@ components:
         days: { type: array, items: { type: string, enum: [sat, sun, mon, tue, wed, thu, fri] } }
         periods: { type: array, items: { $ref: "#/components/schemas/Period" } }
         entries: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
+    DashboardExam:
+      type: object
+      required: [id, name, class_id, class_name, start_date, end_date, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        start_date: { type: [string, "null"], format: date }
+        end_date: { type: [string, "null"], format: date }
+        status: { type: string, enum: [draft, published] }
     DashboardCounts:
       type: object
       required: [present, absent, late, leave]

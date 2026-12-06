@@ -89,3 +89,17 @@ export const accountSchema = z.object({
   password: z.string().min(8, 'validation.passwordMin').max(72, 'validation.passwordMax'),
 })
 export type AccountValues = z.infer<typeof accountSchema>
+
+/** My Profile: the contact fields a staff member may change (PUT /staff/me). */
+export const contactSchema = z.object({
+  phone: z.string().trim().max(20),
+  address: z.string().trim().max(500),
+  qualification: z.string().trim().max(300),
+})
+export type ContactValues = z.infer<typeof contactSchema>
+
+export const fromStaffContact = (s: Pick<Staff, 'phone' | 'address' | 'qualification'>): ContactValues => ({
+  phone: s.phone,
+  address: s.address,
+  qualification: s.qualification,
+})

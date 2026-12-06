@@ -83,7 +83,7 @@ func NewRouter(o Options) http.Handler {
 		},
 		Year: func(ctx context.Context, id uuid.UUID) (bool, error) { return studentsSvc.AcademicYearInUse(ctx, id) },
 	}))
-	staffSvc = staff.NewService(pool, academicsSvc, authSvc)
+	staffSvc = staff.NewService(pool, academicsSvc, authSvc, staff.WithStore(o.Store))
 	// Teachers only see students of their own sections (staff decides which).
 	studentsSvc = students.NewService(pool, academicsSvc, o.Store, students.WithSectionScope(staffSvc))
 
@@ -128,6 +128,7 @@ func NewRouter(o Options) http.Handler {
 	dashboardSvc := dashboard.NewService(dashboard.Deps{
 		Academics: academicsSvc, Events: eventsSvc, Activity: activitySvc,
 		Students: studentsSvc, Staff: staffSvc, Attendance: attendanceSvc, Exams: examsSvc, Fees: feesSvc, Notices: noticesSvc,
+		Timetable: timetableSvc, Now: o.Clock,
 	})
 
 	authHandler := authmod.NewHandler(authSvc, authmod.CookieConfig{Secure: o.CookieSecure})

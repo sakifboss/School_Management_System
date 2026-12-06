@@ -20,7 +20,16 @@
     "exams": "পরীক্ষা",
     "fees": "ফি",
     "notices": "নোটিশ",
-    "timetable": "রুটিন"
+    "timetable": "রুটিন",
+    "teachers": "শিক্ষক",
+    "calendar": "ক্যালেন্ডার",
+    "activity": "কার্যক্রম লগ",
+    "myProfile": "আমার প্রোফাইল",
+    "myClasses": "আমার শ্রেণি",
+    "routine": "ক্লাস রুটিন",
+    "myStudents": "আমার শিক্ষার্থী",
+    "examsResults": "পরীক্ষা ও ফলাফল",
+    "settings": "সেটিংস"
   },
   "theme": {
     "label": "থিম",
@@ -79,7 +88,12 @@
       "staff": "কর্মী",
       "teachers": "শিক্ষক",
       "exams": "এ বছরের পরীক্ষা",
-      "examsHint": "{{draft}}টিতে নম্বর চলছে · {{published}}টি প্রকাশিত"
+      "examsHint": "{{draft}}টিতে নম্বর চলছে · {{published}}টি প্রকাশিত",
+      "otherStaff": "অন্যান্য কর্মচারী",
+      "staffHint": "মোট {{staff}} জন কর্মী",
+      "classes": "শ্রেণি",
+      "sectionsHint": "{{sections}}টি শাখা",
+      "subjects": "বিষয়"
     },
     "attendance": {
       "title": "আজকের হাজিরা",
@@ -109,9 +123,46 @@
       "notMarked": "হাজিরা এখনো নেওয়া হয়নি",
       "markNow": "হাজিরা নিন",
       "openRegister": "রেজিস্টার খুলুন",
-      "marksOpen": "নম্বর দেওয়া চলছে এমন পরীক্ষা",
-      "noDraftExams": "আপনার শ্রেণিতে এখন কোনো পরীক্ষার নম্বর দেওয়া চলছে না।",
-      "subjects": "আপনার বিষয়"
+      "marksOpen": "যে নম্বর দেওয়া বাকি",
+      "subjects": "আপনার বিষয়",
+      "classesToday": "আজকের ক্লাস",
+      "mySections": "আমার শাখা",
+      "myStudents": "আমার শিক্ষার্থী",
+      "marksLeft": "বাকি নম্বর",
+      "marksLeftHint": "{{subjects}}টি পরীক্ষার বিষয়ে",
+      "welcome": "স্বাগতম, {{name}}",
+      "staffId": "কর্মচারী আইডি",
+      "todayClasses": "আজকের ক্লাস",
+      "fullRoutine": "পূর্ণ রুটিন",
+      "noClassesToday": "আজ কোনো ক্লাস নেই।",
+      "next": "পরবর্তী",
+      "done": "শেষ",
+      "nextClassOn": "পরের ক্লাস: {{day}}, {{time}} · {{subject}} · {{section}}",
+      "monthAttendance": "এ মাসের হাজিরা",
+      "monthlyReport": "মাসিক রিপোর্ট",
+      "monthAttendanceOf": "এ মাসের হাজিরা, {{section}}",
+      "noPendingMarks": "সব নম্বর দেওয়া হয়েছে। কিছু বাকি নেই।",
+      "entered": "{{expected}} জনের মধ্যে {{entered}} জনের নম্বর দেওয়া হয়েছে",
+      "enterMarksFor": "নম্বর দিন: {{subject}}, {{section}}",
+      "upcomingExams": "আসন্ন পরীক্ষা",
+      "noUpcomingExams": "আপনার শ্রেণিতে কোনো আসন্ন পরীক্ষা নেই।",
+      "examStatus": {
+        "draft": "নম্বর দেওয়া চলছে",
+        "published": "প্রকাশিত"
+      }
+    },
+    "recentActivity": "সাম্প্রতিক কার্যক্রম",
+    "allActivity": "কার্যক্রম লগ",
+    "period": {
+      "title": "ফি আদায়",
+      "from": "শুরু",
+      "to": "শেষ",
+      "apply": "দেখাও",
+      "thisMonth": "এই মাস",
+      "range": "{{from}} – {{to}}",
+      "byMethod": "পরিশোধের মাধ্যম অনুযায়ী",
+      "toBeforeFrom": "শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।",
+      "tooLong": "সর্বোচ্চ এক বছর বেছে নিন।"
     }
   },
   "portal": {
@@ -628,7 +679,11 @@
       "user_already_linked": "এই লগইন অন্য একজন কর্মচারীর সাথে যুক্ত।",
       "subject_already_assigned": "এই শাখায় বিষয়টির শিক্ষক আগেই আছেন।",
       "class_teacher_not_found": "এই শাখার কোনো শ্রেণি শিক্ষক নেই।",
-      "no_active_academic_year": "কোনো শিক্ষাবর্ষ চালু নেই। একাডেমিক সেটিংসে একটি চালু করুন।"
+      "no_active_academic_year": "কোনো শিক্ষাবর্ষ চালু নেই। একাডেমিক সেটিংসে একটি চালু করুন।",
+      "not_staff": "আপনার লগইন কোনো কর্মচারী তথ্যের সাথে যুক্ত নয়।",
+      "photo_not_found": "কোনো ছবি নেই।",
+      "storage_unavailable": "ফাইল সংরক্ষণ এখন চালু নেই। পরে আবার চেষ্টা করুন।",
+      "payload_too_large": "ফাইলটি অনেক বড়।"
     }
   },
   "attendance": {
@@ -1294,5 +1349,154 @@
       "section_not_found": "শাখাটি পাওয়া যায়নি।",
       "staff_not_found": "শিক্ষক পাওয়া যায়নি।"
     }
+  },
+  "events": {
+    "title": "ক্যালেন্ডার",
+    "description": "স্কুলের ছুটি, পরীক্ষা, সভা ও অনুষ্ঠান।",
+    "descriptionManager": "স্কুলের ছুটি, পরীক্ষা, সভা ও অনুষ্ঠান। ইভেন্ট যোগ করতে একটি দিনে ক্লিক করুন।",
+    "add": "ইভেন্ট যোগ করুন",
+    "addOn": "{{date}} তারিখে ইভেন্ট যোগ করুন",
+    "prevMonth": "আগের মাস",
+    "nextMonth": "পরের মাস",
+    "thisMonth": "আজ",
+    "category": "ধরন",
+    "allCategories": "সব ধরন",
+    "agenda": "এই মাসের ইভেন্ট",
+    "more": "আরও {{n}}টি",
+    "emptyTitle": "কোনো ইভেন্ট নেই",
+    "empty": "এই মাসে ক্যালেন্ডারে কিছু নেই।",
+    "emptyFiltered": "এই মাসে এই ধরনের কোনো ইভেন্ট নেই।",
+    "allDay": "সারাদিন",
+    "deleteTitle": "ইভেন্টটি মুছবেন?",
+    "deleteHint": "\"{{title}}\" ক্যালেন্ডার থেকে সরিয়ে দেওয়া হবে।",
+    "deleted": "ইভেন্ট মুছে ফেলা হয়েছে।",
+    "categories": {
+      "holiday": "ছুটি",
+      "exam": "পরীক্ষা",
+      "meeting": "সভা",
+      "sports": "খেলাধুলা",
+      "cultural": "সাংস্কৃতিক",
+      "academic": "একাডেমিক",
+      "other": "অন্যান্য"
+    },
+    "form": {
+      "addTitle": "ইভেন্ট যোগ করুন",
+      "editTitle": "ইভেন্ট সম্পাদনা",
+      "title": "শিরোনাম",
+      "category": "ধরন",
+      "startDate": "শুরুর তারিখ",
+      "endDate": "শেষ তারিখ",
+      "endDateHint": "এক দিনের ইভেন্ট হলে খালি রাখুন।",
+      "startTime": "শুরুর সময়",
+      "endTime": "শেষের সময়",
+      "location": "স্থান",
+      "description": "বিস্তারিত",
+      "audience": "কাদের জন্য",
+      "audienceHint": "সবাইকে দেখাতে কিছুই টিক দেবেন না।",
+      "added": "ইভেন্ট যোগ হয়েছে।"
+    },
+    "validation": {
+      "time": "০৯:৩০ এর মতো সময় লিখুন।",
+      "endDate": "শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।",
+      "endTime": "শেষের সময় শুরুর সময়ের পরে হতে হবে।"
+    },
+    "errors": {
+      "event_not_found": "এই ইভেন্টটি আর নেই।"
+    },
+    "upcoming": {
+      "title": "আসন্ন ইভেন্ট",
+      "all": "ক্যালেন্ডার",
+      "emptyTitle": "কোনো আসন্ন ইভেন্ট নেই",
+      "empty": "ক্যালেন্ডারে যোগ করা ইভেন্ট এখানে দেখা যাবে।"
+    }
+  },
+  "activity": {
+    "title": "কার্যক্রম লগ",
+    "description": "স্কুলে কে কী পরিবর্তন করেছেন, নতুনগুলো আগে।",
+    "what": "কার্যক্রম",
+    "entity": "ধরন",
+    "when": "কখন",
+    "allEntities": "সব ধরন",
+    "system": "সিস্টেম",
+    "emptyTitle": "এখনো কোনো কার্যক্রম নেই",
+    "empty": "ভর্তি, পেমেন্ট, নোটিশের মতো পরিবর্তন এখানে দেখা যাবে।",
+    "emptyFiltered": "এই ধরনের কোনো কার্যক্রম নেই।",
+    "entities": {
+      "student": "শিক্ষার্থী",
+      "staff": "কর্মী",
+      "user": "ব্যবহারকারী",
+      "attendance": "হাজিরা",
+      "marks": "নম্বর",
+      "exam": "পরীক্ষা",
+      "fee_structure": "ফি নির্ধারণ",
+      "invoice": "ইনভয়েস",
+      "payment": "পেমেন্ট",
+      "notice": "নোটিশ",
+      "event": "ইভেন্ট"
+    },
+    "actions": {
+      "student_admit": "একজন শিক্ষার্থী ভর্তি করেছেন",
+      "student_delete": "একজন শিক্ষার্থী মুছেছেন",
+      "staff_create": "একজন কর্মী যোগ করেছেন",
+      "staff_delete": "একজন কর্মী সরিয়েছেন",
+      "user_create": "একটি লগইন তৈরি করেছেন",
+      "password_change": "নিজের পাসওয়ার্ড বদলেছেন",
+      "password_reset": "একটি পাসওয়ার্ড রিসেট করেছেন",
+      "fee_structure_create": "একটি ফি যোগ করেছেন",
+      "fee_structure_update": "একটি ফি বদলেছেন",
+      "fee_structure_delete": "একটি ফি মুছেছেন",
+      "attendance_edit_past": "আগের হাজিরা সংশোধন করেছেন",
+      "marks_save": "নম্বর সংরক্ষণ করেছেন",
+      "exam_publish": "পরীক্ষার ফল প্রকাশ করেছেন",
+      "exam_unlock": "একটি পরীক্ষা আনলক করেছেন",
+      "invoices_generate": "ইনভয়েস তৈরি করেছেন",
+      "invoice_discount": "ছাড় দিয়েছেন",
+      "invoice_cancel": "একটি ইনভয়েস বাতিল করেছেন",
+      "payment_create": "একটি পেমেন্ট নিয়েছেন",
+      "notice_create": "একটি নোটিশ দিয়েছেন",
+      "notice_delete": "একটি নোটিশ মুছেছেন",
+      "event_create": "একটি ইভেন্ট যোগ করেছেন",
+      "event_update": "একটি ইভেন্ট বদলেছেন",
+      "event_delete": "একটি ইভেন্ট মুছেছেন",
+      "other": "{{action}} করেছেন"
+    }
+  },
+  "profile": {
+    "title": "আমার প্রোফাইল",
+    "description": "আপনার কর্মচারী তথ্য, ছবি এবং এ বছর আপনি কী পড়ান।",
+    "notStaffTitle": "কর্মচারী তথ্য নেই",
+    "notStaffHint": "আপনার লগইন কোনো কর্মচারী তথ্যের সাথে যুক্ত নয়। স্কুল অফিসকে যুক্ত করতে বলুন।",
+    "contact": "যোগাযোগের তথ্য",
+    "contactHint": "এগুলো আপনি নিজেই বদলাতে পারেন। অন্য কিছু বদলাতে অফিসকে বলুন।",
+    "details": "বিস্তারিত",
+    "detailsHint": "স্কুল অফিস এগুলো সংরক্ষণ করে।",
+    "saved": "আপনার প্রোফাইল সংরক্ষণ হয়েছে।",
+    "photo": {
+      "hint": "JPEG, PNG বা WebP, সর্বোচ্চ ২ MB।",
+      "choose": "ছবি বাছাই করুন",
+      "add": "ছবি যোগ করুন",
+      "change": "ছবি বদলান",
+      "remove": "ছবি সরান",
+      "removeTitle": "ছবি সরাবেন?",
+      "removeHint": "এর বদলে {{name}}-এর নামের আদ্যক্ষর দেখাবে।",
+      "saved": "ছবি সংরক্ষণ হয়েছে।",
+      "removed": "ছবি সরানো হয়েছে।",
+      "badType": "একটি JPEG, PNG বা WebP ছবি বাছাই করুন।",
+      "tooLarge": "ছবিটি অনেক বড় (সর্বোচ্চ ২ MB)।"
+    }
+  },
+  "myClasses": {
+    "title": "আমার শ্রেণি",
+    "description": "এ বছর আপনি যে শাখাগুলোতে পড়ান বা শ্রেণি শিক্ষক।",
+    "emptyTitle": "এখনো কোনো শ্রেণি নেই",
+    "emptyHint": "এ বছর আপনি কোনো শাখায় নিযুক্ত নন। স্কুল অফিস বিষয় ও শ্রেণি শিক্ষক নির্ধারণ করে।",
+    "marked": "আজ হাজিরা নেওয়া হয়েছে",
+    "subjects": "এখানে আপনার বিষয়",
+    "noSubjects": "শুধু শ্রেণি শিক্ষক (কোনো বিষয় নেই)।",
+    "attendanceOf": "হাজিরা, {{section}}",
+    "studentsOf": "শিক্ষার্থী, {{section}}",
+    "routineOf": "রুটিন, {{section}}",
+    "marksOf": "নম্বর, {{section}}",
+    "marks": "নম্বর"
   }
 }

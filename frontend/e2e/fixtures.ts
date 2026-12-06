@@ -838,6 +838,10 @@ export async function mockDashboardAndNoticesApi(page: Page) {
     active_students: 3,
     active_staff: 6,
     teachers: 3,
+    other_staff: 3,
+    classes: 1,
+    sections: 1,
+    subjects: 2,
     attendance_today: {
       sections: 1,
       sections_marked: 0,
@@ -854,8 +858,11 @@ export async function mockDashboardAndNoticesApi(page: Page) {
       collected_month: { count: 0, amount_poisha: 0, by_method: {} },
       recent_payments: [],
     },
+    fees_period: { from: '2026-03-01', to: '2026-03-10', count: 0, amount_poisha: 0, by_method: {} },
     exams: { draft: 1, published: 0 },
     notices: db.notices.slice(0, 5),
+    upcoming_events: [],
+    recent_activity: [],
   })
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request()
@@ -1050,6 +1057,263 @@ export async function mockTimetableApi(page: Page) {
   })
   return { db, secA }
 }
+
+type EventRow = {
+  id: string
+  title: string
+  description: string
+  category: string
+  start_date: string
+  end_date: string
+  all_day: boolean
+  start_time: string | null
+  end_time: string | null
+  location: string
+  audience_roles: string[]
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * An in-memory events API for the Admin A1 calendar flow: list by range,
+ * create and delete. Call after mockAuthApi; other paths fall through.
+ */
+export async function mockEventsApi(page: Page) {
+  let n = 0
+  const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
+  const now = '2026-03-01T04:00:00Z'
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const row = (b: Partial<EventRow> & { title: string; start_date: string }): EventRow => ({
+    id: id(),
+    description: '',
+    category: 'other',
+    end_date: b.start_date,
+    all_day: true,
+    start_time: null,
+    end_time: null,
+    location: '',
+    audience_roles: [],
+    created_by: null,
+    created_at: now,
+    updated_at: now,
+    ...b,
+  })
+  const db = {
+    events: [row({ title: 'Independence Day', category: 'holiday', start_date: '2026-03-26' })],
+    posts: [] as unknown[],
+  }
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname
+    const method = req.method()
+    if (path === '/api/v1/events' && method === 'GET') {
+      const from = url.searchParams.get('from') ?? ''
+      const to = url.searchParams.get('to') ?? ''
+      const data = db.events
+        .filter((e) => e.start_date <= to && e.end_date >= from)
+        .sort((a, b) => a.start_date.localeCompare(b.start_date))
+      return route.fulfill(json(200, { data }))
+    }
+    if (path === '/api/v1/events' && method === 'POST') {
+      const b = req.postDataJSON() as Record<string, string | string[] | null>
+      db.posts.push(b)
+      const timed = !!b.start_time && !!b.end_time
+      const e = row({
+        title: b.title as string,
+        description: b.description as string,
+        category: b.category as string,
+        start_date: b.start_date as string,
+        end_date: (b.end_date as string | null) || (b.start_date as string),
+        all_day: !timed,
+        start_time: timed ? (b.start_time as string) : null,
+        end_time: timed ? (b.end_time as string) : null,
+        location: b.location as string,
+        audience_roles: b.audience_roles as string[],
+      })
+      db.events.push(e)
+      return route.fulfill(json(201, e))
+    }
+    const target = db.events.find((e) => path === `/api/v1/events/${e.id}`)
+    if (target && method === 'DELETE') {
+      db.events.splice(db.events.indexOf(target), 1)
+      return route.fulfill({ status: 204 })
+    }
+    return route.fallback()
+  })
+  return { db }
+}
+
+/**
+ * The Teacher panel T1 API for one teacher: the teacher dashboard and the
+ * self-service profile (GET/PUT /staff/me, PUT/DELETE /staff/me/photo,
+ * GET /staff/{id}/photo). Call it after mockAuthApi.
+ */
+export async function mockTeacherApi(page: Page) {
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const now = '2026-01-01T00:00:00Z'
+  const year = '00000000-0000-4000-8000-0000000000a1'
+  const sec = { a: '00000000-0000-4000-8000-0000000000c1', b: '00000000-0000-4000-8000-0000000000c2' }
+  const klass = '00000000-0000-4000-8000-0000000000b6'
+  const math = '00000000-0000-4000-8000-0000000000d9'
+  const staff = {
+    id: '00000000-0000-4000-8000-0000000000e1',
+    user_id: 'u1',
+    has_login: true,
+    employee_code: 'T-001',
+    full_name: 'Karim Hossain',
+    full_name_bn: 'করিম হোসেন',
+    staff_type: 'teacher',
+    designation: 'Assistant Teacher',
+    gender: 'male',
+    phone: '01711000000',
+    email: 'karim@dms.edu.bd',
+    date_of_birth: null,
+    joining_date: '2020-01-01',
+    nid: '',
+    qualification: 'B.Sc.',
+    address: '',
+    status: 'active',
+    has_photo: false,
+    created_at: now,
+    updated_at: now,
+  }
+  const assignment = {
+    id: 'as1',
+    staff_id: staff.id,
+    staff_name: staff.full_name,
+    academic_year_id: year,
+    class_id: klass,
+    class_name: 'Class 6',
+    section_id: sec.a,
+    section_name: 'A',
+    subject_id: math,
+    subject_code: '109',
+    subject_name: 'Mathematics',
+  }
+  const classTeacher = {
+    id: 'ct1',
+    staff_id: staff.id,
+    staff_name: staff.full_name,
+    academic_year_id: year,
+    class_id: klass,
+    class_name: 'Class 6',
+    section_id: sec.b,
+    section_name: 'B',
+  }
+  const entry = (id: string, start: string, end: string) => ({
+    id,
+    academic_year_id: year,
+    day: 'tue',
+    period_id: `p-${id}`,
+    period_name: start,
+    start_time: start,
+    end_time: end,
+    class_id: klass,
+    class_name: 'Class 6',
+    section_id: sec.a,
+    section_name: 'A',
+    subject_id: math,
+    subject_code: '109',
+    subject_name: 'Mathematics',
+    staff_id: staff.id,
+    staff_name: staff.full_name,
+    room_id: null,
+    room_name: 'Room 101',
+  })
+  const first = entry('t1', '08:00', '08:45')
+  const second = entry('t2', '13:00', '13:45')
+  const counts = { present: 0, absent: 0, late: 0, leave: 0 }
+  const db = { staff, puts: [] as unknown[], photo: null as Buffer | null }
+  const profile = () => ({ ...db.staff, assignments: [assignment], class_teacher_of: [classTeacher] })
+  const dashboard = () => ({
+    date: '2026-03-10',
+    staff: {
+      id: staff.id,
+      employee_code: staff.employee_code,
+      full_name: staff.full_name,
+      designation: staff.designation,
+      has_photo: db.staff.has_photo,
+    },
+    sections: [
+      {
+        class_id: klass,
+        class_name: 'Class 6',
+        section_id: sec.a,
+        section_name: 'A',
+        class_teacher: false,
+        enrolled: 32,
+        attendance_marked: false,
+        counts,
+      },
+      {
+        class_id: klass,
+        class_name: 'Class 6',
+        section_id: sec.b,
+        section_name: 'B',
+        class_teacher: true,
+        enrolled: 28,
+        attendance_marked: false,
+        counts,
+      },
+    ],
+    subjects: [assignment],
+    draft_exams: [],
+    notices: [],
+    upcoming_events: [],
+    today_classes: [first, second],
+    next_class: { date: '2026-03-10', entry: second },
+    upcoming_exams: [],
+    pending_marks: [],
+    attendance_month: [],
+  })
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    if (path === '/api/v1/dashboard/teacher') return route.fulfill(json(200, dashboard()))
+    if (path === '/api/v1/staff/me' && method === 'GET') return route.fulfill(json(200, profile()))
+    if (path === '/api/v1/staff/me' && method === 'PUT') {
+      const b = req.postDataJSON() as Record<string, string>
+      db.puts.push(b)
+      Object.assign(db.staff, b)
+      return route.fulfill(json(200, profile()))
+    }
+    if (path === '/api/v1/staff/me/photo' && method === 'PUT') {
+      db.photo = req.postDataBuffer()
+      db.staff.has_photo = true
+      return route.fulfill(json(200, db.staff))
+    }
+    if (path === '/api/v1/staff/me/photo' && method === 'DELETE') {
+      db.photo = null
+      db.staff.has_photo = false
+      return route.fulfill(json(200, db.staff))
+    }
+    if (path === `/api/v1/staff/${staff.id}/photo`)
+      return db.photo
+        ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX })
+        : route.fulfill(json(404, { error: { code: 'photo_not_found', message: 'no photo', details: {} } }))
+    return route.fallback()
+  })
+  return { db, sec }
+}
+
+/** A valid 1×1 PNG (so the browser can draw an uploaded "photo"). */
+export const PNG_1PX = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
 
 /**
  * Every test fails if the page logs an uncaught error or a console.error

@@ -53,3 +53,14 @@ WHERE school_id = sqlc.arg(school_id) AND deleted_at IS NULL
 -- name: GetStaffByIDs :many
 SELECT * FROM staff
 WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND school_id = sqlc.arg(school_id) AND deleted_at IS NULL;
+
+-- name: UpdateStaffContact :one
+-- Self-service (My Profile): only the fields a staff member may change.
+UPDATE staff SET phone = $3, address = $4, qualification = $5
+WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
+RETURNING *;
+
+-- name: SetStaffPhoto :one
+UPDATE staff SET photo_key = sqlc.narg(photo_key)
+WHERE id = sqlc.arg(id) AND school_id = sqlc.arg(school_id) AND deleted_at IS NULL
+RETURNING *;

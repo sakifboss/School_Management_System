@@ -414,6 +414,15 @@ type Staff struct {
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
+	PhotoKey      *string    `json:"photo_key"`
+}
+
+type StoredFile struct {
+	Key       string    `json:"key"`
+	Content   []byte    `json:"content"`
+	Size      int64     `json:"size"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Student struct {

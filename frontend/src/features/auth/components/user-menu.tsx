@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { KeyRound, LogOut } from 'lucide-react'
+import { KeyRound, LogOut, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -13,15 +13,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { initials } from '@/lib/format/initials'
+import { isPortalOnly } from '@/lib/auth/permissions'
 
 import { useLogout, useMe } from '../api'
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '')).toUpperCase() || '?'
-}
-
-/** Topbar menu: who is signed in, change password, sign out. */
+/** Topbar menu: who is signed in, my profile (staff), change password, sign out. */
 export function UserMenu() {
   const { t } = useTranslation()
   const { data: me } = useMe()
@@ -44,6 +41,14 @@ export function UserMenu() {
           {me.school && <p className="truncate text-xs text-muted-foreground">{me.school.name}</p>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {!isPortalOnly(me) && (
+          <DropdownMenuItem asChild>
+            <Link to="/profile">
+              <UserRound className="size-4" aria-hidden />
+              {t('profile.title')}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link to="/account/password">
             <KeyRound className="size-4" aria-hidden />

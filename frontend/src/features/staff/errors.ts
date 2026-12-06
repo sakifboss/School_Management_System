@@ -12,6 +12,10 @@ const CODES = [
   'subject_already_assigned',
   'class_teacher_not_found',
   'no_active_academic_year',
+  'not_staff',
+  'photo_not_found',
+  'storage_unavailable',
+  'payload_too_large',
 ] as const
 
 /** bn/en messages for the staff API's error codes (openapi.yaml). */

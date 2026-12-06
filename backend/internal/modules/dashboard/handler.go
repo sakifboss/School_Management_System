@@ -13,6 +13,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 )
@@ -89,8 +90,11 @@ func (h *Handler) teacher(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := teacherResponse{
-		Date:       httpx.NewDate(d.Date),
-		Staff:      staffRef{ID: d.Staff.ID, EmployeeCode: d.Staff.EmployeeCode, FullName: d.Staff.FullName},
+		Date: httpx.NewDate(d.Date),
+		Staff: staffRef{
+			ID: d.Staff.ID, EmployeeCode: d.Staff.EmployeeCode, FullName: d.Staff.FullName,
+			Designation: d.Staff.Designation, HasPhoto: d.Staff.PhotoKey != nil,
+		},
 		Sections:   make([]sectionToday, len(d.Sections)),
 		Subjects:   make([]subjectRef, len(d.Subjects)),
 		DraftExams: make([]examRef, len(d.DraftExams)),
@@ -111,6 +115,34 @@ func (h *Handler) teacher(w http.ResponseWriter, r *http.Request) {
 	}
 	for i, e := range d.DraftExams {
 		out.DraftExams[i] = toExamRef(e)
+	}
+	out.TodayClasses = make([]timetable.EntryResponse, len(d.TodayClasses))
+	for i, e := range d.TodayClasses {
+		out.TodayClasses[i] = timetable.ToEntryResponse(e)
+	}
+	if d.NextClass != nil {
+		out.NextClass = &nextClassResponse{Date: httpx.NewDate(d.NextClass.Date), Entry: timetable.ToEntryResponse(d.NextClass.Entry)}
+	}
+	out.UpcomingExams = make([]examRef, len(d.UpcomingExams))
+	for i, e := range d.UpcomingExams {
+		out.UpcomingExams[i] = toExamRef(e)
+	}
+	out.PendingMarks = make([]pendingMarksResponse, len(d.PendingMarks))
+	for i, p := range d.PendingMarks {
+		out.PendingMarks[i] = pendingMarksResponse{
+			ExamID: p.Exam.ID, ExamName: p.Exam.Name, ClassName: p.Exam.ClassName,
+			SectionID: p.Assignment.SectionID, SectionName: p.Assignment.SectionName,
+			ExamSubjectID: p.Progress.ExamSubjectID, SubjectID: p.Assignment.SubjectID, SubjectName: p.Assignment.SubjectName,
+			Expected: p.Progress.Expected, Entered: p.Progress.Entered,
+		}
+	}
+	out.AttendanceMonth = make([]sectionMonthResponse, len(d.AttendanceMonth))
+	for i, m := range d.AttendanceMonth {
+		r := sectionMonthResponse{SectionID: m.SectionID, ClassName: m.ClassName, SectionName: m.SectionName, Counts: toCounts(m.Counts)}
+		if pct, ok := attendance.Percentage(m.Counts); ok {
+			r.Percentage = &pct
+		}
+		out.AttendanceMonth[i] = r
 	}
 	httpx.JSON(w, http.StatusOK, out)
 }
@@ -228,15 +260,23 @@ type examRef struct {
 	ClassID   uuid.UUID   `json:"class_id"`
 	ClassName string      `json:"class_name"`
 	StartDate *httpx.Date `json:"start_date"`
+	EndDate   *httpx.Date `json:"end_date"`
+	Status    string      `json:"status"`
+}
+
+func optDate(t *time.Time) *httpx.Date {
+	if t == nil {
+		return nil
+	}
+	d := httpx.NewDate(*t)
+	return &d
 }
 
 func toExamRef(e exams.Exam) examRef {
-	out := examRef{ID: e.ID, Name: e.Name, ClassID: e.ClassID, ClassName: e.ClassName}
-	if e.StartDate != nil {
-		d := httpx.NewDate(*e.StartDate)
-		out.StartDate = &d
+	return examRef{
+		ID: e.ID, Name: e.Name, ClassID: e.ClassID, ClassName: e.ClassName,
+		StartDate: optDate(e.StartDate), EndDate: optDate(e.EndDate), Status: e.Status,
 	}
-	return out
 }
 
 func toNotices(list []notices.Notice) []notices.NoticeResponse {
@@ -277,6 +317,8 @@ type staffRef struct {
 	ID           uuid.UUID `json:"id"`
 	EmployeeCode string    `json:"employee_code"`
 	FullName     string    `json:"full_name"`
+	Designation  string    `json:"designation"`
+	HasPhoto     bool      `json:"has_photo"`
 }
 
 type sectionToday struct {
@@ -308,6 +350,38 @@ type teacherResponse struct {
 	DraftExams []examRef                `json:"draft_exams"`
 	Notices    []notices.NoticeResponse `json:"notices"`
 	Events     []events.EventResponse   `json:"upcoming_events"`
+
+	TodayClasses    []timetable.EntryResponse `json:"today_classes"`
+	NextClass       *nextClassResponse        `json:"next_class"`
+	UpcomingExams   []examRef                 `json:"upcoming_exams"`
+	PendingMarks    []pendingMarksResponse    `json:"pending_marks"`
+	AttendanceMonth []sectionMonthResponse    `json:"attendance_month"`
+}
+
+type nextClassResponse struct {
+	Date  httpx.Date              `json:"date"`
+	Entry timetable.EntryResponse `json:"entry"`
+}
+
+type pendingMarksResponse struct {
+	ExamID        uuid.UUID `json:"exam_id"`
+	ExamName      string    `json:"exam_name"`
+	ClassName     string    `json:"class_name"`
+	SectionID     uuid.UUID `json:"section_id"`
+	SectionName   string    `json:"section_name"`
+	ExamSubjectID uuid.UUID `json:"exam_subject_id"`
+	SubjectID     uuid.UUID `json:"subject_id"`
+	SubjectName   string    `json:"subject_name"`
+	Expected      int       `json:"expected"`
+	Entered       int       `json:"entered"`
+}
+
+type sectionMonthResponse struct {
+	SectionID   uuid.UUID `json:"section_id"`
+	ClassName   string    `json:"class_name"`
+	SectionName string    `json:"section_name"`
+	Counts      counts    `json:"counts"`
+	Percentage  *float64  `json:"percentage"` // null: nothing marked this month
 }
 
 type accountantResponse struct {

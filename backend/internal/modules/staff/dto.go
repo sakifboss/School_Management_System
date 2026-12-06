@@ -114,6 +114,7 @@ type staffResponse struct {
 	Qualification string      `json:"qualification"`
 	Address       string      `json:"address"`
 	Status        string      `json:"status"`
+	HasPhoto      bool        `json:"has_photo"`
 	CreatedAt     time.Time   `json:"created_at"`
 	UpdatedAt     time.Time   `json:"updated_at"`
 }
@@ -132,7 +133,7 @@ func toStaffResponse(s Staff) staffResponse {
 		FullName: s.FullName, FullNameBn: s.FullNameBn, StaffType: s.StaffType, Designation: s.Designation,
 		Gender: s.Gender, Phone: s.Phone, Email: s.Email, DateOfBirth: optDate(s.DateOfBirth),
 		JoiningDate: optDate(s.JoiningDate), NID: s.NID, Qualification: s.Qualification, Address: s.Address,
-		Status: s.Status, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
+		Status: s.Status, HasPhoto: s.PhotoKey != nil, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
 	}
 }
 
@@ -204,4 +205,15 @@ func mapSlice[T, U any](in []T, f func(T) U) []U {
 		out[i] = f(v)
 	}
 	return out
+}
+
+// contactBody is PUT /staff/me: the fields staff may change themselves.
+type contactBody struct {
+	Phone         string `json:"phone"`
+	Address       string `json:"address"`
+	Qualification string `json:"qualification"`
+}
+
+func (b contactBody) input() ContactInput {
+	return ContactInput{Phone: b.Phone, Address: b.Address, Qualification: b.Qualification}
 }

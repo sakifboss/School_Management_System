@@ -76,7 +76,7 @@ it: at <https://cron-job.org> (free) add a job `GET https://<your-service>.onren
 | | |
 |---|---|
 | PDFs | Off: there is no headless Chrome. Marksheet, receipt and routine downloads say "PDF … not set up on the server". |
-| Uploaded files | Kept on the API's disk, which Render wipes on every restart or deploy: student documents and notice attachments disappear. |
+| Uploaded files | Kept in the database (`STORAGE_DRIVER=db`, the default), because Render wipes its disk on every restart or deploy. Photos are capped at 2 MB and documents at 5 MB, so Neon's 0.5 GB holds a demo school easily. |
 | Sleep | After 15 minutes idle (see step 5). |
 | Database | Neon free: 0.5 GB, plenty for a demo school. |
 | Email | Password-reset links are only written to the API log (no email sending yet). |
@@ -91,5 +91,5 @@ pg_dump --no-owner --format=custom "<Neon connection string>" > school.dump
 pg_restore --no-owner --dbname "<new database URL>" school.dump
 ```
 
-then point the web app at the new API. Uploaded files are not on Render after a restart anyway, so there is
-nothing else to copy.
+then point the web app at the new API. Uploaded files are in the database too (table `stored_files`), so the
+dump already holds them.

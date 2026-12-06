@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { GraduationCap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,15 +16,18 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useMe } from '@/features/auth/api'
-import { hasPermission } from '@/lib/auth/permissions'
 
-import { appNav } from './nav'
+import { currentNavItem, navFor } from './nav'
 
 export function AppSidebar() {
   const { t } = useTranslation()
   const { data: me } = useMe()
   // Only links the user may open (UX; the API still checks every request).
-  const items = appNav.filter((item) => !item.permission || hasPermission(me, item.permission))
+  // Teachers get their own, shorter menu (the Teacher panel).
+  const items = navFor(me)
+  // Two items may share a path (Teachers = Staff filtered): mark only the most specific one.
+  const location = useLocation()
+  const current = currentNavItem(items, location.pathname, location.search as Record<string, unknown>)
   // On phones the sidebar is a sheet over the page: close it once a link is chosen.
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
@@ -53,13 +56,13 @@ export function AppSidebar() {
             <nav aria-label={t('nav.main')}>
               <SidebarMenu>
                 {items.map((item) => (
-                  <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton asChild tooltip={t(item.labelKey)}>
-                      {/* activeProps marks the current page for styling and screen readers. */}
+                  <SidebarMenuItem key={item.labelKey}>
+                    <SidebarMenuButton asChild tooltip={t(item.labelKey)} isActive={item === current}>
+                      {/* data-active / aria-current mark the current page for styling and screen readers. */}
                       <Link
                         to={item.to}
-                        activeOptions={{ exact: item.to === '/' }}
-                        activeProps={{ 'data-active': true, 'aria-current': 'page' }}
+                        {...(item.search ? { search: item.search as never } : {})}
+                        aria-current={item === current ? 'page' : undefined}
                         onClick={close}
                       >
                         <item.icon />

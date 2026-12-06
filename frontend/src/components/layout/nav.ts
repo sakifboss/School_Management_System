@@ -2,7 +2,13 @@ import type { LinkProps } from '@tanstack/react-router'
 import {
   BriefcaseBusiness,
   CalendarDays,
+  CalendarRange,
+  History,
+  Presentation,
   ClipboardCheck,
+  School,
+  Settings,
+  UserRound,
   Wallet,
   GraduationCap,
   House,
@@ -13,12 +19,15 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { hasPermission } from '@/lib/auth/permissions'
 import type en from '@/locales/en.json'
 
 export type NavItem = {
   to: NonNullable<LinkProps['to']> // a real route: typos fail type-checking
   labelKey: `nav.${keyof (typeof en)['nav']}`
   icon: LucideIcon
+  /** Search params of the link; the item is current only when the URL has them too. */
+  search?: Record<string, string>
   /** Shown only to users with this permission (or any of these). */
   permission?: string | readonly string[]
 }
@@ -27,14 +36,74 @@ export type NavItem = {
 export const appNav: NavItem[] = [
   { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { to: '/students', labelKey: 'nav.students', icon: Users, permission: 'students:read' },
+  {
+    to: '/staff',
+    search: { staff_type: 'teacher' },
+    labelKey: 'nav.teachers',
+    icon: Presentation,
+    permission: 'staff:read',
+  },
+  { to: '/staff', labelKey: 'nav.staff', icon: BriefcaseBusiness, permission: 'staff:read' },
   { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
   { to: '/exams', labelKey: 'nav.exams', icon: NotebookPen, permission: 'exams:read' },
   { to: '/timetable', labelKey: 'nav.timetable', icon: CalendarDays, permission: 'timetable:read' },
   { to: '/fees', labelKey: 'nav.fees', icon: Wallet, permission: 'fees:read' },
+  { to: '/calendar', labelKey: 'nav.calendar', icon: CalendarRange, permission: 'events:read' },
   { to: '/notices', labelKey: 'nav.notices', icon: Megaphone, permission: 'notices:read' },
-  { to: '/staff', labelKey: 'nav.staff', icon: BriefcaseBusiness, permission: 'staff:read' },
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
+  { to: '/activity', labelKey: 'nav.activity', icon: History, permission: 'audit:read' },
 ]
+
+/**
+ * Teacher panel sidebar (Teacher_Panel_Feature_List): the teacher's own
+ * work only. Fees, staff management and academic settings are not in it
+ * (and the API refuses them: teachers lack those permissions).
+ */
+export const teacherNav: NavItem[] = [
+  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/profile', labelKey: 'nav.myProfile', icon: UserRound },
+  { to: '/my-classes', labelKey: 'nav.myClasses', icon: School },
+  { to: '/timetable', labelKey: 'nav.routine', icon: CalendarDays, permission: 'timetable:read' },
+  { to: '/attendance', labelKey: 'nav.attendance', icon: ClipboardCheck, permission: 'attendance:read' },
+  { to: '/students', labelKey: 'nav.myStudents', icon: Users, permission: 'students:read' },
+  { to: '/exams', labelKey: 'nav.examsResults', icon: NotebookPen, permission: 'exams:read' },
+  { to: '/notices', labelKey: 'nav.notices', icon: Megaphone, permission: 'notices:read' },
+  { to: '/calendar', labelKey: 'nav.calendar', icon: CalendarRange, permission: 'events:read' },
+  { to: '/account/password', labelKey: 'nav.settings', icon: Settings },
+]
+
+type Me = Parameters<typeof hasPermission>[0]
+
+/** Teachers (without the admin dashboard) get the Teacher panel menu; everyone else the full one. */
+export function isTeacherPanel(me: Me): boolean {
+  return !!me && me.roles.includes('teacher') && !hasPermission(me, 'dashboard:admin')
+}
+
+/** The sidebar items this user may open (UX only; the API checks every request). */
+export function navFor(me: Me): NavItem[] {
+  const items = isTeacherPanel(me) ? teacherNav : appNav
+  return items.filter((item) => !item.permission || hasPermission(me, item.permission))
+}
+
+/**
+ * The item for the current page: the one whose path matches (the path or
+ * below it; "/" only exactly) and whose search params are all in the URL,
+ * preferring the most specific (more search params, then the longer path).
+ * So /staff?staff_type=teacher marks "Teachers", /staff marks "Staff".
+ */
+export function currentNavItem(
+  items: readonly NavItem[],
+  pathname: string,
+  search: Record<string, unknown>,
+): NavItem | undefined {
+  const matches = items.filter((item) => {
+    const to = item.to as string
+    const pathOk = to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`)
+    return pathOk && Object.entries(item.search ?? {}).every(([k, v]) => String(search[k] ?? '') === v)
+  })
+  const weight = (i: NavItem) => Object.keys(i.search ?? {}).length * 1000 + (i.to as string).length
+  return matches.sort((a, b) => weight(b) - weight(a))[0]
+}
 
 /** Guardian / student portal bottom bar (WEB 10 fills it in). */
 export const portalNav: NavItem[] = [{ to: '/portal', labelKey: 'nav.portalHome', icon: House }]

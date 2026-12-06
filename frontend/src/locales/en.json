@@ -20,7 +20,16 @@
     "exams": "Exams",
     "fees": "Fees",
     "notices": "Notices",
-    "timetable": "Timetable"
+    "timetable": "Timetable",
+    "teachers": "Teachers",
+    "calendar": "Calendar",
+    "activity": "Activity log",
+    "myProfile": "My profile",
+    "myClasses": "My classes",
+    "routine": "Class routine",
+    "myStudents": "My students",
+    "examsResults": "Exams & results",
+    "settings": "Settings"
   },
   "theme": {
     "label": "Theme",
@@ -79,7 +88,12 @@
       "staff": "Staff",
       "teachers": "Teachers",
       "exams": "Exams this year",
-      "examsHint": "{{draft}} open for marks · {{published}} published"
+      "examsHint": "{{draft}} open for marks · {{published}} published",
+      "otherStaff": "Other staff",
+      "staffHint": "{{staff}} staff in all",
+      "classes": "Classes",
+      "sectionsHint": "{{sections}} sections",
+      "subjects": "Subjects"
     },
     "attendance": {
       "title": "Today's attendance",
@@ -109,9 +123,46 @@
       "notMarked": "Attendance not marked yet",
       "markNow": "Mark attendance",
       "openRegister": "Open register",
-      "marksOpen": "Exams open for marks",
-      "noDraftExams": "No exam is open for marks in your classes.",
-      "subjects": "Your subjects"
+      "marksOpen": "Marks to enter",
+      "subjects": "Your subjects",
+      "classesToday": "Classes today",
+      "mySections": "My sections",
+      "myStudents": "My students",
+      "marksLeft": "Marks left to enter",
+      "marksLeftHint": "in {{subjects}} exam subject(s)",
+      "welcome": "Welcome, {{name}}",
+      "staffId": "Staff ID",
+      "todayClasses": "Today's classes",
+      "fullRoutine": "Full routine",
+      "noClassesToday": "No classes today.",
+      "next": "Next",
+      "done": "Done",
+      "nextClassOn": "Next class: {{day}}, {{time}} · {{subject}} · {{section}}",
+      "monthAttendance": "Attendance this month",
+      "monthlyReport": "Monthly report",
+      "monthAttendanceOf": "Attendance this month, {{section}}",
+      "noPendingMarks": "All marks are entered. Nothing is waiting.",
+      "entered": "{{entered}} of {{expected}} entered",
+      "enterMarksFor": "Enter marks: {{subject}}, {{section}}",
+      "upcomingExams": "Upcoming exams",
+      "noUpcomingExams": "No upcoming exams in your classes.",
+      "examStatus": {
+        "draft": "Marks open",
+        "published": "Published"
+      }
+    },
+    "recentActivity": "Recent activity",
+    "allActivity": "Activity log",
+    "period": {
+      "title": "Fee collection",
+      "from": "From",
+      "to": "To",
+      "apply": "Show",
+      "thisMonth": "This month",
+      "range": "{{from}} – {{to}}",
+      "byMethod": "By payment method",
+      "toBeforeFrom": "The end date can't be before the start date.",
+      "tooLong": "Choose at most one year."
     }
   },
   "portal": {
@@ -628,7 +679,11 @@
       "user_already_linked": "That login is linked to another staff member.",
       "subject_already_assigned": "This subject already has a teacher in the section.",
       "class_teacher_not_found": "This section has no class teacher.",
-      "no_active_academic_year": "No academic year is active. Activate one in Academic settings."
+      "no_active_academic_year": "No academic year is active. Activate one in Academic settings.",
+      "not_staff": "Your login isn't linked to a staff record.",
+      "photo_not_found": "There is no photo.",
+      "storage_unavailable": "File storage isn't available right now. Try again later.",
+      "payload_too_large": "The file is too large."
     }
   },
   "attendance": {
@@ -1294,5 +1349,154 @@
       "section_not_found": "This section was not found.",
       "staff_not_found": "This teacher was not found."
     }
+  },
+  "events": {
+    "title": "Calendar",
+    "description": "School holidays, exams, meetings and events.",
+    "descriptionManager": "School holidays, exams, meetings and events. Click a day to add an event.",
+    "add": "Add event",
+    "addOn": "Add an event on {{date}}",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "thisMonth": "Today",
+    "category": "Category",
+    "allCategories": "All categories",
+    "agenda": "This month's events",
+    "more": "+{{n}} more",
+    "emptyTitle": "No events",
+    "empty": "Nothing is on the calendar this month.",
+    "emptyFiltered": "No events of this category this month.",
+    "allDay": "All day",
+    "deleteTitle": "Delete this event?",
+    "deleteHint": "\"{{title}}\" will be removed from the calendar.",
+    "deleted": "Event deleted.",
+    "categories": {
+      "holiday": "Holiday",
+      "exam": "Exam",
+      "meeting": "Meeting",
+      "sports": "Sports",
+      "cultural": "Cultural",
+      "academic": "Academic",
+      "other": "Other"
+    },
+    "form": {
+      "addTitle": "Add event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "category": "Category",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "endDateHint": "Leave empty for a one-day event.",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "location": "Place",
+      "description": "Details",
+      "audience": "Who it is for",
+      "audienceHint": "Tick none to show it to everyone.",
+      "added": "Event added."
+    },
+    "validation": {
+      "time": "Enter a time like 09:30.",
+      "endDate": "The end date can't be before the start date.",
+      "endTime": "The end time must be after the start time."
+    },
+    "errors": {
+      "event_not_found": "This event no longer exists."
+    },
+    "upcoming": {
+      "title": "Upcoming events",
+      "all": "Calendar",
+      "emptyTitle": "No upcoming events",
+      "empty": "Events added to the calendar show up here."
+    }
+  },
+  "activity": {
+    "title": "Activity log",
+    "description": "Who changed what in the school, newest first.",
+    "what": "Activity",
+    "entity": "Type",
+    "when": "When",
+    "allEntities": "All types",
+    "system": "System",
+    "emptyTitle": "No activity yet",
+    "empty": "Changes such as admissions, payments and notices show up here.",
+    "emptyFiltered": "No activity of this type.",
+    "entities": {
+      "student": "Students",
+      "staff": "Staff",
+      "user": "Users",
+      "attendance": "Attendance",
+      "marks": "Marks",
+      "exam": "Exams",
+      "fee_structure": "Fee setup",
+      "invoice": "Invoices",
+      "payment": "Payments",
+      "notice": "Notices",
+      "event": "Events"
+    },
+    "actions": {
+      "student_admit": "admitted a student",
+      "student_delete": "deleted a student",
+      "staff_create": "added a staff member",
+      "staff_delete": "removed a staff member",
+      "user_create": "created a login",
+      "password_change": "changed their password",
+      "password_reset": "reset a password",
+      "fee_structure_create": "added a fee",
+      "fee_structure_update": "changed a fee",
+      "fee_structure_delete": "deleted a fee",
+      "attendance_edit_past": "edited past attendance",
+      "marks_save": "saved marks",
+      "exam_publish": "published exam results",
+      "exam_unlock": "unlocked an exam",
+      "invoices_generate": "generated invoices",
+      "invoice_discount": "gave a discount",
+      "invoice_cancel": "cancelled an invoice",
+      "payment_create": "collected a payment",
+      "notice_create": "posted a notice",
+      "notice_delete": "deleted a notice",
+      "event_create": "added an event",
+      "event_update": "changed an event",
+      "event_delete": "deleted an event",
+      "other": "did {{action}}"
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Your staff record, photo and what you teach this year.",
+    "notStaffTitle": "No staff record",
+    "notStaffHint": "Your login isn't linked to a staff record. Ask the school office to link it.",
+    "contact": "Contact details",
+    "contactHint": "You can change these yourself. Ask the office to change anything else.",
+    "details": "Details",
+    "detailsHint": "Kept by the school office.",
+    "saved": "Your profile was saved.",
+    "photo": {
+      "hint": "JPEG, PNG or WebP, at most 2 MB.",
+      "choose": "Choose a photo",
+      "add": "Add photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "removeTitle": "Remove the photo?",
+      "removeHint": "{{name}}'s initials will show instead.",
+      "saved": "Photo saved.",
+      "removed": "Photo removed.",
+      "badType": "Choose a JPEG, PNG or WebP image.",
+      "tooLarge": "The photo is too large (2 MB at most)."
+    }
+  },
+  "myClasses": {
+    "title": "My classes",
+    "description": "The sections you teach or are class teacher of this year.",
+    "emptyTitle": "No classes yet",
+    "emptyHint": "You aren't assigned to any section this year. The school office assigns subjects and class teachers.",
+    "marked": "Attendance marked today",
+    "subjects": "Your subjects here",
+    "noSubjects": "Class teacher only (no subject).",
+    "attendanceOf": "Attendance, {{section}}",
+    "studentsOf": "Students, {{section}}",
+    "routineOf": "Routine, {{section}}",
+    "marksOf": "Marks, {{section}}",
+    "marks": "Marks"
   }
 }
