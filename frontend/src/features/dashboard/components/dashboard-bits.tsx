@@ -7,11 +7,12 @@ import { DateText } from '@/components/common/date-text'
 import { MoneyText } from '@/components/common/money-text'
 import { Card, CardContent } from '@/components/ui/card'
 import { STATUS_STYLE } from '@/features/attendance/status-style'
+import { formatDate } from '@/lib/format/dates'
 import { localizeDigits } from '@/lib/format/numerals'
 import { formatPercent } from '@/lib/format/percent'
 import { cn } from '@/lib/utils'
 
-import type { AttendanceToday, FeesSnapshot } from '../api'
+import type { AdminDashboard, AttendanceToday, FeesSnapshot } from '../api'
 
 /** One big number with a label (and an optional line under it). */
 export function Stat({
@@ -151,5 +152,35 @@ export function RecentPayments({ payments }: { payments: FeesSnapshot['recent_pa
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Money received in a period, with the split by payment method (all from the API). */
+export function FeesPeriodSummary({ p }: { p: AdminDashboard['fees_period'] }) {
+  const { t, i18n } = useTranslation()
+  const n = (v: number) => localizeDigits(v, i18n.language)
+  const methods = Object.entries(p.by_method).filter(([, v]) => v > 0)
+  return (
+    <div className="space-y-2">
+      <p className="text-3xl font-semibold">
+        <MoneyText poisha={p.amount_poisha} />
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {t('dashboard.period.range', {
+          from: formatDate(p.from, i18n.language),
+          to: formatDate(p.to, i18n.language),
+        })}{' '}
+        · {t('dashboard.fees.payments', { payments: n(p.count) })}
+      </p>
+      {methods.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 text-xs" aria-label={t('dashboard.period.byMethod')}>
+          {methods.map(([m, v]) => (
+            <li key={m} className="rounded-md border px-2 py-0.5">
+              {t(`fees.method.${m}` as never)} <MoneyText poisha={v} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

@@ -838,6 +838,10 @@ export async function mockDashboardAndNoticesApi(page: Page) {
     active_students: 3,
     active_staff: 6,
     teachers: 3,
+    other_staff: 3,
+    classes: 1,
+    sections: 1,
+    subjects: 2,
     attendance_today: {
       sections: 1,
       sections_marked: 0,
@@ -854,8 +858,11 @@ export async function mockDashboardAndNoticesApi(page: Page) {
       collected_month: { count: 0, amount_poisha: 0, by_method: {} },
       recent_payments: [],
     },
+    fees_period: { from: '2026-03-01', to: '2026-03-10', count: 0, amount_poisha: 0, by_method: {} },
     exams: { draft: 1, published: 0 },
     notices: db.notices.slice(0, 5),
+    upcoming_events: [],
+    recent_activity: [],
   })
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request()
@@ -1049,6 +1056,98 @@ export async function mockTimetableApi(page: Page) {
     return route.fallback()
   })
   return { db, secA }
+}
+
+type EventRow = {
+  id: string
+  title: string
+  description: string
+  category: string
+  start_date: string
+  end_date: string
+  all_day: boolean
+  start_time: string | null
+  end_time: string | null
+  location: string
+  audience_roles: string[]
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * An in-memory events API for the Admin A1 calendar flow: list by range,
+ * create and delete. Call after mockAuthApi; other paths fall through.
+ */
+export async function mockEventsApi(page: Page) {
+  let n = 0
+  const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
+  const now = '2026-03-01T04:00:00Z'
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const row = (b: Partial<EventRow> & { title: string; start_date: string }): EventRow => ({
+    id: id(),
+    description: '',
+    category: 'other',
+    end_date: b.start_date,
+    all_day: true,
+    start_time: null,
+    end_time: null,
+    location: '',
+    audience_roles: [],
+    created_by: null,
+    created_at: now,
+    updated_at: now,
+    ...b,
+  })
+  const db = {
+    events: [row({ title: 'Independence Day', category: 'holiday', start_date: '2026-03-26' })],
+    posts: [] as unknown[],
+  }
+
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const path = url.pathname
+    const method = req.method()
+    if (path === '/api/v1/events' && method === 'GET') {
+      const from = url.searchParams.get('from') ?? ''
+      const to = url.searchParams.get('to') ?? ''
+      const data = db.events
+        .filter((e) => e.start_date <= to && e.end_date >= from)
+        .sort((a, b) => a.start_date.localeCompare(b.start_date))
+      return route.fulfill(json(200, { data }))
+    }
+    if (path === '/api/v1/events' && method === 'POST') {
+      const b = req.postDataJSON() as Record<string, string | string[] | null>
+      db.posts.push(b)
+      const timed = !!b.start_time && !!b.end_time
+      const e = row({
+        title: b.title as string,
+        description: b.description as string,
+        category: b.category as string,
+        start_date: b.start_date as string,
+        end_date: (b.end_date as string | null) || (b.start_date as string),
+        all_day: !timed,
+        start_time: timed ? (b.start_time as string) : null,
+        end_time: timed ? (b.end_time as string) : null,
+        location: b.location as string,
+        audience_roles: b.audience_roles as string[],
+      })
+      db.events.push(e)
+      return route.fulfill(json(201, e))
+    }
+    const target = db.events.find((e) => path === `/api/v1/events/${e.id}`)
+    if (target && method === 'DELETE') {
+      db.events.splice(db.events.indexOf(target), 1)
+      return route.fulfill({ status: 204 })
+    }
+    return route.fallback()
+  })
+  return { db }
 }
 
 /**

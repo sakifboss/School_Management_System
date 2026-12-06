@@ -225,6 +225,23 @@ Test notes: Vitest uses Node's `File` / `Blob` / `FormData` (jsdom's can't be se
 - **Setup** (`/timetable/setup`): periods (name, start / end, break) and rooms (name, seats), with `period_in_use`
   / `room_in_use` explained.
 
+## Admin A1: dashboard, calendar, activity log
+
+- **Admin dashboard** (`/?from=&to=`): students, teachers (links to `/staff?staff_type=teacher`), other staff,
+  classes with sections, subjects and exams; today's attendance; **fee collection** for a period (this month so
+  far by default; pick from / to and "Show", the period lives in the URL) with the split by payment method;
+  upcoming events (`events:read`), the notice board, recent activity (`audit:read`) and the fee snapshot.
+  Teacher and accountant dashboards show the upcoming events too. Every number comes from the API.
+- **Calendar** (`/calendar?month=YYYY-MM&category=`, `events:read`): a Saturday-to-Friday month grid (tablets and
+  up) and the month's agenda list (all sizes); previous / next / this month, a category filter. Managers
+  (`events:write`) add an event from the header or the + of a day, and open an event to edit or delete it. An
+  event has a title, category, one or more days, all day or a start / end time, a place, details and who it is
+  for (nobody ticked = everyone).
+- **Activity log** (`/activity?entity=&page=`, `audit:read`): who did what and when, read from the audit log,
+  as a sentence in the UI language ("Nasrin Akter collected a payment · RCP-1 · ৳1,500.00"), filtered by type.
+- **Sidebar**: Teachers, Calendar and Activity log; the current item is the most specific match of path and
+  search params, so `/staff?staff_type=teacher` marks Teachers and `/staff` marks Staff.
+
 ## Conventions
 
 - Server data only in TanStack Query; keys are `[module, entity, params]`.

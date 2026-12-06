@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB A1: admin dashboard, calendar, activity log
+- Admin dashboard: teachers, other staff, classes with sections and subjects; fee collection for a chosen period (`?from&to` in the URL, checked before it is sent) with the split by payment method; upcoming events and recent activity panels. Teacher and accountant dashboards show upcoming events.
+- Calendar (`/calendar`): Saturday-to-Friday month grid and agenda list, month navigation and category filter in the URL; managers add, edit and delete events (all day or timed, one or more days, place, audience) with field checks and API errors mapped to fields.
+- Activity log (`/activity`): who did what and when, as a bn / en sentence with money in ৳, filtered by type, paged.
+- Sidebar: Teachers (staff filtered to teachers), Calendar and Activity log; the most specific item is marked current.
+- Tests: calendar helpers and form schema, calendar page against an in-memory events API fake, activity page, dashboard period form, sidebar matching; a Playwright test (add an event, see it, delete it).
+
 ### Added — Admin A1 (API): calendar, dashboard counts, recent activity
 - Events (school calendar): table `events` (migration 13) with category, date range, optional time, location and audience roles; `GET /events?from&to`, `GET /events/upcoming`, `GET/PUT/DELETE /events/{id}`, `POST /events`. Permissions `events:read` (every role, portals included) and `events:write` (admin).
 - Activity log: `GET /activity` (`audit:read`) reads the audit log as "who did what, when", with the actor's name and short details (title, name, receipt no., amount).
