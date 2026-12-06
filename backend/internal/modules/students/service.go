@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students/studentsdb"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/tenant"
@@ -96,7 +98,7 @@ func (s *service) Admit(ctx context.Context, in AdmissionInput) (Profile, error)
 	}
 
 	var studentID uuid.UUID
-	err = s.repo.inTx(ctx, func(q *studentsdb.Queries) error {
+	err = s.repo.inTxAudit(ctx, func(q *studentsdb.Queries, tx pgx.Tx) error {
 		code := strings.TrimSpace(in.StudentCode)
 		if code == "" {
 			n, err := q.NextStudentCode(ctx, studentsdb.NextStudentCodeParams{SchoolID: sid, Year: int32(place.Year.StartDate.Year())})
@@ -117,8 +119,11 @@ func (s *service) Admit(ctx context.Context, in AdmissionInput) (Profile, error)
 				return err
 			}
 		}
-		_, err = s.insertEnrollment(ctx, q, sid, st.ID, place, nil, "enrollment.roll")
-		return err
+		if _, err = s.insertEnrollment(ctx, q, sid, st.ID, place, nil, "enrollment.roll"); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "student.admit", Entity: "student", EntityID: &st.ID,
+			After: map[string]any{"full_name": st.FullName, "student_code": st.StudentCode, "class_name": place.Class.Name, "section_name": place.Section.Name}})
 	})
 	if err != nil {
 		return Profile{}, err
@@ -363,8 +368,9 @@ func (s *service) DeleteStudent(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	return s.repo.inTx(ctx, func(q *studentsdb.Queries) error {
-		if _, err := q.GetStudent(ctx, studentsdb.GetStudentParams{ID: id, SchoolID: sid}); err != nil {
+	return s.repo.inTxAudit(ctx, func(q *studentsdb.Queries, tx pgx.Tx) error {
+		st, err := q.GetStudent(ctx, studentsdb.GetStudentParams{ID: id, SchoolID: sid})
+		if err != nil {
 			if isNotFound(err) {
 				return ErrStudentNotFound
 			}
@@ -373,7 +379,11 @@ func (s *service) DeleteStudent(ctx context.Context, id uuid.UUID) error {
 		if err := q.SoftDeleteStudentEnrollments(ctx, studentsdb.SoftDeleteStudentEnrollmentsParams{StudentID: id, SchoolID: sid}); err != nil {
 			return wrap("delete enrollments", err)
 		}
-		return wrap("delete student", q.SoftDeleteStudent(ctx, studentsdb.SoftDeleteStudentParams{ID: id, SchoolID: sid}))
+		if err := q.SoftDeleteStudent(ctx, studentsdb.SoftDeleteStudentParams{ID: id, SchoolID: sid}); err != nil {
+			return wrap("delete student", err)
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "student.delete", Entity: "student", EntityID: &id,
+			Before: map[string]any{"full_name": st.FullName, "student_code": st.StudentCode}})
 	})
 }
 

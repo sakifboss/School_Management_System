@@ -37,6 +37,9 @@ type Service interface {
 	FindUserByEmail(ctx context.Context, email string) (User, error)
 	// CurrentSchool returns the caller's school (marksheets, letterheads).
 	CurrentSchool(ctx context.Context) (School, error)
+	// UserNames returns the full names of users of the caller's school, by
+	// id (the activity log shows who did what). Unknown ids are left out.
+	UserNames(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]string, error)
 
 	// LoadPrincipal implements platform/auth.PrincipalLoader.
 	LoadPrincipal(ctx context.Context, userID uuid.UUID, schoolID *uuid.UUID) (*pauth.Principal, error)
@@ -537,6 +540,25 @@ func (s *service) CurrentSchool(ctx context.Context) (School, error) {
 		return School{}, wrap("get school", err)
 	}
 	return toSchool(sc), nil
+}
+
+func (s *service) UserNames(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]string, error) {
+	sid, err := tenant.SchoolID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.repo.q.ListUserNames(ctx, authdb.ListUserNamesParams{Ids: ids, SchoolID: &sid})
+	if err != nil {
+		return nil, wrap("list user names", err)
+	}
+	for _, r := range rows {
+		out[r.ID] = r.FullName
+	}
+	return out, nil
 }
 
 func (s *service) FindUserByEmail(ctx context.Context, email string) (User, error) {

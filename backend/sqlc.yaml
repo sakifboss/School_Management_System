@@ -155,3 +155,14 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
 
+  - engine: postgresql
+    schema: migrations
+    queries: internal/modules/activity/queries
+    gen:
+      go:
+        package: activitydb
+        out: internal/modules/activity/activitydb
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true

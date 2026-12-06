@@ -25,3 +25,9 @@ WHERE id = sqlc.arg(id)
 -- name: TouchUserLastLogin :exec
 UPDATE users SET last_login_at = now()
 WHERE id = $1;
+
+-- ListUserNames returns id and name of the given users of one school
+-- (deleted ones included: an old audit row still shows who did it).
+-- name: ListUserNames :many
+SELECT id, full_name FROM users
+WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND school_id = sqlc.arg(school_id);

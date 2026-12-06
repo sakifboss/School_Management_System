@@ -22,9 +22,11 @@ func TestStudentsHTTP(t *testing.T) {
 	s := e.newSchool(t)
 	other := e.newSchool(t)
 	schoolID := testutil.SchoolIDFrom(s.ctx)
-	admin := api.As(schoolID, students.PermRead, students.PermWrite)
+	// Real users: admissions and deletions are audited (audit_logs.actor_id).
+	admin := api.AsUser(schoolID, testutil.CreateUser(t, e.pool, schoolID, "Admin"), students.PermRead, students.PermWrite)
 	teacher := api.As(schoolID, students.PermRead)
-	otherAdmin := api.As(testutil.SchoolIDFrom(other.ctx), students.PermRead, students.PermWrite)
+	otherID := testutil.SchoolIDFrom(other.ctx)
+	otherAdmin := api.AsUser(otherID, testutil.CreateUser(t, e.pool, otherID, "Other admin"), students.PermRead, students.PermWrite)
 
 	admission := map[string]any{
 		"student": map[string]any{

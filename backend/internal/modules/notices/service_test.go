@@ -75,9 +75,12 @@ type school struct {
 	teach7A                    context.Context
 }
 
-func as(sid uuid.UUID, roles []string, perms ...string) context.Context {
+// as acts as a new (real) user: notice changes are audited, and the audit
+// log references users.
+func (e *env) as(t *testing.T, sid uuid.UUID, roles []string, perms ...string) context.Context {
 	slices.Sort(perms)
-	return pauth.WithPrincipal(testutil.SchoolCtx(sid), &pauth.Principal{UserID: uuid.New(), SchoolID: &sid, Roles: roles, Permissions: perms})
+	uid := testutil.CreateUser(t, e.pool, sid, roles[0])
+	return pauth.WithPrincipal(testutil.SchoolCtx(sid), &pauth.Principal{UserID: uid, SchoolID: &sid, Roles: roles, Permissions: perms})
 }
 
 func (e *env) newSchool(t *testing.T) school {
@@ -102,11 +105,11 @@ func (e *env) newSchool(t *testing.T) school {
 	s.c7, secs = mk("Class 7", 7, "A")
 	s.sevenA = secs[0]
 
-	s.admin = as(sid, []string{"school_admin"}, notices.PermRead, notices.PermWrite, "sections:all")
-	s.accountant = as(sid, []string{"accountant"}, notices.PermRead, "sections:all")
-	s.teach6A = as(sid, []string{"teacher"}, notices.PermRead)
+	s.admin = e.as(t, sid, []string{"school_admin"}, notices.PermRead, notices.PermWrite, "sections:all")
+	s.accountant = e.as(t, sid, []string{"accountant"}, notices.PermRead, "sections:all")
+	s.teach6A = e.as(t, sid, []string{"teacher"}, notices.PermRead)
 	e.scope[pauth.FromContext(s.teach6A).UserID] = []uuid.UUID{s.sixA}
-	s.teach7A = as(sid, []string{"teacher"}, notices.PermRead)
+	s.teach7A = e.as(t, sid, []string{"teacher"}, notices.PermRead)
 	e.scope[pauth.FromContext(s.teach7A).UserID] = []uuid.UUID{s.sevenA}
 	return s
 }

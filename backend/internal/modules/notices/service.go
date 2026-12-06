@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices/noticesdb"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
@@ -87,10 +88,20 @@ func (s *service) CreateNotice(ctx context.Context, in NoticeInput) (Notice, err
 	if p := auth.FromContext(ctx); p != nil && p.UserID != uuid.Nil { // uuid.Nil = system (seed)
 		creator = &p.UserID
 	}
-	row, err := s.repo.q.CreateNotice(ctx, noticesdb.CreateNoticeParams{
-		ID: id, SchoolID: sid, Title: in.Title, Body: in.Body, AudienceRoles: in.AudienceRoles,
-		ClassID: in.ClassID, SectionID: in.SectionID, PublishAt: *in.PublishAt, ExpiresAt: in.ExpiresAt,
-		IsPinned: in.Pinned, CreatedBy: creator,
+	var row noticesdb.Notice
+	// The notice and its audit row (Recent activities) commit together.
+	err = pgx.BeginFunc(ctx, s.repo.pool, func(tx pgx.Tx) error {
+		var err error
+		row, err = s.repo.q.WithTx(tx).CreateNotice(ctx, noticesdb.CreateNoticeParams{
+			ID: id, SchoolID: sid, Title: in.Title, Body: in.Body, AudienceRoles: in.AudienceRoles,
+			ClassID: in.ClassID, SectionID: in.SectionID, PublishAt: *in.PublishAt, ExpiresAt: in.ExpiresAt,
+			IsPinned: in.Pinned, CreatedBy: creator,
+		})
+		if err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "notice.create", Entity: "notice", EntityID: &id,
+			After: map[string]any{"title": row.Title}})
 	})
 	if err != nil {
 		return Notice{}, wrap("create notice", err)
@@ -141,7 +152,8 @@ func (s *service) DeleteNotice(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.repo.q.GetNotice(ctx, noticesdb.GetNoticeParams{ID: id, SchoolID: sid}); err != nil {
+	old, err := s.repo.q.GetNotice(ctx, noticesdb.GetNoticeParams{ID: id, SchoolID: sid})
+	if err != nil {
 		if isNotFound(err) {
 			return ErrNoticeNotFound
 		}
@@ -156,7 +168,11 @@ func (s *service) DeleteNotice(ctx context.Context, id uuid.UUID) error {
 		if err := q.SoftDeleteNoticeAttachments(ctx, noticesdb.SoftDeleteNoticeAttachmentsParams{NoticeID: id, SchoolID: sid}); err != nil {
 			return err
 		}
-		return q.SoftDeleteNotice(ctx, noticesdb.SoftDeleteNoticeParams{ID: id, SchoolID: sid})
+		if err := q.SoftDeleteNotice(ctx, noticesdb.SoftDeleteNoticeParams{ID: id, SchoolID: sid}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "notice.delete", Entity: "notice", EntityID: &id,
+			Before: map[string]any{"title": old.Title}})
 	})
 	if err != nil {
 		return wrap("delete notice", err)
