@@ -2229,6 +2229,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/children/{id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's published exam results this year
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. Uses the child's own enrollment in the active academic
+         *     year (never an id from the request); only published exams are listed.
+         *     404 `not_enrolled` when the child has no enrollment this year.
+         */
+        get: operations["getMyChildResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/results/{examId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                examId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's marksheet for one published exam
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. Same shape as the office marksheet. A draft or unknown exam
+         *     gets 404 `result_not_found`.
+         */
+        get: operations["getMyChildMarksheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/results/{examId}/marksheet.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                examId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's marksheet as a PDF
+         * @description Permission: `portal:guardian`, and the child must be linked to the guardian. 503 `pdf_unavailable` when PDF rendering is not configured.
+         */
+        get: operations["getMyChildMarksheetPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's fees over all their enrollments
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. One statement per enrollment (newest year first), so an
+         *     unpaid bill from an earlier year still shows. Totals leave out
+         *     cancelled invoices; `overdue_poisha` is what is still owed after an
+         *     invoice's due date.
+         */
+        get: operations["getMyChildFees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/payments/{paymentId}/receipt.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The receipt of a payment on one of the child's invoices
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. A payment that is not on this child's invoices gets 404
+         *     `payment_not_found`. 503 `pdf_unavailable` when PDF rendering is not configured.
+         */
+        get: operations["getMyChildReceiptPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The guardian's notice board
+         * @description Permission: `portal:guardian`. Active notices for everyone, for
+         *     guardians, and for the classes and sections of the guardian's
+         *     children enrolled this year; pinned first, then newest.
+         */
+        get: operations["listParentNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One notice from the guardian's board
+         * @description Permission: `portal:guardian`. A notice not on the guardian's board gets 404 `notice_not_found`.
+         */
+        get: operations["getParentNotice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/notices/{id}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a file of a notice on the guardian's board
+         * @description Permission: `portal:guardian`. 404 `attachment_not_found` for a notice not on the board.
+         */
+        get: operations["downloadParentNoticeAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/teacher": {
         parameters: {
             query?: never;
@@ -2969,6 +3160,58 @@ export interface components {
              */
             student_id: string | null;
             child: components["schemas"]["StudentPanelDashboard"] | null;
+        };
+        ParentPanelResultSummary: {
+            /** Format: uuid */
+            exam_id: string;
+            exam_name: string;
+            /** Format: date-time */
+            published_at: string | null;
+            total_marks: number;
+            full_marks: number;
+            /** @example 4.83 */
+            gpa: string;
+            letter_grade: string;
+            passed: boolean;
+            merit_position: number | null;
+        };
+        ParentPanelResults: {
+            enrollment: components["schemas"]["StudentPanelEnrollment"];
+            results: components["schemas"]["ParentPanelResultSummary"][];
+        };
+        ParentPanelFeeYear: {
+            enrollment: components["schemas"]["StudentPanelEnrollment"];
+            /** Format: int64 */
+            billed_poisha: number;
+            /** Format: int64 */
+            discount_poisha: number;
+            /** Format: int64 */
+            paid_poisha: number;
+            /** Format: int64 */
+            due_poisha: number;
+            invoices: components["schemas"]["Invoice"][];
+        };
+        ParentPanelFees: {
+            /**
+             * Format: date
+             * @description Today (Asia/Dhaka)
+             */
+            date: string;
+            student: components["schemas"]["StudentPanelRef"];
+            /** Format: int64 */
+            billed_poisha: number;
+            /** Format: int64 */
+            discount_poisha: number;
+            /** Format: int64 */
+            paid_poisha: number;
+            /** Format: int64 */
+            due_poisha: number;
+            /**
+             * Format: int64
+             * @description Still owed after the invoices' due dates
+             */
+            overdue_poisha: number;
+            years: components["schemas"]["ParentPanelFeeYear"][];
         };
         Enrollment: {
             /** Format: uuid */
@@ -11005,6 +11248,525 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getMyChildResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The child's results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "results": [
+                     *         {
+                     *           "exam_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "exam_name": "Half Yearly",
+                     *           "published_at": "2026-03-10T10:00:00Z",
+                     *           "total_marks": 528,
+                     *           "full_marks": 600,
+                     *           "gpa": "5.00",
+                     *           "letter_grade": "A+",
+                     *           "passed": true,
+                     *           "merit_position": 1
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ParentPanelResults"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children, or not enrolled this year */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "student_not_found",
+                     *         "message": "student not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChildMarksheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                examId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The marksheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "exam_id": "01927c00-0000-7000-8000-000000000001",
+                     *       "exam_name": "Half Yearly",
+                     *       "enrollment_id": "01927b00-0000-7000-8000-000000000101",
+                     *       "student_code": "20260001",
+                     *       "full_name": "Rafiq Islam",
+                     *       "full_name_bn": "রফিক ইসলাম",
+                     *       "roll": 1,
+                     *       "class_name": "Class 6",
+                     *       "section_name": "A",
+                     *       "total_marks": 88,
+                     *       "full_marks": 100,
+                     *       "gpa": "5.00",
+                     *       "letter_grade": "A+",
+                     *       "passed": true,
+                     *       "failed_subjects": 0,
+                     *       "merit_position": 1,
+                     *       "section_size": 3,
+                     *       "subjects": [
+                     *         {
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000101",
+                     *           "code": "101",
+                     *           "name": "Bangla",
+                     *           "name_bn": "বাংলা",
+                     *           "optional": false,
+                     *           "absent": false,
+                     *           "cq": 61,
+                     *           "mcq": 27,
+                     *           "practical": null,
+                     *           "cq_full": 70,
+                     *           "mcq_full": 30,
+                     *           "practical_full": 0,
+                     *           "obtained": 88,
+                     *           "full": 100,
+                     *           "grade_point": "5.00",
+                     *           "letter_grade": "A+",
+                     *           "failed": false,
+                     *           "failed_parts": []
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Marksheet"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children, or no published result */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "result_not_found",
+                     *         "message": "no published result for this student in this exam",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChildMarksheetPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                examId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF (Content-Disposition attachment with the file name) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description PDF rendering is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "pdf_unavailable",
+                     *         "message": "PDF rendering is not configured",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChildFees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fee statement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2026-03-15",
+                     *       "student": {
+                     *         "id": "01927b00-0000-7000-8000-000000000001",
+                     *         "student_code": "20260001",
+                     *         "full_name": "Rafiq Islam",
+                     *         "full_name_bn": "রফিক ইসলাম",
+                     *         "has_photo": false
+                     *       },
+                     *       "billed_poisha": 540000,
+                     *       "discount_poisha": 0,
+                     *       "paid_poisha": 420000,
+                     *       "due_poisha": 120000,
+                     *       "overdue_poisha": 120000,
+                     *       "years": [
+                     *         {
+                     *           "enrollment": {
+                     *             "id": "01927b00-0000-7000-8000-000000000101",
+                     *             "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *             "academic_year_name": "2026",
+                     *             "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *             "class_name": "Class 6",
+                     *             "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *             "section_name": "A",
+                     *             "roll": 1
+                     *           },
+                     *           "billed_poisha": 540000,
+                     *           "discount_poisha": 0,
+                     *           "paid_poisha": 420000,
+                     *           "due_poisha": 120000,
+                     *           "invoices": [
+                     *             {
+                     *               "id": "01927d00-0000-7000-8000-000000000002",
+                     *               "invoice_no": "INV-202603-0001",
+                     *               "student": {
+                     *                 "enrollment_id": "01927b00-0000-7000-8000-000000000101",
+                     *                 "student_code": "20260001",
+                     *                 "full_name": "Rafiq Islam",
+                     *                 "full_name_bn": "রফিক ইসলাম",
+                     *                 "class_name": "Class 6",
+                     *                 "section_name": "A",
+                     *                 "roll": 1
+                     *               },
+                     *               "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *               "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *               "month": "2026-03",
+                     *               "issue_date": "2026-03-01",
+                     *               "due_date": "2026-03-10",
+                     *               "total_poisha": 120000,
+                     *               "discount_poisha": 0,
+                     *               "paid_poisha": 0,
+                     *               "due_poisha": 120000,
+                     *               "status": "unpaid",
+                     *               "items": [
+                     *                 {
+                     *                   "fee_head_id": "01927d00-0000-7000-8000-000000000101",
+                     *                   "description": "Tuition Fee",
+                     *                   "amount_poisha": 120000
+                     *                 }
+                     *               ],
+                     *               "payments": [],
+                     *               "created_at": "2026-03-01T03:00:00Z"
+                     *             }
+                     *           ]
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ParentPanelFees"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children (or no such student) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "student_not_found",
+                     *         "message": "student not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChildReceiptPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF (Content-Disposition attachment with the file name) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children, or not their payment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "payment_not_found",
+                     *         "message": "payment not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description PDF rendering is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "pdf_unavailable",
+                     *         "message": "PDF rendering is not configured",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listParentNotices: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of notices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "01927e00-0000-7000-8000-000000000001",
+                     *           "title": "6-A parents meeting",
+                     *           "body": "Saturday 10 am in the hall.",
+                     *           "audience_roles": [
+                     *             "guardian"
+                     *           ],
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "publish_at": "2026-03-12T04:00:00Z",
+                     *           "expires_at": null,
+                     *           "is_pinned": true,
+                     *           "state": "active",
+                     *           "created_by": "01927a00-0000-7000-8000-0000000000aa",
+                     *           "attachments": [],
+                     *           "created_at": "2026-03-12T04:00:00Z",
+                     *           "updated_at": "2026-03-12T04:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "page_size": 20,
+                     *         "total": 1,
+                     *         "total_pages": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Notice"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getParentNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927e00-0000-7000-8000-000000000002",
+                     *       "title": "6-B field trip",
+                     *       "body": "Bring the signed form.",
+                     *       "audience_roles": [],
+                     *       "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *       "class_name": "Class 6",
+                     *       "section_id": "01927a00-0000-7000-8000-000000000021",
+                     *       "section_name": "B",
+                     *       "publish_at": "2026-03-12T04:00:00Z",
+                     *       "expires_at": null,
+                     *       "is_pinned": false,
+                     *       "state": "active",
+                     *       "created_by": "01927a00-0000-7000-8000-0000000000aa",
+                     *       "attachments": [
+                     *         {
+                     *           "id": "01927e00-0000-7000-8000-000000000101",
+                     *           "file_name": "permission.pdf",
+                     *           "content_type": "application/pdf",
+                     *           "size_bytes": 20480,
+                     *           "created_at": "2026-03-12T04:05:00Z"
+                     *         }
+                     *       ],
+                     *       "created_at": "2026-03-12T04:00:00Z",
+                     *       "updated_at": "2026-03-12T04:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Notice"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not on your board */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "notice_not_found",
+                     *         "message": "notice not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    downloadParentNoticeAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file (Content-Disposition attachment with the file name) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     teacherDashboard: {

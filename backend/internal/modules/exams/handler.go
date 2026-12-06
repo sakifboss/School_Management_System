@@ -296,7 +296,7 @@ func (h *Handler) studentResult(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toMarksheetResponse(ms))
+	httpx.JSON(w, http.StatusOK, ToMarksheetResponse(ms))
 }
 
 func (h *Handler) marksheetPDF(w http.ResponseWriter, r *http.Request) {
@@ -331,5 +331,5 @@ func (h *Handler) enrollmentResults(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, listResponse[resultSummaryResponse]{Data: mapSlice(list, toResultSummaryResponse)})
+	httpx.JSON(w, http.StatusOK, listResponse[ResultSummaryResponse]{Data: mapSlice(list, ToResultSummaryResponse)})
 }

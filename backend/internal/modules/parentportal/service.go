@@ -2,13 +2,17 @@ package parentportal
 
 import (
 	"context"
+	"io"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/studentportal"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 )
 
 // Service is the Parents panel. Every method works on the logged-in
@@ -25,6 +29,27 @@ type Service interface {
 	// Dashboard is the guardian, their children and one child's day
 	// (studentID nil = the first child).
 	Dashboard(ctx context.Context, studentID *uuid.UUID) (Dashboard, error)
+
+	// ChildResults lists a linked child's published exam results this
+	// academic year (404 not_enrolled when not enrolled this year).
+	ChildResults(ctx context.Context, studentID uuid.UUID) (Results, error)
+	// ChildMarksheet is one published exam's marksheet of a linked child.
+	ChildMarksheet(ctx context.Context, studentID, examID uuid.UUID) (exams.Marksheet, error)
+	// ChildMarksheetPDF is that marksheet as a PDF.
+	ChildMarksheetPDF(ctx context.Context, studentID, examID uuid.UUID) (filename string, pdf io.Reader, err error)
+	// ChildFees is a linked child's fee statement over all their
+	// enrollments (unpaid bills from an earlier year still count).
+	ChildFees(ctx context.Context, studentID uuid.UUID) (FeeStatement, error)
+	// ChildReceiptPDF is the receipt of a payment on one of the child's invoices.
+	ChildReceiptPDF(ctx context.Context, studentID, paymentID uuid.UUID) (filename string, pdf io.Reader, err error)
+
+	// Notices is the guardian's notice board: school-wide notices and those
+	// for their children's classes and sections, newest (pinned) first.
+	Notices(ctx context.Context, p httpx.Page) ([]notices.Notice, int64, error)
+	// Notice is one notice from that board (404 for any other).
+	Notice(ctx context.Context, id uuid.UUID) (notices.Notice, error)
+	// NoticeAttachment opens a file of a notice on the board; the caller closes it.
+	NoticeAttachment(ctx context.Context, noticeID, attachmentID uuid.UUID) (notices.Attachment, io.ReadCloser, error)
 }
 
 // Me is the logged-in guardian with their children.

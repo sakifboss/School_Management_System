@@ -1,0 +1,19 @@
+meta {
+  name: my-child-results
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/results
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Published exam results of a linked child this year (log in as parent@dms.edu.bd; studentId = a child id from parent/me). Copy an exam_id into examId. Someone else's child gets 404 student_not_found.
+}

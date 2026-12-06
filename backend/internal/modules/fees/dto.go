@@ -130,7 +130,8 @@ func toPaymentResponse(p Payment) paymentResponse {
 	}
 }
 
-type invoiceResponse struct {
+// InvoiceResponse is the JSON form of an invoice (exported for the Parents panel).
+type InvoiceResponse struct {
 	ID             uuid.UUID         `json:"id"`
 	InvoiceNo      string            `json:"invoice_no"`
 	Student        studentResponse   `json:"student"`
@@ -149,8 +150,9 @@ type invoiceResponse struct {
 	CreatedAt      time.Time         `json:"created_at"`
 }
 
-func toInvoiceResponse(i Invoice) invoiceResponse {
-	out := invoiceResponse{
+// ToInvoiceResponse maps an invoice, with its lines and payments, to JSON.
+func ToInvoiceResponse(i Invoice) InvoiceResponse {
+	out := InvoiceResponse{
 		ID: i.ID, InvoiceNo: i.InvoiceNo, Student: toStudentResponse(i.Student), ClassID: i.ClassID, SectionID: i.SectionID,
 		Month: i.Period.Format("2006-01"), IssueDate: httpx.NewDate(i.IssueDate), DueDate: httpx.NewDate(i.DueDate),
 		TotalPoisha: i.TotalPoisha, DiscountPoisha: i.DiscountPoisha, PaidPoisha: i.PaidPoisha, DuePoisha: i.DuePoisha(),
@@ -178,7 +180,7 @@ type dueTotalsResponse struct {
 }
 
 type dueListResponse struct {
-	Data   []invoiceResponse `json:"data"`
+	Data   []InvoiceResponse `json:"data"`
 	Meta   httpx.PageMeta    `json:"meta"`
 	Totals dueTotalsResponse `json:"totals"`
 }
@@ -205,7 +207,7 @@ type statementResponse struct {
 	DiscountPoisha int64             `json:"discount_poisha"`
 	PaidPoisha     int64             `json:"paid_poisha"`
 	DuePoisha      int64             `json:"due_poisha"`
-	Invoices       []invoiceResponse `json:"invoices"`
+	Invoices       []InvoiceResponse `json:"invoices"`
 }
 
 type listResponse[T any] struct {

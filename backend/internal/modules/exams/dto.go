@@ -229,7 +229,8 @@ type marksheetSubjectResponse struct {
 	FailedParts   []string  `json:"failed_parts"`
 }
 
-type marksheetResponse struct {
+// MarksheetResponse is one student's published result (exported for the Parents panel).
+type MarksheetResponse struct {
 	ExamID         uuid.UUID                  `json:"exam_id"`
 	ExamName       string                     `json:"exam_name"`
 	EnrollmentID   uuid.UUID                  `json:"enrollment_id"`
@@ -250,8 +251,9 @@ type marksheetResponse struct {
 	Subjects       []marksheetSubjectResponse `json:"subjects"`
 }
 
-func toMarksheetResponse(m Marksheet) marksheetResponse {
-	out := marksheetResponse{
+// ToMarksheetResponse maps a marksheet to its JSON form.
+func ToMarksheetResponse(m Marksheet) MarksheetResponse {
+	out := MarksheetResponse{
 		ExamID: m.Exam.ID, ExamName: m.Exam.Name, EnrollmentID: m.EnrollmentID, StudentCode: m.StudentCode,
 		FullName: m.FullName, FullNameBn: m.FullNameBn, Roll: m.Roll, ClassName: m.ClassName, SectionName: m.SectionName,
 		TotalMarks: m.TotalMarks, FullMarks: m.FullMarks, GPA: gpa.GPAString(m.GPA), Letter: m.Letter, Passed: m.Passed,
@@ -269,7 +271,8 @@ func toMarksheetResponse(m Marksheet) marksheetResponse {
 	return out
 }
 
-type resultSummaryResponse struct {
+// ResultSummaryResponse is one published exam in a student's result list.
+type ResultSummaryResponse struct {
 	ExamID        uuid.UUID  `json:"exam_id"`
 	ExamName      string     `json:"exam_name"`
 	PublishedAt   *time.Time `json:"published_at"`
@@ -281,8 +284,9 @@ type resultSummaryResponse struct {
 	MeritPosition *int       `json:"merit_position"`
 }
 
-func toResultSummaryResponse(r ResultSummary) resultSummaryResponse {
-	return resultSummaryResponse{
+// ToResultSummaryResponse maps a result summary to its JSON form.
+func ToResultSummaryResponse(r ResultSummary) ResultSummaryResponse {
+	return ResultSummaryResponse{
 		ExamID: r.ExamID, ExamName: r.ExamName, PublishedAt: r.PublishedAt, TotalMarks: r.TotalMarks,
 		FullMarks: r.FullMarks, GPA: gpa.GPAString(r.GPA), Letter: r.Letter, Passed: r.Passed, MeritPosition: r.MeritPosition,
 	}

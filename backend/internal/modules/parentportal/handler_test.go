@@ -146,3 +146,94 @@ func TestParentPanelHTTP(t *testing.T) {
 		assert.Equal(t, 404, api.Do("GET", "/api/v1/students/"+bina+"/photo", jamal, nil).Code)
 	})
 }
+
+// Results, fees and notices over HTTP: shapes, who may call, downloads.
+func TestParentRecordsHTTP(t *testing.T) {
+	e := newEnv(t)
+	s := e.newSchool(t)
+	rec := e.newRecords(t, s)
+	api := testutil.NewAPI(t, func(r chi.Router, authn func(http.Handler) http.Handler) {
+		parentportal.NewHandler(e.pp).Routes(r, authn)
+	})
+	uid := func(ctx context.Context) uuid.UUID { return pauth.FromContext(ctx).UserID }
+	jamal := api.AsRoles(s.id, uid(s.jamalCtx), []string{"guardian"}, guardianPerms...)
+	rina := api.AsRoles(s.id, uid(s.rinaCtx), []string{"guardian"}, guardianPerms...)
+	asif := api.AsRoles(s.id, uid(s.asifCtx), []string{"student"}, studentPerms...)
+	teacher := api.AsRoles(s.id, uid(s.teacher), []string{"teacher"}, attendance.PermRead, students.PermRead)
+	child := "/api/v1/parent/children/" + s.asif.ID.String()
+
+	t.Run("guardians only", func(t *testing.T) {
+		for _, path := range []string{child + "/results", child + "/results/" + rec.halfYearly.String(), child + "/fees",
+			"/api/v1/parent/notices", "/api/v1/parent/notices/" + rec.schoolWide.String()} {
+			assert.Equal(t, 401, api.Do("GET", path, "", nil).Code, path)
+			assert.Equal(t, 403, api.Do("GET", path, asif, nil).Code, path)
+			assert.Equal(t, 403, api.Do("GET", path, teacher, nil).Code, path)
+		}
+	})
+
+	t.Run("results and a marksheet", func(t *testing.T) {
+		r := api.Do("GET", child+"/results", jamal, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		b := r.JSON()
+		assert.Equal(t, "Class 6", b["enrollment"].(map[string]any)["class_name"])
+		res := b["results"].([]any)
+		require.Len(t, res, 1)
+		assert.Equal(t, "5.00", res[0].(map[string]any)["gpa"])
+		assert.Equal(t, "A+", res[0].(map[string]any)["letter_grade"])
+
+		r = api.Do("GET", child+"/results/"+rec.halfYearly.String(), jamal, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		b = r.JSON()
+		assert.Equal(t, "Half Yearly", b["exam_name"])
+		assert.EqualValues(t, 1, b["merit_position"])
+		assert.Len(t, b["subjects"], 1)
+
+		assert.Equal(t, "result_not_found", api.Do("GET", child+"/results/"+rec.annual.String(), jamal, nil).ErrCode())
+		assert.Equal(t, "student_not_found", api.Do("GET", child+"/results", rina, nil).ErrCode())
+		assert.Equal(t, 404, api.Do("GET", child+"/results/not-a-uuid", jamal, nil).Code, "a bad id is not found")
+		r = api.Do("GET", child+"/results/"+rec.halfYearly.String()+"/marksheet.pdf", jamal, nil)
+		assert.Equal(t, 503, r.Code, "no PDF renderer in tests")
+	})
+
+	t.Run("fees statement and receipts", func(t *testing.T) {
+		r := api.Do("GET", child+"/fees", jamal, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		b := r.JSON()
+		assert.Equal(t, "2026-03-15", b["date"])
+		assert.Equal(t, "Asif", b["student"].(map[string]any)["full_name"])
+		assert.EqualValues(t, 240000, b["billed_poisha"])
+		assert.EqualValues(t, 120000, b["due_poisha"])
+		assert.EqualValues(t, 120000, b["overdue_poisha"])
+		y := b["years"].([]any)[0].(map[string]any)
+		assert.Equal(t, "2026", y["enrollment"].(map[string]any)["academic_year_name"])
+		assert.EqualValues(t, 120000, y["paid_poisha"])
+		assert.Len(t, y["invoices"], 2)
+
+		assert.Equal(t, "student_not_found", api.Do("GET", child+"/fees", rina, nil).ErrCode())
+		receipt := "/payments/" + rec.asifPayment.String() + "/receipt.pdf"
+		assert.Equal(t, 503, api.Do("GET", child+receipt, jamal, nil).Code)
+		assert.Equal(t, "payment_not_found",
+			api.Do("GET", "/api/v1/parent/children/"+s.chotu.ID.String()+receipt, jamal, nil).ErrCode())
+	})
+
+	t.Run("notice board, a notice and its file", func(t *testing.T) {
+		r := api.Do("GET", "/api/v1/parent/notices?page_size=2", jamal, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		b := r.JSON()
+		assert.Len(t, b["data"], 2)
+		assert.EqualValues(t, 3, b["meta"].(map[string]any)["total"])
+
+		r = api.Do("GET", "/api/v1/parent/notices/"+rec.sixB.String(), jamal, nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		assert.Equal(t, "6-B field trip", r.JSON()["title"])
+		assert.Equal(t, "notice_not_found", api.Do("GET", "/api/v1/parent/notices/"+rec.sixB.String(), rina, nil).ErrCode())
+
+		file := "/api/v1/parent/notices/" + rec.sixB.String() + "/attachments/" + rec.attachment.String()
+		r = api.Do("GET", file, jamal, nil)
+		require.Equal(t, 200, r.Code)
+		assert.Equal(t, "application/pdf", r.Header().Get("Content-Type"))
+		assert.Contains(t, r.Header().Get("Content-Disposition"), "permission.pdf")
+		assert.True(t, bytes.HasPrefix(r.Body.Bytes(), []byte("%PDF")))
+		assert.Equal(t, 404, api.Do("GET", file, rina, nil).Code)
+	})
+}

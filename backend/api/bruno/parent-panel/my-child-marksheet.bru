@@ -1,0 +1,19 @@
+meta {
+  name: my-child-marksheet
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/results/{{examId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Marksheet of one published exam: subject marks, grade points, GPA, merit position. A draft exam gets 404 result_not_found.
+}

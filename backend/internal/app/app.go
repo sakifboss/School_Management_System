@@ -162,7 +162,7 @@ func NewRouter(o Options) http.Handler {
 	studentPortalHandler := studentportal.NewHandler(studentPortalSvc)
 	// The Parents panel shows a linked child the same pages the Student panel builds.
 	parentPortalHandler := parentportal.NewHandler(parentportal.NewService(parentportal.Deps{
-		Students: studentsSvc, Pages: studentPortalSvc, Now: o.Clock,
+		Students: studentsSvc, Pages: studentPortalSvc, Exams: examsSvc, Fees: feesSvc, Notices: noticesSvc, Now: o.Clock,
 	}))
 
 	// authn verifies the access token and loads the caller's permissions.

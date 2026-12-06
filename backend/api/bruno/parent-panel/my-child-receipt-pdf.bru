@@ -1,0 +1,19 @@
+meta {
+  name: my-child-receipt-pdf
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/payments/{{paymentId}}/receipt.pdf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Receipt PDF of a payment on this child's invoices. Another child's payment gets 404 payment_not_found.
+}

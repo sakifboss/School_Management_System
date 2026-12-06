@@ -1,0 +1,19 @@
+meta {
+  name: my-child-fees
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/fees
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Fee statement over all the child's enrollments: billed, paid, due, overdue, and every invoice with its payments. Copy a payment id into paymentId.
+}

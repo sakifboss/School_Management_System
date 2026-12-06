@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Parent P2 (API): results, fees, notice board
+- Results: `GET /parent/children/{id}/results` (this year's published exams with GPA, grade and merit position), `/results/{examId}` (marksheet) and `/results/{examId}/marksheet.pdf`. Draft or unknown exams get 404 `result_not_found`.
+- Fees: `GET /parent/children/{id}/fees` (billed, paid, due and overdue over all the child's enrollments, every invoice with lines and payments) and `/payments/{paymentId}/receipt.pdf` (only for a payment on that child's invoices).
+- Notice board: `GET /parent/notices` (paged), `/parent/notices/{id}`, `/parent/notices/{id}/attachments/{attachmentId}`, with the notices module's visibility rules (school-wide, guardians, the children's classes and sections).
+- Results and fees never take an enrollment id from the request; another guardian's child gets 404 `student_not_found`. No migration. `exams.MarksheetResponse`, `exams.ResultSummaryResponse` and `fees.InvoiceResponse` are exported so the shapes match the office's.
+- Service and HTTP tests, openapi with examples (`schema.d.ts` regenerated), 8 Bruno requests, `docs/modules/parentportal.md`.
+
 ### Added — WEB Parent P1: Parents panel menu, child dashboard, attendance, routine, guardian logins
 - The portal has a menu now: a sidebar (a sheet on phones) plus the bottom bar on phones, and the account menu with logout. Guardians get Dashboard, My children, Attendance, Class routine, My profile and Settings (change password).
 - Parent dashboard: welcome card, a child switcher (choice kept in the URL), the chosen child's photo, class, roll and today's attendance, this month's numbers, today's routine with the next class, the month summary, notices and upcoming events.

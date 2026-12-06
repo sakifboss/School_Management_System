@@ -19,6 +19,8 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/parentportal"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
@@ -60,6 +62,8 @@ type env struct {
 	tt   timetable.Service
 	ns   notices.Service
 	ev   events.Service
+	ex   exams.Service
+	fs   fees.Service
 	sp   studentportal.Service
 	pp   parentportal.Service
 }
@@ -89,7 +93,11 @@ func newEnv(t *testing.T) *env {
 	e.sp = studentportal.NewService(studentportal.Deps{
 		Students: e.st, Academics: e.ac, Attendance: e.att, Timetable: e.tt, Notices: e.ns, Events: e.ev, Now: clock,
 	})
-	e.pp = parentportal.NewService(parentportal.Deps{Students: e.st, Pages: e.sp, Now: clock})
+	// No PDF renderer in tests: PDFs answer 503 pdf_unavailable, which still
+	// shows a request got past the Parents panel's checks.
+	e.ex = exams.NewService(exams.Deps{Pool: pool, Academics: e.ac, Students: e.st, Scope: e.sf})
+	e.fs = fees.NewService(fees.Deps{Pool: pool, Academics: e.ac, Students: e.st, Now: clock})
+	e.pp = parentportal.NewService(parentportal.Deps{Students: e.st, Pages: e.sp, Exams: e.ex, Fees: e.fs, Notices: e.ns, Now: clock})
 	return e
 }
 
@@ -181,7 +189,8 @@ func (e *env) newSchool(t *testing.T) school {
 	require.NoError(t, err)
 	s.admin = principal(ctx, sid, adm.ID, []string{"school_admin"}, staff.PermAllSections, students.PermRead, students.PermWrite,
 		attendance.PermRead, attendance.PermWrite, attendance.PermEditPast,
-		notices.PermRead, notices.PermWrite, events.PermRead, events.PermWrite)
+		notices.PermRead, notices.PermWrite, events.PermRead, events.PermWrite,
+		exams.PermRead, exams.PermWrite, exams.PermMarks, exams.PermPublish, fees.PermRead, fees.PermWrite, fees.PermPayments)
 	return s
 }
 
