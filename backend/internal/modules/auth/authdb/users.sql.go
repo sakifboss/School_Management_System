@@ -115,6 +115,43 @@ func (q *Queries) GetUserInSchool(ctx context.Context, arg GetUserInSchoolParams
 	return i, err
 }
 
+const listUserNames = `-- name: ListUserNames :many
+SELECT id, full_name FROM users
+WHERE id = ANY($1::uuid[]) AND school_id = $2
+`
+
+type ListUserNamesParams struct {
+	Ids      []uuid.UUID `json:"ids"`
+	SchoolID *uuid.UUID  `json:"school_id"`
+}
+
+type ListUserNamesRow struct {
+	ID       uuid.UUID `json:"id"`
+	FullName string    `json:"full_name"`
+}
+
+// ListUserNames returns id and name of the given users of one school
+// (deleted ones included: an old audit row still shows who did it).
+func (q *Queries) ListUserNames(ctx context.Context, arg ListUserNamesParams) ([]ListUserNamesRow, error) {
+	rows, err := q.db.Query(ctx, listUserNames, arg.Ids, arg.SchoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserNamesRow{}
+	for rows.Next() {
+		var i ListUserNamesRow
+		if err := rows.Scan(&i.ID, &i.FullName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const touchUserLastLogin = `-- name: TouchUserLastLogin :exec
 UPDATE users SET last_login_at = now()
 WHERE id = $1

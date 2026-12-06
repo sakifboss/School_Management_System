@@ -15,7 +15,7 @@ func TestNoticesHTTP(t *testing.T) {
 	e := newEnv(t)
 	api := testutil.NewAPI(t, notices.NewHandler(e.ns).Routes)
 	s := e.newSchool(t)
-	admin := api.AsRoles(s.id, uuid.New(), []string{"school_admin"}, notices.PermRead, notices.PermWrite, "sections:all")
+	admin := api.AsRoles(s.id, testutil.CreateUser(t, e.pool, s.id, "Admin"), []string{"school_admin"}, notices.PermRead, notices.PermWrite, "sections:all")
 	teacherID := uuid.New()
 	e.scope[teacherID] = []uuid.UUID{s.sixA}
 	teacher := api.AsRoles(s.id, teacherID, []string{"teacher"}, notices.PermRead)

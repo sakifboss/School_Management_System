@@ -84,6 +84,24 @@ type Enrollment struct {
 	DeletedAt      *time.Time `json:"deleted_at"`
 }
 
+type Event struct {
+	ID            uuid.UUID  `json:"id"`
+	SchoolID      uuid.UUID  `json:"school_id"`
+	Title         string     `json:"title"`
+	Description   string     `json:"description"`
+	Category      string     `json:"category"`
+	StartDate     time.Time  `json:"start_date"`
+	EndDate       time.Time  `json:"end_date"`
+	StartMinute   *int16     `json:"start_minute"`
+	EndMinute     *int16     `json:"end_minute"`
+	Location      string     `json:"location"`
+	AudienceRoles []string   `json:"audience_roles"`
+	CreatedBy     *uuid.UUID `json:"created_by"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	DeletedAt     *time.Time `json:"deleted_at"`
+}
+
 type Exam struct {
 	ID             uuid.UUID  `json:"id"`
 	SchoolID       uuid.UUID  `json:"school_id"`

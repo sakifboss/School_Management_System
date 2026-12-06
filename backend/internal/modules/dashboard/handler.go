@@ -7,7 +7,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/activity"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
@@ -43,18 +45,41 @@ func (h *Handler) Routes(r chi.Router, authn func(http.Handler) http.Handler) {
 	})
 }
 
+// admin: GET /dashboard/admin[?from=YYYY-MM-DD&to=YYYY-MM-DD]; from/to set
+// the period of fees.period (default: this month so far).
 func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
-	d, err := h.svc.Admin(r.Context())
+	var o AdminOptions
+	d := map[string]any{}
+	for name, dst := range map[string]**time.Time{"from": &o.From, "to": &o.To} {
+		if v := r.URL.Query().Get(name); v != "" {
+			t, err := time.Parse(time.DateOnly, v)
+			if err != nil {
+				d[name] = "must be a date like 2026-03-01"
+				continue
+			}
+			*dst = &t
+		}
+	}
+	if len(d) > 0 {
+		httpx.Error(w, r, errInvalid(d))
+		return
+	}
+	a, err := h.svc.Admin(r.Context(), o)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, adminResponse{
-		Date: httpx.NewDate(d.Date), ActiveStudents: d.ActiveStudents, ActiveStaff: d.ActiveStaff, Teachers: d.Teachers,
-		Attendance: toAttendance(d.Attendance), Fees: toFees(d.Fees),
-		Exams:   examCounts{Draft: d.ExamsDraft, Published: d.ExamsPublished},
-		Notices: toNotices(d.Notices),
-	})
+	out := adminResponse{
+		Date: httpx.NewDate(a.Date), ActiveStudents: a.ActiveStudents, ActiveStaff: a.ActiveStaff, Teachers: a.Teachers,
+		OtherStaff: a.OtherStaff, Classes: a.Classes, Sections: a.Sections, Subjects: a.Subjects,
+		Attendance: toAttendance(a.Attendance), Fees: toFees(a.Fees),
+		FeesPeriod: periodResponse{From: httpx.NewDate(a.FeesPeriod.From), To: httpx.NewDate(a.FeesPeriod.To), collection: toCollection(a.FeesPeriod.Collection)},
+		Exams:      examCounts{Draft: a.ExamsDraft, Published: a.ExamsPublished},
+		Notices:    toNotices(a.Notices),
+		Events:     events.ToResponses(a.Events),
+		Activity:   activity.ToResponses(a.Activity),
+	}
+	httpx.JSON(w, http.StatusOK, out)
 }
 
 func (h *Handler) teacher(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +95,7 @@ func (h *Handler) teacher(w http.ResponseWriter, r *http.Request) {
 		Subjects:   make([]subjectRef, len(d.Subjects)),
 		DraftExams: make([]examRef, len(d.DraftExams)),
 		Notices:    toNotices(d.Notices),
+		Events:     events.ToResponses(d.Events),
 	}
 	for i, s := range d.Sections {
 		out.Sections[i] = sectionToday{
@@ -95,7 +121,9 @@ func (h *Handler) accountant(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, accountantResponse{Date: httpx.NewDate(d.Date), Fees: toFees(d.Fees), Notices: toNotices(d.Notices)})
+	httpx.JSON(w, http.StatusOK, accountantResponse{
+		Date: httpx.NewDate(d.Date), Fees: toFees(d.Fees), Notices: toNotices(d.Notices), Events: events.ToResponses(d.Events),
+	})
 }
 
 // ---------------------------------------------------------------- DTOs
@@ -219,15 +247,30 @@ func toNotices(list []notices.Notice) []notices.NoticeResponse {
 	return out
 }
 
+// periodResponse is the money received in the chosen period. The embedded
+// collection's fields (count, amount_poisha, by_method) sit next to from/to.
+type periodResponse struct {
+	From httpx.Date `json:"from"`
+	To   httpx.Date `json:"to"`
+	collection
+}
+
 type adminResponse struct {
 	Date           httpx.Date               `json:"date"`
 	ActiveStudents int64                    `json:"active_students"`
 	ActiveStaff    int64                    `json:"active_staff"`
 	Teachers       int64                    `json:"teachers"`
+	OtherStaff     int64                    `json:"other_staff"`
+	Classes        int64                    `json:"classes"`
+	Sections       int64                    `json:"sections"`
+	Subjects       int64                    `json:"subjects"`
 	Attendance     attendanceResponse       `json:"attendance_today"`
 	Fees           feesResponse             `json:"fees"`
+	FeesPeriod     periodResponse           `json:"fees_period"`
 	Exams          examCounts               `json:"exams"`
 	Notices        []notices.NoticeResponse `json:"notices"`
+	Events         []events.EventResponse   `json:"upcoming_events"`
+	Activity       []activity.ItemResponse  `json:"recent_activity"`
 }
 
 type staffRef struct {
@@ -264,10 +307,12 @@ type teacherResponse struct {
 	Subjects   []subjectRef             `json:"subjects"`
 	DraftExams []examRef                `json:"draft_exams"`
 	Notices    []notices.NoticeResponse `json:"notices"`
+	Events     []events.EventResponse   `json:"upcoming_events"`
 }
 
 type accountantResponse struct {
 	Date    httpx.Date               `json:"date"`
 	Fees    feesResponse             `json:"fees"`
 	Notices []notices.NoticeResponse `json:"notices"`
+	Events  []events.EventResponse   `json:"upcoming_events"`
 }

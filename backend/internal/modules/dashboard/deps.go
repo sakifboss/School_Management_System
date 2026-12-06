@@ -10,7 +10,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/activity"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
@@ -45,6 +48,20 @@ type Fees interface {
 	DueList(ctx context.Context, f fees.InvoiceFilter, p httpx.Page) ([]fees.Invoice, int64, fees.DueTotals, error)
 	CollectionReport(ctx context.Context, from, to time.Time) (fees.CollectionReport, error)
 	Today() time.Time
+}
+
+type Academics interface {
+	ListClasses(ctx context.Context, p httpx.Page) ([]academics.Class, int64, error)
+	ListSections(ctx context.Context, classID uuid.UUID) ([]academics.Section, error)
+	ListSubjects(ctx context.Context, search string, p httpx.Page) ([]academics.Subject, int64, error)
+}
+
+type Events interface {
+	Upcoming(ctx context.Context, limit int) ([]events.Event, error)
+}
+
+type Activity interface {
+	Recent(ctx context.Context, n int) ([]activity.Item, error)
 }
 
 type Notices interface {

@@ -15,9 +15,11 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/academics"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/activity"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/attendance"
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/dashboard"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/events"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
@@ -50,6 +52,7 @@ type env struct {
 	ex   exams.Service
 	fs   fees.Service
 	ns   notices.Service
+	ev   events.Service
 	dash dashboard.Service
 }
 
@@ -75,7 +78,11 @@ func newEnv(t *testing.T) *env {
 	e.ex = exams.NewService(exams.Deps{Pool: pool, Academics: e.ac, Students: e.st, Scope: e.sf})
 	e.fs = fees.NewService(fees.Deps{Pool: pool, Academics: e.ac, Students: e.st, Now: clock})
 	e.ns = notices.NewService(notices.Deps{Pool: pool, Academics: e.ac, Scope: e.sf, Store: store, Now: clock})
-	e.dash = dashboard.NewService(dashboard.Deps{Students: e.st, Staff: e.sf, Attendance: e.att, Exams: e.ex, Fees: e.fs, Notices: e.ns})
+	e.ev = events.NewService(events.Deps{Pool: pool, Now: clock})
+	e.dash = dashboard.NewService(dashboard.Deps{
+		Academics: e.ac, Events: e.ev, Activity: activity.NewService(pool, e.auth),
+		Students: e.st, Staff: e.sf, Attendance: e.att, Exams: e.ex, Fees: e.fs, Notices: e.ns,
+	})
 	return e
 }
 
@@ -146,14 +153,15 @@ func (e *env) newSchool(t *testing.T) school {
 	require.NoError(t, err)
 	_, err = e.sf.SetClassTeacher(ctx, s.sixA, k.ID, nil)
 	require.NoError(t, err)
-	s.teacher = principal(ctx, sid, *k.UserID, []string{"teacher"}, notices.PermRead, attendance.PermRead, attendance.PermWrite)
+	s.teacher = principal(ctx, sid, *k.UserID, []string{"teacher"}, notices.PermRead, attendance.PermRead, attendance.PermWrite, events.PermRead)
 
 	adm, err := e.auth.CreateUser(ctx, authmod.CreateUserInput{SchoolID: &sid, Email: "a@" + sid.String() + ".test", Password: "Admin@1234", FullName: "Admin", Roles: []string{"school_admin"}})
 	require.NoError(t, err)
-	s.admin = principal(ctx, sid, adm.ID, []string{"school_admin"}, staff.PermAllSections, notices.PermRead, notices.PermWrite)
+	s.admin = principal(ctx, sid, adm.ID, []string{"school_admin"}, staff.PermAllSections, notices.PermRead, notices.PermWrite,
+		events.PermRead, events.PermWrite, activity.PermRead)
 	acc, err := e.auth.CreateUser(ctx, authmod.CreateUserInput{SchoolID: &sid, Email: "c@" + sid.String() + ".test", Password: "Account@123", FullName: "Accountant", Roles: []string{"accountant"}})
 	require.NoError(t, err)
-	s.accountant = principal(ctx, sid, acc.ID, []string{"accountant"}, staff.PermAllSections, notices.PermRead)
+	s.accountant = principal(ctx, sid, acc.ID, []string{"accountant"}, staff.PermAllSections, notices.PermRead, events.PermRead)
 	return s
 }
 
@@ -188,14 +196,54 @@ func TestDashboards(t *testing.T) {
 	require.NoError(t, err)
 	_, err = e.ns.CreateNotice(s.admin, notices.NoticeInput{Title: "Close the March books", AudienceRoles: []string{"accountant"}})
 	require.NoError(t, err)
+	// Calendar: one event over, one for everyone, one for accountants only.
+	for _, in := range []events.Input{
+		{Title: "Language Day", Category: "holiday", StartDate: day("2026-02-21")},
+		{Title: "Annual sports", Category: "sports", StartDate: day("2026-03-20")},
+		{Title: "Audit week", Category: "meeting", StartDate: day("2026-03-16"), EndDate: day("2026-03-18"), AudienceRoles: []string{"accountant"}},
+	} {
+		_, err = e.ev.CreateEvent(s.admin, in)
+		require.NoError(t, err)
+	}
 
 	t.Run("admin", func(t *testing.T) {
-		d, err := e.dash.Admin(s.admin)
+		d, err := e.dash.Admin(s.admin, dashboard.AdminOptions{})
 		require.NoError(t, err)
 		assert.Equal(t, day("2026-03-15"), d.Date)
 		assert.EqualValues(t, 4, d.ActiveStudents)
 		assert.EqualValues(t, 1, d.ActiveStaff)
 		assert.EqualValues(t, 1, d.Teachers)
+		assert.EqualValues(t, 0, d.OtherStaff)
+		assert.EqualValues(t, 2, d.Classes)
+		assert.EqualValues(t, 3, d.Sections)
+		assert.EqualValues(t, 1, d.Subjects)
+
+		// Default fee period: this month so far.
+		assert.Equal(t, march, d.FeesPeriod.From)
+		assert.Equal(t, day("2026-03-15"), d.FeesPeriod.To)
+		assert.Equal(t, 1, d.FeesPeriod.Count)
+		assert.EqualValues(t, 1000*taka, d.FeesPeriod.AmountPoisha)
+
+		// The admin manages events: sees the accountants' one too, earliest first.
+		require.Len(t, d.Events, 2)
+		assert.Equal(t, "Audit week", d.Events[0].Title)
+		assert.Equal(t, "Annual sports", d.Events[1].Title)
+
+		// Recent activity: newest first, with who did it and a label.
+		require.NotEmpty(t, d.Activity)
+		assert.Equal(t, "event.create", d.Activity[0].Action)
+		assert.Equal(t, "Audit week", d.Activity[0].Details["title"])
+		assert.Equal(t, "Admin", d.Activity[0].ActorName)
+		assert.LessOrEqual(t, len(d.Activity), dashboard.RecentActivity)
+		var pay *activity.Item
+		for i := range d.Activity {
+			if d.Activity[i].Action == "payment.create" {
+				pay = &d.Activity[i]
+			}
+		}
+		require.NotNil(t, pay, "the payment is among the latest changes")
+		assert.EqualValues(t, 1000*taka, pay.Details["amount_poisha"])
+		assert.NotEmpty(t, pay.Details["receipt_no"])
 
 		a := d.Attendance
 		assert.Equal(t, 3, a.Sections)
@@ -225,6 +273,23 @@ func TestDashboards(t *testing.T) {
 		assert.Equal(t, "Sports day", d.Notices[0].Title)
 	})
 
+	t.Run("admin fee period", func(t *testing.T) {
+		feb, endFeb := day("2026-02-01"), day("2026-02-28")
+		d, err := e.dash.Admin(s.admin, dashboard.AdminOptions{From: &feb, To: &endFeb})
+		require.NoError(t, err)
+		assert.Equal(t, feb, d.FeesPeriod.From)
+		assert.Zero(t, d.FeesPeriod.Count)
+		assert.Zero(t, d.FeesPeriod.AmountPoisha)
+
+		_, err = e.dash.Admin(s.admin, dashboard.AdminOptions{From: &feb})
+		assert.Contains(t, httpx.AsAppError(err).Details, "from", "both or neither")
+		_, err = e.dash.Admin(s.admin, dashboard.AdminOptions{From: &endFeb, To: &feb})
+		assert.Contains(t, httpx.AsAppError(err).Details, "to")
+		long := day("2027-03-01")
+		_, err = e.dash.Admin(s.admin, dashboard.AdminOptions{From: &feb, To: &long})
+		assert.Contains(t, httpx.AsAppError(err).Details, "to", "at most a year")
+	})
+
 	t.Run("teacher", func(t *testing.T) {
 		d, err := e.dash.Teacher(s.teacher)
 		require.NoError(t, err)
@@ -240,6 +305,8 @@ func TestDashboards(t *testing.T) {
 		require.Len(t, d.DraftExams, 1, "Class 6 only")
 		assert.Equal(t, s.c6, d.DraftExams[0].ClassID)
 		require.Len(t, d.Notices, 1)
+		require.Len(t, d.Events, 1, "not the accountants' event")
+		assert.Equal(t, "Annual sports", d.Events[0].Title)
 
 		_, err = e.dash.Teacher(s.accountant)
 		assert.Equal(t, "not_staff", httpx.AsAppError(err).Code)
@@ -252,6 +319,7 @@ func TestDashboards(t *testing.T) {
 		assert.EqualValues(t, 1000*taka, d.Fees.CollectedToday.ByMethod[fees.MethodCash])
 		assert.EqualValues(t, 2000*taka, d.Fees.Outstanding.DuePoisha)
 		assert.Len(t, d.Notices, 2, "everyone + accountants")
+		assert.Len(t, d.Events, 2, "everyone + accountants")
 	})
 
 	t.Run("new school without an active year still loads", func(t *testing.T) {
@@ -259,9 +327,12 @@ func TestDashboards(t *testing.T) {
 		adm, err := e.auth.CreateUser(testutil.SchoolCtx(sid), authmod.CreateUserInput{SchoolID: &sid, Email: "a@" + sid.String() + ".test", Password: "Admin@1234", FullName: "Admin", Roles: []string{"school_admin"}})
 		require.NoError(t, err)
 		ctx := principal(testutil.SchoolCtx(sid), sid, adm.ID, []string{"school_admin"}, staff.PermAllSections, notices.PermRead, notices.PermWrite)
-		d, err := e.dash.Admin(ctx)
+		d, err := e.dash.Admin(ctx, dashboard.AdminOptions{})
 		require.NoError(t, err)
 		assert.Zero(t, d.ActiveStudents)
+		assert.Zero(t, d.Classes)
+		assert.Empty(t, d.Events, "no events:read")
+		assert.Nil(t, d.Activity, "no audit:read")
 		assert.Zero(t, d.Attendance.Sections)
 		assert.Nil(t, d.Attendance.Percentage)
 		assert.Zero(t, d.Fees.ThisMonth.Invoices)

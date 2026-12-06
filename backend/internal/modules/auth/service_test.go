@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -416,6 +417,22 @@ func TestAuthService(t *testing.T) {
 
 		_, err = e.svc.CreateSchool(ctx, auth.CreateSchoolInput{Name: "Again", Code: "CREATE"})
 		assert.Equal(t, "school_code_taken", code(t, err), "school codes are case-insensitive")
+	})
+
+	t.Run("user names stay inside the school", func(t *testing.T) {
+		sc, users := e.school(t, "names", "school_admin", "teacher")
+		_, others := e.school(t, "names2", "teacher")
+		ids := []uuid.UUID{users["school_admin"].ID, users["teacher"].ID, others["teacher"].ID, uuid.New()}
+		got, err := e.svc.UserNames(testutil.SchoolCtx(sc.ID), ids)
+		require.NoError(t, err)
+		assert.Equal(t, map[uuid.UUID]string{
+			users["school_admin"].ID: "school_admin names",
+			users["teacher"].ID:      "teacher names",
+		}, got, "another school's user and unknown ids are left out")
+
+		got, err = e.svc.UserNames(testutil.SchoolCtx(sc.ID), nil)
+		require.NoError(t, err)
+		assert.Empty(t, got)
 	})
 
 	t.Run("platform user (super_admin) has no school", func(t *testing.T) {

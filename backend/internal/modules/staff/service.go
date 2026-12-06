@@ -5,10 +5,12 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	authmod "github.com/sakifboss/School_Management_System/backend/internal/modules/auth"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff/staffdb"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/tenant"
 )
@@ -144,12 +146,21 @@ func (s *service) CreateStaff(ctx context.Context, in StaffInput) (Staff, error)
 	if err != nil {
 		return Staff{}, err
 	}
-	r, err := s.repo.q.CreateStaff(ctx, staffdb.CreateStaffParams{
-		ID: id, SchoolID: sid, UserID: in.UserID, EmployeeCode: strings.TrimSpace(in.EmployeeCode),
-		FullName: strings.TrimSpace(in.FullName), FullNameBn: strings.TrimSpace(in.FullNameBn),
-		StaffType: in.StaffType, Designation: strings.TrimSpace(in.Designation), Gender: in.Gender,
-		Phone: strings.TrimSpace(in.Phone), Email: in.Email, DateOfBirth: in.DateOfBirth, JoiningDate: in.JoiningDate,
-		Nid: strings.TrimSpace(in.NID), Qualification: in.Qualification, Address: in.Address,
+	var r staffdb.Staff
+	err = s.repo.inTxAudit(ctx, func(q *staffdb.Queries, tx pgx.Tx) error {
+		var err error
+		r, err = q.CreateStaff(ctx, staffdb.CreateStaffParams{
+			ID: id, SchoolID: sid, UserID: in.UserID, EmployeeCode: strings.TrimSpace(in.EmployeeCode),
+			FullName: strings.TrimSpace(in.FullName), FullNameBn: strings.TrimSpace(in.FullNameBn),
+			StaffType: in.StaffType, Designation: strings.TrimSpace(in.Designation), Gender: in.Gender,
+			Phone: strings.TrimSpace(in.Phone), Email: in.Email, DateOfBirth: in.DateOfBirth, JoiningDate: in.JoiningDate,
+			Nid: strings.TrimSpace(in.NID), Qualification: in.Qualification, Address: in.Address,
+		})
+		if err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "staff.create", Entity: "staff", EntityID: &id,
+			After: map[string]any{"full_name": r.FullName, "employee_code": r.EmployeeCode, "staff_type": r.StaffType}})
 	})
 	if err != nil {
 		return Staff{}, mapWriteErr("create staff", err)
@@ -186,7 +197,8 @@ func (s *service) UpdateStaff(ctx context.Context, id uuid.UUID, in StaffInput) 
 // DeleteStaff refuses while the person still has duties, so no section is
 // silently left without its teacher.
 func (s *service) DeleteStaff(ctx context.Context, id uuid.UUID) error {
-	if _, err := s.getStaff(ctx, id); err != nil {
+	cur, err := s.getStaff(ctx, id)
+	if err != nil {
 		return err
 	}
 	sid, _ := tenant.SchoolID(ctx)
@@ -197,7 +209,13 @@ func (s *service) DeleteStaff(ctx context.Context, id uuid.UUID) error {
 	if n > 0 {
 		return ErrHasAssignments
 	}
-	return wrap("delete staff", s.repo.q.SoftDeleteStaff(ctx, staffdb.SoftDeleteStaffParams{ID: id, SchoolID: sid}))
+	return wrap("delete staff", s.repo.inTxAudit(ctx, func(q *staffdb.Queries, tx pgx.Tx) error {
+		if err := q.SoftDeleteStaff(ctx, staffdb.SoftDeleteStaffParams{ID: id, SchoolID: sid}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "staff.delete", Entity: "staff", EntityID: &id,
+			Before: map[string]any{"full_name": cur.FullName, "employee_code": cur.EmployeeCode, "staff_type": cur.StaffType}})
+	}))
 }
 
 // roleFor maps a staff type to the system role its login gets.

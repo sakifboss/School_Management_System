@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Admin A1 (API): calendar, dashboard counts, recent activity
+- Events (school calendar): table `events` (migration 13) with category, date range, optional time, location and audience roles; `GET /events?from&to`, `GET /events/upcoming`, `GET/PUT/DELETE /events/{id}`, `POST /events`. Permissions `events:read` (every role, portals included) and `events:write` (admin).
+- Activity log: `GET /activity` (`audit:read`) reads the audit log as "who did what, when", with the actor's name and short details (title, name, receipt no., amount).
+- Admin dashboard: `classes`, `sections`, `subjects`, `other_staff`, `fees_period` (money received from `?from` to `?to`, default this month so far), `upcoming_events` and `recent_activity`. Teacher and accountant dashboards get `upcoming_events` too.
+- Audit rows for student admission and deletion, staff creation and deletion, notice creation and deletion and every event change, so Recent activities shows everyday work.
+- Seed: this year's national holidays and five school events in the coming weeks. Service and handler tests, openapi with examples, 11 Bruno requests, `docs/modules/events.md` and `docs/modules/activity.md`.
+
+### Fixed — audit log
+- A change made by the system principal (the seed's notices) is logged with no actor instead of failing the `actor_id` foreign key.
+
 ### Added — free demo deployment
 - `docs/DEPLOY-FREE.md`: the MVP online for free with no card: web app on Vercel (`frontend/vercel.json`, `/api` proxied so the login cookie stays same-site), API on Render (`render.yaml` Blueprint), Postgres on Neon; demo data seeded from a PC; limits and moving to a server later.
 - `MIGRATE_ON_START=true` applies the embedded migrations when the API starts (hosts without a release step).

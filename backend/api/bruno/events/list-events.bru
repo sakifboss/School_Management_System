@@ -1,0 +1,15 @@
+meta {
+  name: list-events
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/events?from=2026-12-01&to=2026-12-31
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

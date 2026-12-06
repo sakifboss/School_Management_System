@@ -38,3 +38,20 @@ func SchoolIDFrom(ctx context.Context) uuid.UUID {
 	}
 	return id
 }
+
+// CreateUser inserts a bare user row of schoolID (no roles, unusable
+// password) and returns its ID. Tests that act as someone whose changes
+// are audited need a real user: audit_logs.actor_id references users.
+func CreateUser(t *testing.T, pool *pgxpool.Pool, schoolID uuid.UUID, fullName string) uuid.UUID {
+	t.Helper()
+	id, err := uuid.NewV7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(),
+		`INSERT INTO users (id, school_id, email, password_hash, full_name) VALUES ($1, $2, $3, '!', $4)`,
+		id, schoolID, id.String()+"@test.invalid", fullName); err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	return id
+}
