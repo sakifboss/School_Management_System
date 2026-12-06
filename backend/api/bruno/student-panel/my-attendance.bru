@@ -1,0 +1,19 @@
+meta {
+  name: my-attendance
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/student/attendance?month={{month}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  One month (YYYY-MM, default this month) of the student's own register plus the academic year so far. 422 if month is not YYYY-MM; 404 not_enrolled without an active-year enrollment.
+}

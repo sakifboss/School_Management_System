@@ -1,0 +1,19 @@
+meta {
+  name: get-student-photo
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/students/{{studentId}}/photo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  The image bytes. Staff with students:read see students in their scope; a student only their own photo (anyone else gets 404). 404 photo_not_found without a photo.
+}

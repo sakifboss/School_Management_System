@@ -12,6 +12,7 @@ Code: `backend/internal/modules/students/`.
 | `guardians` | Phone unique per school, normalized to `01XXXXXXXXX`, so siblings share one guardian record. |
 | `student_guardians` | `relation`, `is_primary`. A partial unique index allows exactly one primary per student (the SMS contact). |
 | `enrollments` | **The only link between a student and a class** (student + year + class + section + roll). Unique per (student, year) and roll unique per (year, section). `promoted_from_id` chains years together. Attendance, results and fees will reference `enrollments.id`. |
+| `students.user_id`, `students.photo_key` | Student panel S1 (migration 15): the student's login (unique per school) and their photo's storage key. |
 | `student_documents` | Metadata of uploaded files; bytes live in `platform/storage` (local disk under `STORAGE_DIR`). |
 
 ## Endpoints (all under `/api/v1`)
@@ -28,12 +29,16 @@ Code: `backend/internal/modules/students/`.
 | PUT | `/students/{id}/guardians/{guardianId}/primary` | write | |
 | POST | `/students/{id}/documents` | write | multipart `file` + `kind`; PDF/JPEG/PNG ≤ 5 MB |
 | GET / DELETE | `/students/{id}/documents/{docId}` | read / write | GET downloads with `Content-Disposition` |
+| POST | `/students/{id}/account` | write | Student panel S1: a login with the `student` role for an active student. 409 `account_exists` / `email_taken`. Audit `student.account_create`. |
+| GET | `/students/{id}/photo` | read + scope, or the student themself | Image bytes. Anyone else gets 404 (never 403), so the URL reveals nothing. |
+| PUT / DELETE | `/students/{id}/photo` | write | multipart `file`; JPEG/PNG/WebP ≤ 2 MB, type sniffed from the bytes; a new key per upload. |
 | GET | `/guardians` (`?q=`) | read | Search by name or phone |
 | GET / PUT | `/guardians/{id}` | read / write | GET includes linked students |
 | GET / PUT | `/enrollments/{id}` | read / write | PUT changes section (same class) and roll |
 | POST | `/enrollments/promote` | write | See below |
 
 Permissions: `students:read` (school_admin, teacher, accountant, librarian), `students:write` (school_admin).
+Student responses carry `has_login` and `has_photo`.
 
 ## Admission
 
@@ -80,6 +85,15 @@ Columns (header row, any order; class and section by **name**):
 - Uses `academics.Service` through a small consumer-side interface (`students.Academics`).
 - Implements `academics.UsageChecker`: academics refuses to delete a section (`section_in_use`) or an academic year (`academic_year_in_use`) that has enrollments. `main.go` wires the two services with closures.
 
+## Student self-service (Student panel S1)
+
+`CurrentStudent`, `MyProfile` and `MyEnrollment` find the student from the login (`auth` principal → `students.user_id`),
+never from an id in the request. `MyEnrollment` is the active year's enrollment (404 `not_enrolled` without one); the
+login without a student record gets 404 `not_student`. These back the `studentportal` module
+([studentportal.md](studentportal.md)).
+
 ## Seed (Dhaka Model School)
 
 7 students: Class 6-A rolls 1–3, Class 6-B rolls 1–2, Class 9-A rolls 1–2. Rafiq (6-A) and Sumaiya (9-A) are siblings sharing guardian Jamal Islam (01711000101).
+
+Rafiq Islam (6-A roll 1) has the demo student login `student@dms.edu.bd` / `Student@12345` (Student panel).

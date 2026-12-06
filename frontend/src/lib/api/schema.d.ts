@@ -672,6 +672,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a Student panel login for a student
+         * @description Permission: `students:write`. The login gets the `student` role (and
+         *     with it `portal:student`). Only active students, one login each.
+         *     Audited as `student.account_create`.
+         */
+        post: operations["createStudentAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A student's photo (image bytes)
+         * @description Staff with `students:read` see the students in their scope; a student
+         *     sees only their own (any other id answers 404, so the endpoint never
+         *     reveals who exists). `Cache-Control: private`.
+         */
+        get: operations["getStudentPhoto"];
+        /**
+         * Upload or replace a student's photo (office)
+         * @description Permission: `students:write`. Students can't change their own photo (school policy).
+         */
+        put: operations["setStudentPhoto"];
+        post?: never;
+        /**
+         * Remove a student's photo (office)
+         * @description Permission: `students:write`.
+         */
+        delete: operations["deleteStudentPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{id}/documents": {
         parameters: {
             query?: never;
@@ -1933,6 +1989,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/student/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student panel "My profile"
+         * @description Permission: `portal:student`. The logged-in student's own record, this
+         *     year's class / section / roll (`enrollment`, null when not enrolled in
+         *     the active year), every enrollment, and guardians (name, relation,
+         *     phone). Office-only data (birth registration number, documents,
+         *     guardians' NID) is not included; corrections go through the office.
+         */
+        get: operations["getMyStudentProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/student/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student panel attendance (one month, and the year so far)
+         * @description Permission: `portal:student`. Every recorded day of the month (status
+         *     and remarks), the month's counts and percentage, and the same for the
+         *     academic year so far. Ranges are clipped to the academic year and to
+         *     today; `from`/`to` are null when there is nothing to count yet (a
+         *     future month). `marked` is the number of days with a record.
+         */
+        get: operations["getMyAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/student/routine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student panel class routine (the week, today, the next class)
+         * @description Permission: `portal:student`. The routine of the student's section
+         *     (periods, entries with subject, teacher and room), `today` as a day
+         *     code, today's classes by start time and the next class (later today
+         *     or on the next day with classes). Always the current timetable.
+         */
+        get: operations["getMyRoutine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/student/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student panel dashboard
+         * @description Permission: `portal:student`. Who the student is (name, ID, photo
+         *     flag, class / section / roll / session), attendance this month and this
+         *     academic year, today's classes and the next one, the newest notices the
+         *     student may see (school-wide, their class and their section) and
+         *     upcoming calendar events. Without an enrollment this year the
+         *     attendance and classes are empty.
+         */
+        get: operations["getMyStudentDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/teacher": {
         parameters: {
             query?: never;
@@ -2504,10 +2656,137 @@ export interface components {
             admission_date: string;
             /** @enum {string} */
             status: "active" | "transferred" | "graduated" | "dropped";
+            /** @description The student has a login for the Student panel (POST /students/{id}/account) */
+            has_login: boolean;
+            /** @description A photo is uploaded: GET /students/{id}/photo */
+            has_photo: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        StudentAccountRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        StudentPanelEnrollment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            academic_year_id: string;
+            /** @description The academic session */
+            academic_year_name: string;
+            /** Format: uuid */
+            class_id: string;
+            class_name: string;
+            /** Format: uuid */
+            section_id: string;
+            section_name: string;
+            roll: number;
+        };
+        StudentPanelRef: {
+            /** Format: uuid */
+            id: string;
+            /** @description Student ID (admission number) */
+            student_code: string;
+            full_name: string;
+            full_name_bn: string;
+            /** @description GET /students/{id}/photo with this id */
+            has_photo: boolean;
+        };
+        StudentPanelProfile: components["schemas"]["StudentPanelRef"] & {
+            /** Format: date */
+            date_of_birth: string | null;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            blood_group: string;
+            religion: string;
+            phone: string;
+            email: string | null;
+            present_address: string;
+            permanent_address: string;
+            /** Format: date */
+            admission_date: string;
+            /** @enum {string} */
+            status: "active" | "transferred" | "graduated" | "dropped";
+            /** @description This (active) year's enrollment; null when not enrolled */
+            enrollment: components["schemas"]["StudentPanelEnrollment"] | null;
+            /** @description Every enrollment, newest first */
+            enrollments: components["schemas"]["StudentPanelEnrollment"][];
+            guardians: {
+                full_name: string;
+                full_name_bn: string;
+                relation: string;
+                phone: string;
+                is_primary: boolean;
+            }[];
+        };
+        StudentPanelCounts: {
+            present: number;
+            absent: number;
+            late: number;
+            leave: number;
+            /** @description Days with a record (total classes counted) */
+            marked: number;
+            /** @description (present + late) / marked × 100, 2 decimals; null when nothing is marked */
+            percentage: number | null;
+        };
+        StudentPanelSummary: {
+            /**
+             * Format: date
+             * @description null when there is nothing to count yet
+             */
+            from: string | null;
+            /** Format: date */
+            to: string | null;
+            counts: components["schemas"]["StudentPanelCounts"];
+        };
+        StudentPanelAttendance: {
+            /** @example 2026-03 */
+            month: string;
+            enrollment: components["schemas"]["StudentPanelEnrollment"];
+            days: {
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                status: "present" | "absent" | "late" | "leave";
+                remarks: string;
+            }[];
+            summary: components["schemas"]["StudentPanelSummary"];
+            year: components["schemas"]["StudentPanelSummary"];
+            academic_year_name: string;
+        };
+        StudentPanelNextClass: {
+            /** Format: date */
+            date: string;
+            entry: components["schemas"]["TimetableEntry"];
+        };
+        StudentPanelRoutine: {
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            today: "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+            /** @example Class 6 · A */
+            name: string;
+            enrollment: components["schemas"]["StudentPanelEnrollment"];
+            days: ("sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri")[];
+            periods: components["schemas"]["Period"][];
+            entries: components["schemas"]["TimetableEntry"][];
+            today_classes: components["schemas"]["TimetableEntry"][];
+            next_class: components["schemas"]["StudentPanelNextClass"] | null;
+        };
+        StudentPanelDashboard: {
+            /** Format: date */
+            date: string;
+            student: components["schemas"]["StudentPanelRef"];
+            enrollment: components["schemas"]["StudentPanelEnrollment"] | null;
+            attendance_month: components["schemas"]["StudentPanelSummary"];
+            attendance_year: components["schemas"]["StudentPanelSummary"];
+            today_classes: components["schemas"]["TimetableEntry"][];
+            next_class: components["schemas"]["StudentPanelNextClass"] | null;
+            notices: components["schemas"]["Notice"][];
+            upcoming_events: components["schemas"]["Event"][];
         };
         Enrollment: {
             /** Format: uuid */
@@ -5232,6 +5511,8 @@ export interface operations {
                      *           "permanent_address": "",
                      *           "admission_date": "2026-01-05",
                      *           "status": "active",
+                     *           "has_login": true,
+                     *           "has_photo": false,
                      *           "created_at": "2026-01-05T04:00:00Z",
                      *           "updated_at": "2026-01-05T04:00:00Z",
                      *           "enrollment": {
@@ -5346,6 +5627,8 @@ export interface operations {
                      *       "permanent_address": "",
                      *       "admission_date": "2026-10-05",
                      *       "status": "active",
+                     *       "has_login": false,
+                     *       "has_photo": false,
                      *       "created_at": "2026-10-05T10:00:00Z",
                      *       "updated_at": "2026-10-05T10:00:00Z",
                      *       "guardians": [
@@ -5675,6 +5958,272 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    createStudentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "rafiq@dms.edu.bd",
+                 *       "password": "Student@12345"
+                 *     }
+                 */
+                "application/json": components["schemas"]["StudentAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description The student (has_login is now true) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000001",
+                     *       "student_code": "20260001",
+                     *       "full_name": "Rafiq Islam",
+                     *       "full_name_bn": "রফিক ইসলাম",
+                     *       "date_of_birth": "2014-02-01",
+                     *       "gender": "male",
+                     *       "blood_group": "B+",
+                     *       "religion": "Islam",
+                     *       "birth_registration_no": "",
+                     *       "phone": "",
+                     *       "email": null,
+                     *       "present_address": "",
+                     *       "permanent_address": "",
+                     *       "admission_date": "2026-01-05",
+                     *       "status": "active",
+                     *       "has_login": true,
+                     *       "has_photo": false,
+                     *       "created_at": "2026-01-05T04:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Student"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The student already has a login, or the email is used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "account_exists",
+                     *         "message": "this student already has a login",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad email or password, or the student is not active */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "status": "only active students get a login"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStudentPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description No such student, not yours to see, or no photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "photo_not_found",
+                     *         "message": "this student has no photo",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setStudentPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG or WebP, at most 2 MB (type read from the bytes)
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The student (has_photo updated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000001",
+                     *       "student_code": "20260001",
+                     *       "full_name": "Rafiq Islam",
+                     *       "full_name_bn": "রফিক ইসলাম",
+                     *       "date_of_birth": "2014-02-01",
+                     *       "gender": "male",
+                     *       "blood_group": "B+",
+                     *       "religion": "Islam",
+                     *       "birth_registration_no": "",
+                     *       "phone": "",
+                     *       "email": null,
+                     *       "present_address": "",
+                     *       "permanent_address": "",
+                     *       "admission_date": "2026-01-05",
+                     *       "status": "active",
+                     *       "has_login": true,
+                     *       "has_photo": true,
+                     *       "created_at": "2026-01-05T04:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Student"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Photo too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG/PNG/WebP image, or over 2 MB */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "file": "must be a JPEG, PNG or WebP image"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteStudentPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The student (has_photo updated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000001",
+                     *       "student_code": "20260001",
+                     *       "full_name": "Rafiq Islam",
+                     *       "full_name_bn": "রফিক ইসলাম",
+                     *       "date_of_birth": "2014-02-01",
+                     *       "gender": "male",
+                     *       "blood_group": "B+",
+                     *       "religion": "Islam",
+                     *       "birth_registration_no": "",
+                     *       "phone": "",
+                     *       "email": null,
+                     *       "present_address": "",
+                     *       "permanent_address": "",
+                     *       "admission_date": "2026-01-05",
+                     *       "status": "active",
+                     *       "has_login": true,
+                     *       "has_photo": false,
+                     *       "created_at": "2026-01-05T04:00:00Z",
+                     *       "updated_at": "2026-03-15T05:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Student"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
         };
     };
     uploadStudentDocument: {
@@ -9201,6 +9750,469 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getMyStudentProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000001",
+                     *       "student_code": "20260001",
+                     *       "full_name": "Rafiq Islam",
+                     *       "full_name_bn": "রফিক ইসলাম",
+                     *       "has_photo": true,
+                     *       "date_of_birth": "2014-02-01",
+                     *       "gender": "male",
+                     *       "blood_group": "B+",
+                     *       "religion": "Islam",
+                     *       "phone": "",
+                     *       "email": null,
+                     *       "present_address": "Mirpur 10, Dhaka",
+                     *       "permanent_address": "",
+                     *       "admission_date": "2026-01-05",
+                     *       "status": "active",
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "enrollments": [
+                     *         {
+                     *           "id": "01927b00-0000-7000-8000-000000000101",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "academic_year_name": "2026",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "roll": 1
+                     *         }
+                     *       ],
+                     *       "guardians": [
+                     *         {
+                     *           "full_name": "Abdul Karim",
+                     *           "full_name_bn": "আব্দুল করিম",
+                     *           "relation": "father",
+                     *           "phone": "01711000001",
+                     *           "is_primary": true
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelProfile"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description The login is not linked to a student */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_student",
+                     *         "message": "your login is not linked to a student record",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyAttendance: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM; default this month */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My attendance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "month": "2026-03",
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "days": [
+                     *         {
+                     *           "date": "2026-03-01",
+                     *           "status": "present",
+                     *           "remarks": ""
+                     *         },
+                     *         {
+                     *           "date": "2026-03-02",
+                     *           "status": "absent",
+                     *           "remarks": "fever"
+                     *         },
+                     *         {
+                     *           "date": "2026-03-15",
+                     *           "status": "late",
+                     *           "remarks": ""
+                     *         }
+                     *       ],
+                     *       "summary": {
+                     *         "from": "2026-03-01",
+                     *         "to": "2026-03-15",
+                     *         "counts": {
+                     *           "present": 1,
+                     *           "absent": 1,
+                     *           "late": 1,
+                     *           "leave": 0,
+                     *           "marked": 3,
+                     *           "percentage": 66.67
+                     *         }
+                     *       },
+                     *       "year": {
+                     *         "from": "2026-01-01",
+                     *         "to": "2026-03-15",
+                     *         "counts": {
+                     *           "present": 50,
+                     *           "absent": 3,
+                     *           "late": 2,
+                     *           "leave": 1,
+                     *           "marked": 56,
+                     *           "percentage": 92.86
+                     *         }
+                     *       },
+                     *       "academic_year_name": "2026"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelAttendance"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not a student, or not enrolled in the active year */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_enrolled",
+                     *         "message": "you are not enrolled in the active academic year",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getMyRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2026-03-15",
+                     *       "today": "sun",
+                     *       "name": "Class 6 · A",
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "days": [
+                     *         "sat",
+                     *         "sun",
+                     *         "mon",
+                     *         "tue",
+                     *         "wed",
+                     *         "thu"
+                     *       ],
+                     *       "periods": [
+                     *         {
+                     *           "id": "01928000-0000-7000-8000-000000000003",
+                     *           "name": "3rd period",
+                     *           "start_time": "11:30",
+                     *           "end_time": "12:15",
+                     *           "is_break": false,
+                     *           "created_at": "2026-01-01T00:00:00Z",
+                     *           "updated_at": "2026-01-01T00:00:00Z"
+                     *         }
+                     *       ],
+                     *       "entries": [
+                     *         {
+                     *           "id": "01928100-0000-7000-8000-000000000001",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "day": "sun",
+                     *           "period_id": "01928000-0000-7000-8000-000000000003",
+                     *           "period_name": "3rd period",
+                     *           "start_time": "11:30",
+                     *           "end_time": "12:15",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000101",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics",
+                     *           "staff_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "staff_name": "Karim Hossain",
+                     *           "room_id": null,
+                     *           "room_name": ""
+                     *         }
+                     *       ],
+                     *       "today_classes": [
+                     *         {
+                     *           "id": "01928100-0000-7000-8000-000000000001",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "day": "sun",
+                     *           "period_id": "01928000-0000-7000-8000-000000000003",
+                     *           "period_name": "3rd period",
+                     *           "start_time": "11:30",
+                     *           "end_time": "12:15",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000101",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics",
+                     *           "staff_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "staff_name": "Karim Hossain",
+                     *           "room_id": null,
+                     *           "room_name": ""
+                     *         }
+                     *       ],
+                     *       "next_class": {
+                     *         "date": "2026-03-15",
+                     *         "entry": {
+                     *           "id": "01928100-0000-7000-8000-000000000001",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "day": "sun",
+                     *           "period_id": "01928000-0000-7000-8000-000000000003",
+                     *           "period_name": "3rd period",
+                     *           "start_time": "11:30",
+                     *           "end_time": "12:15",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000101",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics",
+                     *           "staff_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "staff_name": "Karim Hossain",
+                     *           "room_id": null,
+                     *           "room_name": ""
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelRoutine"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not a student, or not enrolled in the active year */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_enrolled",
+                     *         "message": "you are not enrolled in the active academic year",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyStudentDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2026-03-15",
+                     *       "student": {
+                     *         "id": "01927b00-0000-7000-8000-000000000001",
+                     *         "student_code": "20260001",
+                     *         "full_name": "Rafiq Islam",
+                     *         "full_name_bn": "রফিক ইসলাম",
+                     *         "has_photo": true
+                     *       },
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "attendance_month": {
+                     *         "from": "2026-03-01",
+                     *         "to": "2026-03-15",
+                     *         "counts": {
+                     *           "present": 10,
+                     *           "absent": 1,
+                     *           "late": 1,
+                     *           "leave": 0,
+                     *           "marked": 12,
+                     *           "percentage": 91.67
+                     *         }
+                     *       },
+                     *       "attendance_year": {
+                     *         "from": "2026-01-01",
+                     *         "to": "2026-03-15",
+                     *         "counts": {
+                     *           "present": 50,
+                     *           "absent": 3,
+                     *           "late": 2,
+                     *           "leave": 1,
+                     *           "marked": 56,
+                     *           "percentage": 92.86
+                     *         }
+                     *       },
+                     *       "today_classes": [
+                     *         {
+                     *           "id": "01928100-0000-7000-8000-000000000001",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "day": "sun",
+                     *           "period_id": "01928000-0000-7000-8000-000000000003",
+                     *           "period_name": "3rd period",
+                     *           "start_time": "11:30",
+                     *           "end_time": "12:15",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000101",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics",
+                     *           "staff_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "staff_name": "Karim Hossain",
+                     *           "room_id": null,
+                     *           "room_name": ""
+                     *         }
+                     *       ],
+                     *       "next_class": {
+                     *         "date": "2026-03-15",
+                     *         "entry": {
+                     *           "id": "01928100-0000-7000-8000-000000000001",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "day": "sun",
+                     *           "period_id": "01928000-0000-7000-8000-000000000003",
+                     *           "period_name": "3rd period",
+                     *           "start_time": "11:30",
+                     *           "end_time": "12:15",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "subject_id": "01927a00-0000-7000-8000-000000000101",
+                     *           "subject_code": "109",
+                     *           "subject_name": "Mathematics",
+                     *           "staff_id": "01927c00-0000-7000-8000-000000000001",
+                     *           "staff_name": "Karim Hossain",
+                     *           "room_id": null,
+                     *           "room_name": ""
+                     *         }
+                     *       },
+                     *       "notices": [],
+                     *       "upcoming_events": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelDashboard"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description The login is not linked to a student */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_student",
+                     *         "message": "your login is not linked to a student record",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     teacherDashboard: {

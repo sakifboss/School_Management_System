@@ -1,0 +1,19 @@
+meta {
+  name: my-routine
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/student/routine
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  The student's section routine for the active year with today's classes and the next class.
+}

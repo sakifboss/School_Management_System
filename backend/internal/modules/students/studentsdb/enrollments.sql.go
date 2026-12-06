@@ -224,6 +224,40 @@ func (q *Queries) GetEnrollmentsByIDs(ctx context.Context, arg GetEnrollmentsByI
 	return items, nil
 }
 
+const getStudentYearEnrollment = `-- name: GetStudentYearEnrollment :one
+SELECT id, school_id, student_id, academic_year_id, class_id, section_id, roll, status, promoted_from_id, created_at, updated_at, deleted_at FROM enrollments
+WHERE student_id = $1 AND academic_year_id = $2 AND school_id = $3 AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+type GetStudentYearEnrollmentParams struct {
+	StudentID      uuid.UUID `json:"student_id"`
+	AcademicYearID uuid.UUID `json:"academic_year_id"`
+	SchoolID       uuid.UUID `json:"school_id"`
+}
+
+// A student's enrollment in one academic year (the newest if, unusually, more).
+func (q *Queries) GetStudentYearEnrollment(ctx context.Context, arg GetStudentYearEnrollmentParams) (Enrollment, error) {
+	row := q.db.QueryRow(ctx, getStudentYearEnrollment, arg.StudentID, arg.AcademicYearID, arg.SchoolID)
+	var i Enrollment
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.StudentID,
+		&i.AcademicYearID,
+		&i.ClassID,
+		&i.SectionID,
+		&i.Roll,
+		&i.Status,
+		&i.PromotedFromID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const listSectionRoster = `-- name: ListSectionRoster :many
 SELECT e.id AS enrollment_id, e.student_id, e.roll, s.student_code, s.full_name, s.full_name_bn
 FROM enrollments e

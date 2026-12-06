@@ -56,7 +56,7 @@ INSERT INTO students (
     id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group,
     religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-RETURNING id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at
+RETURNING id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at, user_id, photo_key
 `
 
 type CreateStudentParams struct {
@@ -116,12 +116,14 @@ func (q *Queries) CreateStudent(ctx context.Context, arg CreateStudentParams) (S
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
+		&i.PhotoKey,
 	)
 	return i, err
 }
 
 const getStudent = `-- name: GetStudent :one
-SELECT id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at FROM students
+SELECT id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at, user_id, photo_key FROM students
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
 `
 
@@ -153,6 +155,49 @@ func (q *Queries) GetStudent(ctx context.Context, arg GetStudentParams) (Student
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
+		&i.PhotoKey,
+	)
+	return i, err
+}
+
+const getStudentByUser = `-- name: GetStudentByUser :one
+
+SELECT id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at, user_id, photo_key FROM students
+WHERE user_id = $1 AND school_id = $2 AND deleted_at IS NULL
+`
+
+type GetStudentByUserParams struct {
+	UserID   *uuid.UUID `json:"user_id"`
+	SchoolID uuid.UUID  `json:"school_id"`
+}
+
+// Student panel S1 ---------------------------------------------------------
+func (q *Queries) GetStudentByUser(ctx context.Context, arg GetStudentByUserParams) (Student, error) {
+	row := q.db.QueryRow(ctx, getStudentByUser, arg.UserID, arg.SchoolID)
+	var i Student
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.StudentCode,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.DateOfBirth,
+		&i.Gender,
+		&i.BloodGroup,
+		&i.Religion,
+		&i.BirthRegistrationNo,
+		&i.Phone,
+		&i.Email,
+		&i.PresentAddress,
+		&i.PermanentAddress,
+		&i.AdmissionDate,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.UserID,
+		&i.PhotoKey,
 	)
 	return i, err
 }
@@ -189,7 +234,7 @@ func (q *Queries) ListExistingStudentCodes(ctx context.Context, arg ListExisting
 }
 
 const listStudents = `-- name: ListStudents :many
-SELECT s.id, s.school_id, s.student_code, s.full_name, s.full_name_bn, s.date_of_birth, s.gender, s.blood_group, s.religion, s.birth_registration_no, s.phone, s.email, s.present_address, s.permanent_address, s.admission_date, s.status, s.created_at, s.updated_at, s.deleted_at, e.id AS enrollment_id, e.class_id, e.section_id, e.roll, e.status AS enrollment_status
+SELECT s.id, s.school_id, s.student_code, s.full_name, s.full_name_bn, s.date_of_birth, s.gender, s.blood_group, s.religion, s.birth_registration_no, s.phone, s.email, s.present_address, s.permanent_address, s.admission_date, s.status, s.created_at, s.updated_at, s.deleted_at, s.user_id, s.photo_key, e.id AS enrollment_id, e.class_id, e.section_id, e.roll, e.status AS enrollment_status
 FROM students s
 JOIN enrollments e ON e.student_id = s.id AND e.school_id = s.school_id AND e.deleted_at IS NULL
 WHERE s.school_id = $1 AND s.deleted_at IS NULL
@@ -236,6 +281,8 @@ type ListStudentsRow struct {
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 	DeletedAt           *time.Time `json:"deleted_at"`
+	UserID              *uuid.UUID `json:"user_id"`
+	PhotoKey            *string    `json:"photo_key"`
 	EnrollmentID        uuid.UUID  `json:"enrollment_id"`
 	ClassID             uuid.UUID  `json:"class_id"`
 	SectionID           uuid.UUID  `json:"section_id"`
@@ -284,6 +331,8 @@ func (q *Queries) ListStudents(ctx context.Context, arg ListStudentsParams) ([]L
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.UserID,
+			&i.PhotoKey,
 			&i.EnrollmentID,
 			&i.ClassID,
 			&i.SectionID,
@@ -320,6 +369,88 @@ func (q *Queries) NextStudentCode(ctx context.Context, arg NextStudentCodeParams
 	return last_value, err
 }
 
+const setStudentPhoto = `-- name: SetStudentPhoto :one
+UPDATE students SET photo_key = $1
+WHERE id = $2 AND school_id = $3 AND deleted_at IS NULL
+RETURNING id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at, user_id, photo_key
+`
+
+type SetStudentPhotoParams struct {
+	PhotoKey *string   `json:"photo_key"`
+	ID       uuid.UUID `json:"id"`
+	SchoolID uuid.UUID `json:"school_id"`
+}
+
+func (q *Queries) SetStudentPhoto(ctx context.Context, arg SetStudentPhotoParams) (Student, error) {
+	row := q.db.QueryRow(ctx, setStudentPhoto, arg.PhotoKey, arg.ID, arg.SchoolID)
+	var i Student
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.StudentCode,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.DateOfBirth,
+		&i.Gender,
+		&i.BloodGroup,
+		&i.Religion,
+		&i.BirthRegistrationNo,
+		&i.Phone,
+		&i.Email,
+		&i.PresentAddress,
+		&i.PermanentAddress,
+		&i.AdmissionDate,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.UserID,
+		&i.PhotoKey,
+	)
+	return i, err
+}
+
+const setStudentUser = `-- name: SetStudentUser :one
+UPDATE students SET user_id = $3
+WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
+RETURNING id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at, user_id, photo_key
+`
+
+type SetStudentUserParams struct {
+	ID       uuid.UUID  `json:"id"`
+	SchoolID uuid.UUID  `json:"school_id"`
+	UserID   *uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) SetStudentUser(ctx context.Context, arg SetStudentUserParams) (Student, error) {
+	row := q.db.QueryRow(ctx, setStudentUser, arg.ID, arg.SchoolID, arg.UserID)
+	var i Student
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.StudentCode,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.DateOfBirth,
+		&i.Gender,
+		&i.BloodGroup,
+		&i.Religion,
+		&i.BirthRegistrationNo,
+		&i.Phone,
+		&i.Email,
+		&i.PresentAddress,
+		&i.PermanentAddress,
+		&i.AdmissionDate,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.UserID,
+		&i.PhotoKey,
+	)
+	return i, err
+}
+
 const softDeleteStudent = `-- name: SoftDeleteStudent :exec
 UPDATE students SET deleted_at = now()
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
@@ -341,7 +472,7 @@ UPDATE students SET
     religion = $8, birth_registration_no = $9, phone = $10, email = $11,
     present_address = $12, permanent_address = $13, admission_date = $14, status = $15
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
-RETURNING id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at
+RETURNING id, school_id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at, deleted_at, user_id, photo_key
 `
 
 type UpdateStudentParams struct {
@@ -401,6 +532,8 @@ func (q *Queries) UpdateStudent(ctx context.Context, arg UpdateStudentParams) (S
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
+		&i.PhotoKey,
 	)
 	return i, err
 }

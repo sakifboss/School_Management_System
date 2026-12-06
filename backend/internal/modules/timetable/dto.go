@@ -158,3 +158,6 @@ func toViewResponse(v View) viewResponse {
 	}
 	return out
 }
+
+// ToPeriodResponse is the JSON form of a period, for other modules' views.
+func ToPeriodResponse(p Period) PeriodResponse { return toPeriodResponse(p) }

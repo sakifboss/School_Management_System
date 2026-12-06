@@ -70,6 +70,8 @@ export function fakeStudentsApi() {
       permanent_address: '',
       admission_date: '2026-01-05',
       status: 'active',
+      has_login: false,
+      has_photo: false,
       created_at: now,
       updated_at: now,
     }

@@ -21,10 +21,7 @@ const UpcomingExams = 5
 
 // NextClass is the teacher's next class: later today, or on the next day
 // with classes in the routine (Date says which day).
-type NextClass struct {
-	Date  time.Time
-	Entry timetable.Entry
-}
+type NextClass = timetable.NextClass
 
 // PendingMarks is one subject of a draft exam, in one of the teacher's
 // sections, with marks still to enter.
@@ -40,11 +37,6 @@ type SectionMonth struct {
 	ClassName   string
 	SectionName string
 	Counts      attendance.Counts
-}
-
-var weekdayCodes = map[time.Weekday]string{
-	time.Saturday: "sat", time.Sunday: "sun", time.Monday: "mon", time.Tuesday: "tue",
-	time.Wednesday: "wed", time.Thursday: "thu", time.Friday: "fri",
 }
 
 func dhaka() *time.Location {
@@ -74,32 +66,7 @@ func (s *service) routine(ctx context.Context, out *Teacher, staffID uuid.UUID) 
 	if err != nil {
 		return err
 	}
-	now := s.now()
-	minute := now.Hour()*60 + now.Minute()
-	byDay := map[string][]timetable.Entry{}
-	for _, e := range v.Entries {
-		byDay[e.Day] = append(byDay[e.Day], e)
-	}
-	for _, list := range byDay {
-		slices.SortFunc(list, func(a, b timetable.Entry) int { return a.StartMinute - b.StartMinute })
-	}
-	out.TodayClasses = byDay[weekdayCodes[now.Weekday()]]
-	if out.TodayClasses == nil {
-		out.TodayClasses = []timetable.Entry{}
-	}
-	for _, e := range out.TodayClasses {
-		if e.StartMinute > minute {
-			out.NextClass = &NextClass{Date: out.Date, Entry: e}
-			return nil
-		}
-	}
-	for d := 1; d <= 7; d++ {
-		day := out.Date.AddDate(0, 0, d)
-		if list := byDay[weekdayCodes[day.Weekday()]]; len(list) > 0 {
-			out.NextClass = &NextClass{Date: day, Entry: list[0]}
-			return nil
-		}
-	}
+	out.TodayClasses, out.NextClass = timetable.TodayAndNext(v.Entries, out.Date, s.now())
 	return nil
 }
 

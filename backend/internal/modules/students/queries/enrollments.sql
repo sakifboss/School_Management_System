@@ -66,3 +66,10 @@ SELECT e.id AS enrollment_id, e.student_id, e.academic_year_id, e.class_id, e.se
 FROM enrollments e
 JOIN students s ON s.id = e.student_id AND s.school_id = e.school_id
 WHERE e.id = ANY(sqlc.arg(ids)::uuid[]) AND e.school_id = sqlc.arg(school_id);
+
+-- A student's enrollment in one academic year (the newest if, unusually, more).
+-- name: GetStudentYearEnrollment :one
+SELECT * FROM enrollments
+WHERE student_id = $1 AND academic_year_id = $2 AND school_id = $3 AND deleted_at IS NULL
+ORDER BY created_at DESC
+LIMIT 1;

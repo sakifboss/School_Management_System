@@ -261,6 +261,8 @@ export async function mockStudentsApi(page: Page) {
         permanent_address: '',
         admission_date: '2026-01-10',
         status: 'active',
+        has_login: false,
+        has_photo: false,
         created_at: now,
         updated_at: now,
         ...b.student,

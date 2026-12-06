@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Student S1 (API): student logins, photos, Student panel
+- Student logins: `students.user_id` (migration 15); `POST /students/{id}/account` (`students:write`) gives an active student a login with the `student` role (audit `student.account_create`). Student responses have `has_login` and `has_photo`.
+- Student photos: `PUT/DELETE /students/{id}/photo` (office) and `GET /students/{id}/photo` (staff in scope, or the student themself; anyone else 404). JPEG/PNG/WebP up to 2 MB, stored in Postgres.
+- Student panel (`portal:student`, student role only): `GET /student/me`, `/student/attendance?month=YYYY-MM`, `/student/routine`, `/student/dashboard`. No route takes an id: the student comes from the login, so a changed URL can't reach anyone else. A student's section scope is their own section (notice board = school-wide + their class/section).
+- Today's classes / next class logic moved to `timetable.TodayAndNext` (shared with the teacher dashboard).
+- Seed: `student@dms.edu.bd` / `Student@12345` (Rafiq Islam, 6-A). Service and HTTP tests, openapi with examples (`schema.d.ts` regenerated), 8 Bruno requests, `docs/modules/studentportal.md`.
+
 ### Added — WEB Teacher T1: Teacher panel menu, My profile, My classes, teacher dashboard
 - Teacher panel sidebar for teachers (without the admin dashboard): Dashboard, My profile, My classes, Class routine, Attendance, My students, Exams & results, Notices, Calendar, Settings. Fees, staff and academic settings are not in it (the API refuses them too). Admins keep the full menu.
 - My profile (`/profile`, also in the account menu): photo, name, ID, designation, status, read-only details and what the teacher teaches; phone, address and qualification saved with `PUT /staff/me` (field errors from the API on the form); add, change and remove the photo (JPEG / PNG / WebP up to 2 MB, checked before upload). A login without a staff record sees an empty state.
