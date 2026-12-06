@@ -2,6 +2,7 @@ package staff
 
 import (
 	"context"
+	"io"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff/staffdb"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/audit"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/httpx"
+	"github.com/sakifboss/School_Management_System/backend/internal/platform/storage"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/tenant"
 )
 
@@ -35,6 +37,15 @@ type Service interface {
 
 	// MyProfile returns the logged-in user's staff record and duties.
 	MyProfile(ctx context.Context) (Profile, error)
+	// UpdateMyContact changes the logged-in staff member's phone, address
+	// and qualification (the fields they may edit themselves).
+	UpdateMyContact(ctx context.Context, in ContactInput) (Profile, error)
+	SetMyPhoto(ctx context.Context, up PhotoUpload) (Staff, error)
+	DeleteMyPhoto(ctx context.Context) (Staff, error)
+	SetPhoto(ctx context.Context, staffID uuid.UUID, up PhotoUpload) (Staff, error)
+	DeletePhoto(ctx context.Context, staffID uuid.UUID) (Staff, error)
+	// OpenPhoto returns a photo's content type and bytes (self, or staff:read).
+	OpenPhoto(ctx context.Context, staffID uuid.UUID) (string, io.ReadCloser, error)
 
 	SectionScope
 	// SectionInUse is used by academics before deleting a section.
@@ -47,11 +58,16 @@ type service struct {
 	repo      *repository
 	academics Academics
 	accounts  Accounts
+	store     storage.Storage // nil: photo endpoints answer 503
 }
 
 // NewService builds the staff service.
-func NewService(pool *pgxpool.Pool, ac Academics, accounts Accounts) Service {
-	return &service{repo: newRepository(pool), academics: ac, accounts: accounts}
+func NewService(pool *pgxpool.Pool, ac Academics, accounts Accounts, opts ...Option) Service {
+	s := &service{repo: newRepository(pool), academics: ac, accounts: accounts}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 // ------------------------------------------------------------------ staff
@@ -313,6 +329,6 @@ func toStaff(r staffdb.Staff) Staff {
 		ID: r.ID, UserID: r.UserID, EmployeeCode: r.EmployeeCode, FullName: r.FullName, FullNameBn: r.FullNameBn,
 		StaffType: r.StaffType, Designation: r.Designation, Gender: r.Gender, Phone: r.Phone, Email: r.Email,
 		DateOfBirth: r.DateOfBirth, JoiningDate: r.JoiningDate, NID: r.Nid, Qualification: r.Qualification,
-		Address: r.Address, Status: r.Status, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		Address: r.Address, Status: r.Status, PhotoKey: r.PhotoKey, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }

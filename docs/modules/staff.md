@@ -8,7 +8,7 @@ Code: `backend/internal/modules/staff/`.
 
 | Table | Notes |
 |---|---|
-| `staff` | `employee_code` unique per school; `staff_type` teacher / admin / accountant / librarian / support; `status` active / on_leave / resigned / retired; optional `user_id` (unique) links a login. Soft delete. |
+| `staff` | `employee_code` unique per school; `staff_type` teacher / admin / accountant / librarian / support; `status` active / on_leave / resigned / retired; optional `user_id` (unique) links a login; `photo_key` (Teacher T1, migration 14) is the photo's storage key, NULL = none. Soft delete. |
 | `teacher_subject_assignments` | staff + year + class + section + subject. **One teacher per subject per section per year.** |
 | `class_teachers` | One class teacher per section per year. |
 
@@ -18,6 +18,10 @@ Code: `backend/internal/modules/staff/`.
 |---|---|---|
 | GET / POST | `/staff` (`?staff_type=&status=&q=`) | staff:read / staff:write |
 | GET | `/staff/me` | any logged-in staff member |
+| PUT | `/staff/me` | any logged-in staff member: phone, address, qualification only (audit `staff.self_update`) |
+| PUT / DELETE | `/staff/me/photo` | any logged-in staff member: own photo (multipart `file`) |
+| GET | `/staff/{id}/photo` | staff:read for anyone's; others only their own (else 404) |
+| PUT / DELETE | `/staff/{id}/photo` | staff:write |
 | GET / PUT / DELETE | `/staff/{id}` | read / write / write |
 | POST | `/staff/{id}/account` | write — creates a login; role from staff type |
 | GET / POST | `/teacher-assignments` (`?staff_id=&class_id=&section_id=&academic_year_id=`) | read / write |
@@ -38,6 +42,15 @@ Permissions: `staff:read` (school_admin, accountant), `staff:write` (school_admi
 - A staff member with assignments or class-teacher roles can't be deleted (409 `staff_has_assignments`).
 - Academics refuses to delete a section that has assignments or a class teacher (`section_in_use`).
 - `POST /staff/{id}/account` calls the auth module's `CreateUser`; staff type → role: teacher → teacher, admin → school_admin, accountant → accountant, librarian → librarian. Support staff get no login.
+
+## My Profile and photos (Teacher panel T1)
+
+- A staff member changes only **phone, address and qualification** about themselves; name, code, designation,
+  type, status, dates and NID stay with the admin (`PUT /staff/{id}`).
+- Photos: JPEG, PNG or WebP (type read from the bytes, never the client's header), at most 2 MB (422 otherwise,
+  413 for a body over ~3 MB). Each upload gets a new key (`schools/<school>/staff/<id>/photo-<uuid>.<ext>`), so
+  browsers never show an old cached photo, and the old file is removed. Every staff response has `has_photo`.
+- Files go through `platform/storage.Storage`; the API uses the Postgres store (`stored_files`) by default.
 
 ## Section scope ("a teacher only sees their own sections")
 

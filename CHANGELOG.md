@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — Teacher T1 (API): My Profile, photos, teacher dashboard
+- Uploaded files are stored in Postgres (migration 14, table `stored_files`, `platform/storage.DB`) by default, so student documents, notice attachments and photos survive redeploys on hosts without a lasting disk (Render free). `STORAGE_DRIVER=local` keeps the disk store.
+- My Profile: `PUT /staff/me` changes the logged-in staff member's phone, address and qualification (audit `staff.self_update`); staff photos with `PUT/DELETE /staff/me/photo`, `GET /staff/{id}/photo` (own photo, or `staff:read`) and admin `PUT/DELETE /staff/{id}/photo`. JPEG/PNG/WebP up to 2 MB, type read from the bytes. Staff responses have `has_photo`.
+- Teacher dashboard: designation and `has_photo`; `today_classes` and `next_class` from the routine; `upcoming_exams`; `pending_marks` (subjects of draft exams with marks left, counted like publishing); `attendance_month` per section.
+- Tests (storage, self-service service + HTTP, dashboard), openapi with examples (`schema.d.ts` regenerated), 5 Bruno requests, docs.
+
 ### Added — WEB A1: admin dashboard, calendar, activity log
 - Admin dashboard: teachers, other staff, classes with sections and subjects; fee collection for a chosen period (`?from&to` in the URL, checked before it is sent) with the split by payment method; upcoming events and recent activity panels. Teacher and accountant dashboards show upcoming events.
 - Calendar (`/calendar`): Saturday-to-Friday month grid and agenda list, month navigation and category filter in the URL; managers add, edit and delete events (all day or timed, one or more days, place, audience) with field checks and API errors mapped to fields.

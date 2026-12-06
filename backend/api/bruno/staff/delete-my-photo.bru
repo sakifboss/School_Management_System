@@ -1,0 +1,15 @@
+meta {
+  name: delete-my-photo
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/staff/me/photo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

@@ -48,6 +48,7 @@ type Staff struct {
 	Qualification string
 	Address       string
 	Status        string
+	PhotoKey      *string // storage key of the photo; nil = none
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }

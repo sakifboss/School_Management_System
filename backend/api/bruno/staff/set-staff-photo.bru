@@ -1,0 +1,23 @@
+meta {
+  name: set-staff-photo
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/v1/staff/{{staffId}}/photo
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  file: @file(photo.jpg)
+}
+
+docs {
+  Admin only (staff:write): set anyone's photo. DELETE on the same URL removes it.
+}

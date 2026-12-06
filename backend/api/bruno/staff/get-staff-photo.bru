@@ -1,0 +1,19 @@
+meta {
+  name: get-staff-photo
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/staff/{{staffId}}/photo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  The image bytes. A teacher may only open their own; staff:read (admin) anyone. 404 photo_not_found without a photo.
+}

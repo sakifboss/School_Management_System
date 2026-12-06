@@ -1,0 +1,27 @@
+meta {
+  name: upload-my-photo
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/api/v1/staff/me/photo
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  file: @file(photo.jpg)
+}
+
+script:post-response {
+  if (res.body.id) bru.setEnvVar("staffId", res.body.id);
+}
+
+docs {
+  Pick any JPEG/PNG/WebP under 2 MB. 200 with has_photo: true; a PDF answers 422.
+}

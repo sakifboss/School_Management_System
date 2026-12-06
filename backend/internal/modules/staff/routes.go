@@ -28,7 +28,14 @@ func (h *Handler) Routes(r chi.Router, authn func(http.Handler) http.Handler) {
 			// Self-service: any logged-in staff member can see their own
 			// record and duties ("my classes"), so no extra permission.
 			r.Get("/me", h.me)
+			r.Put("/me", h.updateMe)
+			r.Put("/me/photo", h.setMyPhoto)
+			r.Delete("/me/photo", h.deleteMyPhoto)
 			r.With(read).Get("/{id}", h.getStaff)
+			// The service checks: staff:read sees anyone's photo, others only their own.
+			r.Get("/{id}/photo", h.photo)
+			r.With(write).Put("/{id}/photo", h.setPhoto)
+			r.With(write).Delete("/{id}/photo", h.deletePhoto)
 			r.With(write).Put("/{id}", h.updateStaff)
 			r.With(write).Delete("/{id}", h.deleteStaff)
 			r.With(write).Post("/{id}/account", h.createAccount)

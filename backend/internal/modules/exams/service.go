@@ -26,6 +26,8 @@ type Service interface {
 
 	MarksGrid(ctx context.Context, examID, examSubjectID, sectionID uuid.UUID) (MarksGrid, error)
 	SaveMarks(ctx context.Context, examID, examSubjectID, sectionID uuid.UUID, rows []MarkInput) (MarksGrid, error)
+	// MarksProgress counts entered marks per subject and section (dashboards).
+	MarksProgress(ctx context.Context, examID uuid.UUID, sectionIDs []uuid.UUID) ([]MarksProgress, error)
 
 	Publish(ctx context.Context, examID uuid.UUID, allowMissing bool) (PublishSummary, error)
 	Unlock(ctx context.Context, examID uuid.UUID, reason string) (Exam, error)

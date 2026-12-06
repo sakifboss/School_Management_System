@@ -44,7 +44,11 @@ type Config struct {
 	// (docker-compose service headless-shell). Empty disables PDF endpoints.
 	ChromeURL string `env:"CHROME_URL"` // empty: PDFs answer 503 pdf_unavailable
 
-	// StorageDir is where uploaded files are kept (local disk storage).
+	// StorageDriver picks where uploaded files are kept: "db" (Postgres,
+	// table stored_files; survives redeploys on hosts without a lasting
+	// disk) or "local" (the StorageDir folder).
+	StorageDriver string `env:"STORAGE_DRIVER" envDefault:"db"`
+	// StorageDir is where uploaded files are kept with STORAGE_DRIVER=local.
 	StorageDir string `env:"STORAGE_DIR" envDefault:"storage"`
 
 	// FrontendURL is used to build links in emails/SMS (e.g. password reset).

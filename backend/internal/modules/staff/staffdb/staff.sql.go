@@ -46,7 +46,7 @@ INSERT INTO staff (
     id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender,
     phone, email, date_of_birth, joining_date, nid, qualification, address
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at
+RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key
 `
 
 type CreateStaffParams struct {
@@ -109,12 +109,13 @@ func (q *Queries) CreateStaff(ctx context.Context, arg CreateStaffParams) (Staff
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PhotoKey,
 	)
 	return i, err
 }
 
 const getStaff = `-- name: GetStaff :one
-SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at FROM staff
+SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key FROM staff
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
 `
 
@@ -147,12 +148,13 @@ func (q *Queries) GetStaff(ctx context.Context, arg GetStaffParams) (Staff, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PhotoKey,
 	)
 	return i, err
 }
 
 const getStaffByIDs = `-- name: GetStaffByIDs :many
-SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at FROM staff
+SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key FROM staff
 WHERE id = ANY($1::uuid[]) AND school_id = $2 AND deleted_at IS NULL
 `
 
@@ -191,6 +193,7 @@ func (q *Queries) GetStaffByIDs(ctx context.Context, arg GetStaffByIDsParams) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.PhotoKey,
 		); err != nil {
 			return nil, err
 		}
@@ -203,7 +206,7 @@ func (q *Queries) GetStaffByIDs(ctx context.Context, arg GetStaffByIDsParams) ([
 }
 
 const getStaffByUser = `-- name: GetStaffByUser :one
-SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at FROM staff
+SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key FROM staff
 WHERE user_id = $1 AND school_id = $2 AND deleted_at IS NULL
 `
 
@@ -236,12 +239,13 @@ func (q *Queries) GetStaffByUser(ctx context.Context, arg GetStaffByUserParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PhotoKey,
 	)
 	return i, err
 }
 
 const listStaff = `-- name: ListStaff :many
-SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at FROM staff
+SELECT id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key FROM staff
 WHERE school_id = $1 AND deleted_at IS NULL
   AND ($2::text = '' OR staff_type = $2)
   AND ($3::text = '' OR status = $3)
@@ -298,6 +302,7 @@ func (q *Queries) ListStaff(ctx context.Context, arg ListStaffParams) ([]Staff, 
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.PhotoKey,
 		); err != nil {
 			return nil, err
 		}
@@ -309,10 +314,51 @@ func (q *Queries) ListStaff(ctx context.Context, arg ListStaffParams) ([]Staff, 
 	return items, nil
 }
 
+const setStaffPhoto = `-- name: SetStaffPhoto :one
+UPDATE staff SET photo_key = $1
+WHERE id = $2 AND school_id = $3 AND deleted_at IS NULL
+RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key
+`
+
+type SetStaffPhotoParams struct {
+	PhotoKey *string   `json:"photo_key"`
+	ID       uuid.UUID `json:"id"`
+	SchoolID uuid.UUID `json:"school_id"`
+}
+
+func (q *Queries) SetStaffPhoto(ctx context.Context, arg SetStaffPhotoParams) (Staff, error) {
+	row := q.db.QueryRow(ctx, setStaffPhoto, arg.PhotoKey, arg.ID, arg.SchoolID)
+	var i Staff
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.UserID,
+		&i.EmployeeCode,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.StaffType,
+		&i.Designation,
+		&i.Gender,
+		&i.Phone,
+		&i.Email,
+		&i.DateOfBirth,
+		&i.JoiningDate,
+		&i.Nid,
+		&i.Qualification,
+		&i.Address,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.PhotoKey,
+	)
+	return i, err
+}
+
 const setStaffUser = `-- name: SetStaffUser :one
 UPDATE staff SET user_id = $3
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
-RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at
+RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key
 `
 
 type SetStaffUserParams struct {
@@ -345,6 +391,7 @@ func (q *Queries) SetStaffUser(ctx context.Context, arg SetStaffUserParams) (Sta
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PhotoKey,
 	)
 	return i, err
 }
@@ -370,7 +417,7 @@ UPDATE staff SET
     phone = $9, email = $10, date_of_birth = $11, joining_date = $12, nid = $13, qualification = $14,
     address = $15, status = $16
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
-RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at
+RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key
 `
 
 type UpdateStaffParams struct {
@@ -433,6 +480,57 @@ func (q *Queries) UpdateStaff(ctx context.Context, arg UpdateStaffParams) (Staff
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PhotoKey,
+	)
+	return i, err
+}
+
+const updateStaffContact = `-- name: UpdateStaffContact :one
+UPDATE staff SET phone = $3, address = $4, qualification = $5
+WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
+RETURNING id, school_id, user_id, employee_code, full_name, full_name_bn, staff_type, designation, gender, phone, email, date_of_birth, joining_date, nid, qualification, address, status, created_at, updated_at, deleted_at, photo_key
+`
+
+type UpdateStaffContactParams struct {
+	ID            uuid.UUID `json:"id"`
+	SchoolID      uuid.UUID `json:"school_id"`
+	Phone         string    `json:"phone"`
+	Address       string    `json:"address"`
+	Qualification string    `json:"qualification"`
+}
+
+// Self-service (My Profile): only the fields a staff member may change.
+func (q *Queries) UpdateStaffContact(ctx context.Context, arg UpdateStaffContactParams) (Staff, error) {
+	row := q.db.QueryRow(ctx, updateStaffContact,
+		arg.ID,
+		arg.SchoolID,
+		arg.Phone,
+		arg.Address,
+		arg.Qualification,
+	)
+	var i Staff
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.UserID,
+		&i.EmployeeCode,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.StaffType,
+		&i.Designation,
+		&i.Gender,
+		&i.Phone,
+		&i.Email,
+		&i.DateOfBirth,
+		&i.JoiningDate,
+		&i.Nid,
+		&i.Qualification,
+		&i.Address,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.PhotoKey,
 	)
 	return i, err
 }

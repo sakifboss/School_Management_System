@@ -103,6 +103,16 @@ func TestDashboardHTTP(t *testing.T) {
 		assert.Equal(t, true, sec["class_teacher"])
 		assert.Equal(t, false, sec["attendance_marked"])
 		assert.Equal(t, []any{}, b["subjects"])
+		// Teacher panel T1: always present, empty lists rather than null.
+		assert.Equal(t, false, b["staff"].(map[string]any)["has_photo"])
+		assert.Contains(t, b["staff"], "designation")
+		assert.Equal(t, []any{}, b["today_classes"])
+		assert.Nil(t, b["next_class"])
+		assert.Equal(t, []any{}, b["pending_marks"])
+		assert.IsType(t, []any{}, b["upcoming_exams"])
+		month := b["attendance_month"].([]any)
+		require.Len(t, month, 1)
+		assert.Contains(t, month[0], "percentage")
 
 		// Admin has attendance:read but no staff record.
 		r = api.Do("GET", "/api/v1/dashboard/teacher", admin, nil)
