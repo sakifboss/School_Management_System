@@ -28,6 +28,14 @@ func (h *Handler) Routes(r chi.Router, authn func(http.Handler) http.Handler) {
 		r.Get("/children/{id}", h.child)
 		r.Get("/children/{id}/attendance", h.attendance)
 		r.Get("/children/{id}/routine", h.routine)
+		r.Get("/children/{id}/results", h.results)
+		r.Get("/children/{id}/results/{examId}", h.marksheet)
+		r.Get("/children/{id}/results/{examId}/marksheet.pdf", h.marksheetPDF)
+		r.Get("/children/{id}/fees", h.fees)
+		r.Get("/children/{id}/payments/{paymentId}/receipt.pdf", h.receiptPDF)
+		r.Get("/notices", h.notices)
+		r.Get("/notices/{id}", h.notice)
+		r.Get("/notices/{id}/attachments/{attachmentId}", h.noticeAttachment)
 	})
 }
 

@@ -1,0 +1,19 @@
+meta {
+  name: parent-notices
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/notices?page=1&page_size=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  The guardian's notice board: school-wide notices, notices for guardians and for the children's classes and sections. Copy an id into noticeId.
+}

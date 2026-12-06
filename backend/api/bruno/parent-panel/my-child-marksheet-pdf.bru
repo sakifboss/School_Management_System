@@ -1,0 +1,19 @@
+meta {
+  name: my-child-marksheet-pdf
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/results/{{examId}}/marksheet.pdf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  The same marksheet as a PDF download (503 pdf_unavailable when Chrome is not configured).
+}

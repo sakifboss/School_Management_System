@@ -3871,6 +3871,274 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: student_not_found, message: student not found, details: {} } }
 
+  /api/v1/parent/children/{id}/results:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildResults
+      summary: A linked child's published exam results this year
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. Uses the child's own enrollment in the active academic
+        year (never an id from the request); only published exams are listed.
+        404 `not_enrolled` when the child has no enrollment this year.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The child's results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParentPanelResults" }
+              example:
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                results:
+                  - { exam_id: 01927c00-0000-7000-8000-000000000001, exam_name: Half Yearly, published_at: "2026-03-10T10:00:00Z", total_marks: 528, full_marks: 600, gpa: "5.00", letter_grade: A+, passed: true, merit_position: 1 }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children, or not enrolled this year
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: student_not_found, message: student not found, details: {} } }
+
+  /api/v1/parent/children/{id}/results/{examId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: examId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildMarksheet
+      summary: A linked child's marksheet for one published exam
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. Same shape as the office marksheet. A draft or unknown exam
+        gets 404 `result_not_found`.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The marksheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marksheet" }
+              example:
+                exam_id: 01927c00-0000-7000-8000-000000000001
+                exam_name: Half Yearly
+                enrollment_id: 01927b00-0000-7000-8000-000000000101
+                student_code: "20260001"
+                full_name: Rafiq Islam
+                full_name_bn: রফিক ইসলাম
+                roll: 1
+                class_name: Class 6
+                section_name: A
+                total_marks: 88
+                full_marks: 100
+                gpa: "5.00"
+                letter_grade: A+
+                passed: true
+                failed_subjects: 0
+                merit_position: 1
+                section_size: 3
+                subjects:
+                  - { subject_id: 01927a00-0000-7000-8000-000000000101, code: "101", name: Bangla, name_bn: বাংলা, optional: false, absent: false, cq: 61, mcq: 27, practical: null, cq_full: 70, mcq_full: 30, practical_full: 0, obtained: 88, full: 100, grade_point: "5.00", letter_grade: A+, failed: false, failed_parts: [] }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children, or no published result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: result_not_found, message: no published result for this student in this exam, details: {} } }
+
+  /api/v1/parent/children/{id}/results/{examId}/marksheet.pdf:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: examId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildMarksheetPdf
+      summary: A linked child's marksheet as a PDF
+      description: "Permission: `portal:guardian`, and the child must be linked to the guardian. 503 `pdf_unavailable` when PDF rendering is not configured."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The PDF (Content-Disposition attachment with the file name)
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503":
+          description: PDF rendering is not configured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: pdf_unavailable, message: PDF rendering is not configured, details: {} } }
+
+  /api/v1/parent/children/{id}/fees:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildFees
+      summary: A linked child's fees over all their enrollments
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. One statement per enrollment (newest year first), so an
+        unpaid bill from an earlier year still shows. Totals leave out
+        cancelled invoices; `overdue_poisha` is what is still owed after an
+        invoice's due date.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The fee statement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParentPanelFees" }
+              example:
+                date: "2026-03-15"
+                student: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, has_photo: false }
+                billed_poisha: 540000
+                discount_poisha: 0
+                paid_poisha: 420000
+                due_poisha: 120000
+                overdue_poisha: 120000
+                years:
+                  - enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                    billed_poisha: 540000
+                    discount_poisha: 0
+                    paid_poisha: 420000
+                    due_poisha: 120000
+                    invoices:
+                      - id: 01927d00-0000-7000-8000-000000000002
+                        invoice_no: INV-202603-0001
+                        student: { enrollment_id: 01927b00-0000-7000-8000-000000000101, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, class_name: Class 6, section_name: A, roll: 1 }
+                        class_id: 01927a00-0000-7000-8000-000000000010
+                        section_id: 01927a00-0000-7000-8000-000000000020
+                        month: "2026-03"
+                        issue_date: "2026-03-01"
+                        due_date: "2026-03-10"
+                        total_poisha: 120000
+                        discount_poisha: 0
+                        paid_poisha: 0
+                        due_poisha: 120000
+                        status: unpaid
+                        items: [{ fee_head_id: 01927d00-0000-7000-8000-000000000101, description: Tuition Fee, amount_poisha: 120000 }]
+                        payments: []
+                        created_at: "2026-03-01T03:00:00Z"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children (or no such student)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: student_not_found, message: student not found, details: {} } }
+
+  /api/v1/parent/children/{id}/payments/{paymentId}/receipt.pdf:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [parent-panel]
+      operationId: getMyChildReceiptPdf
+      summary: The receipt of a payment on one of the child's invoices
+      description: |
+        Permission: `portal:guardian`, and the child must be linked to the
+        guardian. A payment that is not on this child's invoices gets 404
+        `payment_not_found`. 503 `pdf_unavailable` when PDF rendering is not configured.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The PDF (Content-Disposition attachment with the file name)
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not one of your children, or not their payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: payment_not_found, message: payment not found, details: {} } }
+        "503":
+          description: PDF rendering is not configured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: pdf_unavailable, message: PDF rendering is not configured, details: {} } }
+
+  /api/v1/parent/notices:
+    get:
+      tags: [parent-panel]
+      operationId: listParentNotices
+      summary: The guardian's notice board
+      description: |
+        Permission: `portal:guardian`. Active notices for everyone, for
+        guardians, and for the classes and sections of the guardian's
+        children enrolled this year; pinned first, then newest.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: A page of notices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+              example:
+                data:
+                  - { id: 01927e00-0000-7000-8000-000000000001, title: 6-A parents meeting, body: "Saturday 10 am in the hall.", audience_roles: [guardian], class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, publish_at: "2026-03-12T04:00:00Z", expires_at: null, is_pinned: true, state: active, created_by: 01927a00-0000-7000-8000-0000000000aa, attachments: [], created_at: "2026-03-12T04:00:00Z", updated_at: "2026-03-12T04:00:00Z" }
+                meta: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/parent/notices/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [parent-panel]
+      operationId: getParentNotice
+      summary: One notice from the guardian's board
+      description: "Permission: `portal:guardian`. A notice not on the guardian's board gets 404 `notice_not_found`."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The notice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notice" }
+              example: { id: 01927e00-0000-7000-8000-000000000002, title: 6-B field trip, body: "Bring the signed form.", audience_roles: [], class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000021, section_name: B, publish_at: "2026-03-12T04:00:00Z", expires_at: null, is_pinned: false, state: active, created_by: 01927a00-0000-7000-8000-0000000000aa, attachments: [{ id: 01927e00-0000-7000-8000-000000000101, file_name: permission.pdf, content_type: application/pdf, size_bytes: 20480, created_at: "2026-03-12T04:05:00Z" }], created_at: "2026-03-12T04:00:00Z", updated_at: "2026-03-12T04:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not on your board
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: notice_not_found, message: notice not found, details: {} } }
+
+  /api/v1/parent/notices/{id}/attachments/{attachmentId}:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+      - { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [parent-panel]
+      operationId: downloadParentNoticeAttachment
+      summary: Download a file of a notice on the guardian's board
+      description: "Permission: `portal:guardian`. 404 `attachment_not_found` for a notice not on the board."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The file (Content-Disposition attachment with the file name)
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/dashboard/teacher:
     get:
       tags: [dashboard]
@@ -4948,6 +5216,51 @@ components:
           oneOf:
             - $ref: "#/components/schemas/StudentPanelDashboard"
             - type: "null"
+
+    ParentPanelResultSummary:
+      type: object
+      required: [exam_id, exam_name, published_at, total_marks, full_marks, gpa, letter_grade, passed, merit_position]
+      properties:
+        exam_id: { type: string, format: uuid }
+        exam_name: { type: string }
+        published_at: { type: [string, "null"], format: date-time }
+        total_marks: { type: integer }
+        full_marks: { type: integer }
+        gpa: { type: string, example: "4.83" }
+        letter_grade: { type: string }
+        passed: { type: boolean }
+        merit_position: { type: [integer, "null"] }
+
+    ParentPanelResults:
+      type: object
+      required: [enrollment, results]
+      properties:
+        enrollment: { $ref: "#/components/schemas/StudentPanelEnrollment" }
+        results: { type: array, items: { $ref: "#/components/schemas/ParentPanelResultSummary" } }
+
+    ParentPanelFeeYear:
+      type: object
+      required: [enrollment, billed_poisha, discount_poisha, paid_poisha, due_poisha, invoices]
+      properties:
+        enrollment: { $ref: "#/components/schemas/StudentPanelEnrollment" }
+        billed_poisha: { type: integer, format: int64 }
+        discount_poisha: { type: integer, format: int64 }
+        paid_poisha: { type: integer, format: int64 }
+        due_poisha: { type: integer, format: int64 }
+        invoices: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+
+    ParentPanelFees:
+      type: object
+      required: [date, student, billed_poisha, discount_poisha, paid_poisha, due_poisha, overdue_poisha, years]
+      properties:
+        date: { type: string, format: date, description: Today (Asia/Dhaka) }
+        student: { $ref: "#/components/schemas/StudentPanelRef" }
+        billed_poisha: { type: integer, format: int64 }
+        discount_poisha: { type: integer, format: int64 }
+        paid_poisha: { type: integer, format: int64 }
+        due_poisha: { type: integer, format: int64 }
+        overdue_poisha: { type: integer, format: int64, description: Still owed after the invoices' due dates }
+        years: { type: array, items: { $ref: "#/components/schemas/ParentPanelFeeYear" } }
 
     Enrollment:
       type: object

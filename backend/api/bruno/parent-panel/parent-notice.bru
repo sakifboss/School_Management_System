@@ -1,0 +1,19 @@
+meta {
+  name: parent-notice
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/notices/{{noticeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  One notice from the board; any other notice gets 404 notice_not_found. Copy an attachment id into attachmentId.
+}

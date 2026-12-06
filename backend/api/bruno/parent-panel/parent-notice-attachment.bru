@@ -1,0 +1,19 @@
+meta {
+  name: parent-notice-attachment
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/notices/{{noticeId}}/attachments/{{attachmentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Download a file of a notice on the board.
+}

@@ -282,7 +282,7 @@ func (h *Handler) listInvoices(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, httpx.NewList(mapSlice(items, toInvoiceResponse), p, total))
+	httpx.JSON(w, http.StatusOK, httpx.NewList(mapSlice(items, ToInvoiceResponse), p, total))
 }
 
 func (h *Handler) getInvoice(w http.ResponseWriter, r *http.Request) {
@@ -296,7 +296,7 @@ func (h *Handler) getInvoice(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toInvoiceResponse(inv))
+	httpx.JSON(w, http.StatusOK, ToInvoiceResponse(inv))
 }
 
 func (h *Handler) discount(w http.ResponseWriter, r *http.Request) {
@@ -315,7 +315,7 @@ func (h *Handler) discount(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toInvoiceResponse(inv))
+	httpx.JSON(w, http.StatusOK, ToInvoiceResponse(inv))
 }
 
 func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
@@ -334,7 +334,7 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toInvoiceResponse(inv))
+	httpx.JSON(w, http.StatusOK, ToInvoiceResponse(inv))
 }
 
 // ---- payments
@@ -400,7 +400,7 @@ func (h *Handler) dues(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	list := httpx.NewList(mapSlice(items, toInvoiceResponse), p, total)
+	list := httpx.NewList(mapSlice(items, ToInvoiceResponse), p, total)
 	httpx.JSON(w, http.StatusOK, dueListResponse{Data: list.Data, Meta: list.Meta, Totals: dueTotalsResponse{
 		Invoices: totals.Invoices, TotalPoisha: totals.TotalPoisha, DiscountPoisha: totals.DiscountPoisha,
 		PaidPoisha: totals.PaidPoisha, DuePoisha: totals.DuePoisha,
@@ -452,6 +452,6 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, http.StatusOK, statementResponse{
 		Student: toStudentResponse(st.Student), BilledPoisha: st.BilledPoisha, DiscountPoisha: st.DiscountPoisha,
-		PaidPoisha: st.PaidPoisha, DuePoisha: st.DuePoisha, Invoices: mapSlice(st.Invoices, toInvoiceResponse),
+		PaidPoisha: st.PaidPoisha, DuePoisha: st.DuePoisha, Invoices: mapSlice(st.Invoices, ToInvoiceResponse),
 	})
 }
