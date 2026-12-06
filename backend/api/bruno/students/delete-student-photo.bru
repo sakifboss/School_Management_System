@@ -1,0 +1,19 @@
+meta {
+  name: delete-student-photo
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/students/{{studentId}}/photo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Office (students:write): remove the photo.
+}

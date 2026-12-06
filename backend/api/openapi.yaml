@@ -57,6 +57,15 @@ tags:
       Notice board targeted by role, class and section, with scheduled
       publishing, expiry, pinning and file attachments. Read: `notices:read`;
       manage: `notices:write` (admin).
+  - name: student-panel
+    description: |
+      Student panel (`/student/*`, permission `portal:student`, which only the
+      `student` role has). Every endpoint answers for the logged-in student
+      only: none takes a student, enrollment or section id, so changing a URL
+      can never reach another student's records. A login without a student
+      record gets 404 `not_student`; a student with no enrollment in the
+      active year gets 404 `not_enrolled` from attendance and routine (profile
+      and dashboard still answer).
   - name: dashboard
     description: |
       Home screens per role, assembled from the other modules (their scope
@@ -896,6 +905,8 @@ paths:
                     permanent_address: ""
                     admission_date: "2026-01-05"
                     status: active
+                    has_login: true
+                    has_photo: false
                     created_at: "2026-01-05T04:00:00Z"
                     updated_at: "2026-01-05T04:00:00Z"
                     enrollment: { id: 01927b00-0000-7000-8000-000000000101, student_id: 01927b00-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1, status: active, promoted_from_id: null }
@@ -953,6 +964,8 @@ paths:
                 permanent_address: ""
                 admission_date: "2026-10-05"
                 status: active
+                has_login: false
+                has_photo: false
                 created_at: "2026-10-05T10:00:00Z"
                 updated_at: "2026-10-05T10:00:00Z"
                 guardians:
@@ -1163,6 +1176,116 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LinkedGuardianList" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/students/{id}/account:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    post:
+      tags: [students]
+      operationId: createStudentAccount
+      summary: Create a Student panel login for a student
+      description: |
+        Permission: `students:write`. The login gets the `student` role (and
+        with it `portal:student`). Only active students, one login each.
+        Audited as `student.account_create`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentAccountRequest" }
+            example: { email: rafiq@dms.edu.bd, password: Student@12345 }
+      responses:
+        "201":
+          description: The student (has_login is now true)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+              example: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, date_of_birth: "2014-02-01", gender: male, blood_group: B+, religion: Islam, birth_registration_no: "", phone: "", email: null, present_address: "", permanent_address: "", admission_date: "2026-01-05", status: active, has_login: true, has_photo: false, created_at: "2026-01-05T04:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The student already has a login, or the email is used
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: account_exists, message: this student already has a login, details: {} } }
+        "422":
+          description: Bad email or password, or the student is not active
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { status: only active students get a login } } }
+
+  /api/v1/students/{id}/photo:
+    parameters:
+      - $ref: "#/components/parameters/ID"
+    get:
+      tags: [students]
+      operationId: getStudentPhoto
+      summary: A student's photo (image bytes)
+      description: |
+        Staff with `students:read` see the students in their scope; a student
+        sees only their own (any other id answers 404, so the endpoint never
+        reveals who exists). `Cache-Control: private`.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The photo
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        "404":
+          description: No such student, not yours to see, or no photo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: photo_not_found, message: this student has no photo, details: {} } }
+    put:
+      tags: [students]
+      operationId: setStudentPhoto
+      summary: Upload or replace a student's photo (office)
+      description: "Permission: `students:write`. Students can't change their own photo (school policy)."
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "JPEG, PNG or WebP, at most 2 MB (type read from the bytes)" }
+      responses:
+        "200":
+          description: The student (has_photo updated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+              example: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, date_of_birth: "2014-02-01", gender: male, blood_group: B+, religion: Islam, birth_registration_no: "", phone: "", email: null, present_address: "", permanent_address: "", admission_date: "2026-01-05", status: active, has_login: true, has_photo: true, created_at: "2026-01-05T04:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: Photo too large }
+        "422":
+          description: Not a JPEG/PNG/WebP image, or over 2 MB
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: validation_failed, message: some fields are invalid, details: { file: "must be a JPEG, PNG or WebP image" } } }
+    delete:
+      tags: [students]
+      operationId: deleteStudentPhoto
+      summary: Remove a student's photo (office)
+      description: "Permission: `students:write`."
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The student (has_photo updated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+              example: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, date_of_birth: "2014-02-01", gender: male, blood_group: B+, religion: Islam, birth_registration_no: "", phone: "", email: null, present_address: "", permanent_address: "", admission_date: "2026-01-05", status: active, has_login: true, has_photo: false, created_at: "2026-01-05T04:00:00Z", updated_at: "2026-03-15T05:00:00Z" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /api/v1/students/{id}/documents:
     parameters:
@@ -3325,6 +3448,164 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
+  /api/v1/student/me:
+    get:
+      tags: [student-panel]
+      operationId: getMyStudentProfile
+      summary: Student panel "My profile"
+      description: |
+        Permission: `portal:student`. The logged-in student's own record, this
+        year's class / section / roll (`enrollment`, null when not enrolled in
+        the active year), every enrollment, and guardians (name, relation,
+        phone). Office-only data (birth registration number, documents,
+        guardians' NID) is not included; corrections go through the office.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: My profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelProfile" }
+              example:
+                id: 01927b00-0000-7000-8000-000000000001
+                student_code: "20260001"
+                full_name: Rafiq Islam
+                full_name_bn: রফিক ইসলাম
+                has_photo: true
+                date_of_birth: "2014-02-01"
+                gender: male
+                blood_group: B+
+                religion: Islam
+                phone: ""
+                email: null
+                present_address: Mirpur 10, Dhaka
+                permanent_address: ""
+                admission_date: "2026-01-05"
+                status: active
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                enrollments: [{ id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }]
+                guardians:
+                  - { full_name: Abdul Karim, full_name_bn: আব্দুল করিম, relation: father, phone: "01711000001", is_primary: true }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: The login is not linked to a student
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_student, message: your login is not linked to a student record, details: {} } }
+
+  /api/v1/student/attendance:
+    get:
+      tags: [student-panel]
+      operationId: getMyAttendance
+      summary: Student panel attendance (one month, and the year so far)
+      description: |
+        Permission: `portal:student`. Every recorded day of the month (status
+        and remarks), the month's counts and percentage, and the same for the
+        academic year so far. Ranges are clipped to the academic year and to
+        today; `from`/`to` are null when there is nothing to count yet (a
+        future month). `marked` is the number of days with a record.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: month, in: query, required: false, description: "YYYY-MM; default this month", schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        "200":
+          description: My attendance
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelAttendance" }
+              example:
+                month: 2026-03
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                days:
+                  - { date: "2026-03-01", status: present, remarks: "" }
+                  - { date: "2026-03-02", status: absent, remarks: fever }
+                  - { date: "2026-03-15", status: late, remarks: "" }
+                summary: { from: "2026-03-01", to: "2026-03-15", counts: { present: 1, absent: 1, late: 1, leave: 0, marked: 3, percentage: 66.67 } }
+                year: { from: "2026-01-01", to: "2026-03-15", counts: { present: 50, absent: 3, late: 2, leave: 1, marked: 56, percentage: 92.86 } }
+                academic_year_name: "2026"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not a student, or not enrolled in the active year
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_enrolled, message: you are not enrolled in the active academic year, details: {} } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/student/routine:
+    get:
+      tags: [student-panel]
+      operationId: getMyRoutine
+      summary: Student panel class routine (the week, today, the next class)
+      description: |
+        Permission: `portal:student`. The routine of the student's section
+        (periods, entries with subject, teacher and room), `today` as a day
+        code, today's classes by start time and the next class (later today
+        or on the next day with classes). Always the current timetable.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: My routine
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelRoutine" }
+              example:
+                date: "2026-03-15"
+                today: sun
+                name: Class 6 · A
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                days: [sat, sun, mon, tue, wed, thu]
+                periods:
+                  - { id: 01928000-0000-7000-8000-000000000003, name: 3rd period, start_time: "11:30", end_time: "12:15", is_break: false, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }
+                entries: [{ id: 01928100-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928000-0000-7000-8000-000000000003, period_name: 3rd period, start_time: "11:30", end_time: "12:15", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000101, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" }]
+                today_classes: [{ id: 01928100-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928000-0000-7000-8000-000000000003, period_name: 3rd period, start_time: "11:30", end_time: "12:15", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000101, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" }]
+                next_class: { date: "2026-03-15", entry: { id: 01928100-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928000-0000-7000-8000-000000000003, period_name: 3rd period, start_time: "11:30", end_time: "12:15", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000101, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Not a student, or not enrolled in the active year
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_enrolled, message: you are not enrolled in the active academic year, details: {} } }
+
+  /api/v1/student/dashboard:
+    get:
+      tags: [student-panel]
+      operationId: getMyStudentDashboard
+      summary: Student panel dashboard
+      description: |
+        Permission: `portal:student`. Who the student is (name, ID, photo
+        flag, class / section / roll / session), attendance this month and this
+        academic year, today's classes and the next one, the newest notices the
+        student may see (school-wide, their class and their section) and
+        upcoming calendar events. Without an enrollment this year the
+        attendance and classes are empty.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: My dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentPanelDashboard" }
+              example:
+                date: "2026-03-15"
+                student: { id: 01927b00-0000-7000-8000-000000000001, student_code: "20260001", full_name: Rafiq Islam, full_name_bn: রফিক ইসলাম, has_photo: true }
+                enrollment: { id: 01927b00-0000-7000-8000-000000000101, academic_year_id: 01927a00-0000-7000-8000-000000000001, academic_year_name: "2026", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, roll: 1 }
+                attendance_month: { from: "2026-03-01", to: "2026-03-15", counts: { present: 10, absent: 1, late: 1, leave: 0, marked: 12, percentage: 91.67 } }
+                attendance_year: { from: "2026-01-01", to: "2026-03-15", counts: { present: 50, absent: 3, late: 2, leave: 1, marked: 56, percentage: 92.86 } }
+                today_classes: [{ id: 01928100-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928000-0000-7000-8000-000000000003, period_name: 3rd period, start_time: "11:30", end_time: "12:15", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000101, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" }]
+                next_class: { date: "2026-03-15", entry: { id: 01928100-0000-7000-8000-000000000001, academic_year_id: 01927a00-0000-7000-8000-000000000001, day: sun, period_id: 01928000-0000-7000-8000-000000000003, period_name: 3rd period, start_time: "11:30", end_time: "12:15", class_id: 01927a00-0000-7000-8000-000000000010, class_name: Class 6, section_id: 01927a00-0000-7000-8000-000000000020, section_name: A, subject_id: 01927a00-0000-7000-8000-000000000101, subject_code: "109", subject_name: Mathematics, staff_id: 01927c00-0000-7000-8000-000000000001, staff_name: Karim Hossain, room_id: null, room_name: "" } }
+                notices: []
+                upcoming_events: []
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: The login is not linked to a student
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: not_student, message: your login is not linked to a student record, details: {} } }
+
   /api/v1/dashboard/teacher:
     get:
       tags: [dashboard]
@@ -4181,7 +4462,7 @@ components:
 
     Student:
       type: object
-      required: [id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, created_at, updated_at]
+      required: [id, student_code, full_name, full_name_bn, date_of_birth, gender, blood_group, religion, birth_registration_no, phone, email, present_address, permanent_address, admission_date, status, has_login, has_photo, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         student_code: { type: string, description: Admission number }
@@ -4198,8 +4479,159 @@ components:
         permanent_address: { type: string }
         admission_date: { type: string, format: date }
         status: { type: string, enum: [active, transferred, graduated, dropped] }
+        has_login: { type: boolean, description: "The student has a login for the Student panel (POST /students/{id}/account)" }
+        has_photo: { type: boolean, description: "A photo is uploaded: GET /students/{id}/photo" }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    StudentAccountRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+
+    StudentPanelEnrollment:
+      type: object
+      required: [id, academic_year_id, academic_year_name, class_id, class_name, section_id, section_name, roll]
+      properties:
+        id: { type: string, format: uuid }
+        academic_year_id: { type: string, format: uuid }
+        academic_year_name: { type: string, description: The academic session, e.g. "2026" }
+        class_id: { type: string, format: uuid }
+        class_name: { type: string }
+        section_id: { type: string, format: uuid }
+        section_name: { type: string }
+        roll: { type: integer }
+
+    StudentPanelRef:
+      type: object
+      required: [id, student_code, full_name, full_name_bn, has_photo]
+      properties:
+        id: { type: string, format: uuid }
+        student_code: { type: string, description: Student ID (admission number) }
+        full_name: { type: string }
+        full_name_bn: { type: string }
+        has_photo: { type: boolean, description: "GET /students/{id}/photo with this id" }
+
+    StudentPanelProfile:
+      allOf:
+        - $ref: "#/components/schemas/StudentPanelRef"
+        - type: object
+          required: [date_of_birth, gender, blood_group, religion, phone, email, present_address, permanent_address, admission_date, status, enrollment, enrollments, guardians]
+          properties:
+            date_of_birth: { type: [string, "null"], format: date }
+            gender: { type: string, enum: [male, female, other] }
+            blood_group: { type: string }
+            religion: { type: string }
+            phone: { type: string }
+            email: { type: [string, "null"] }
+            present_address: { type: string }
+            permanent_address: { type: string }
+            admission_date: { type: string, format: date }
+            status: { type: string, enum: [active, transferred, graduated, dropped] }
+            enrollment:
+              description: This (active) year's enrollment; null when not enrolled
+              oneOf:
+                - $ref: "#/components/schemas/StudentPanelEnrollment"
+                - type: "null"
+            enrollments:
+              type: array
+              description: Every enrollment, newest first
+              items: { $ref: "#/components/schemas/StudentPanelEnrollment" }
+            guardians:
+              type: array
+              items:
+                type: object
+                required: [full_name, full_name_bn, relation, phone, is_primary]
+                properties:
+                  full_name: { type: string }
+                  full_name_bn: { type: string }
+                  relation: { type: string }
+                  phone: { type: string }
+                  is_primary: { type: boolean }
+
+    StudentPanelCounts:
+      type: object
+      required: [present, absent, late, leave, marked, percentage]
+      properties:
+        present: { type: integer }
+        absent: { type: integer }
+        late: { type: integer }
+        leave: { type: integer }
+        marked: { type: integer, description: Days with a record (total classes counted) }
+        percentage: { type: [number, "null"], description: "(present + late) / marked × 100, 2 decimals; null when nothing is marked" }
+
+    StudentPanelSummary:
+      type: object
+      required: [from, to, counts]
+      properties:
+        from: { type: [string, "null"], format: date, description: null when there is nothing to count yet }
+        to: { type: [string, "null"], format: date }
+        counts: { $ref: "#/components/schemas/StudentPanelCounts" }
+
+    StudentPanelAttendance:
+      type: object
+      required: [month, enrollment, days, summary, year, academic_year_name]
+      properties:
+        month: { type: string, example: 2026-03 }
+        enrollment: { $ref: "#/components/schemas/StudentPanelEnrollment" }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, status, remarks]
+            properties:
+              date: { type: string, format: date }
+              status: { type: string, enum: [present, absent, late, leave] }
+              remarks: { type: string }
+        summary: { $ref: "#/components/schemas/StudentPanelSummary" }
+        year: { $ref: "#/components/schemas/StudentPanelSummary" }
+        academic_year_name: { type: string }
+
+    StudentPanelNextClass:
+      type: object
+      required: [date, entry]
+      properties:
+        date: { type: string, format: date }
+        entry: { $ref: "#/components/schemas/TimetableEntry" }
+
+    StudentPanelRoutine:
+      type: object
+      required: [date, today, name, enrollment, days, periods, entries, today_classes, next_class]
+      properties:
+        date: { type: string, format: date }
+        today: { type: string, enum: [sat, sun, mon, tue, wed, thu, fri] }
+        name: { type: string, example: Class 6 · A }
+        enrollment: { $ref: "#/components/schemas/StudentPanelEnrollment" }
+        days: { type: array, items: { type: string, enum: [sat, sun, mon, tue, wed, thu, fri] } }
+        periods: { type: array, items: { $ref: "#/components/schemas/Period" } }
+        entries: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
+        today_classes: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
+        next_class:
+          oneOf:
+            - $ref: "#/components/schemas/StudentPanelNextClass"
+            - type: "null"
+
+    StudentPanelDashboard:
+      type: object
+      required: [date, student, enrollment, attendance_month, attendance_year, today_classes, next_class, notices, upcoming_events]
+      properties:
+        date: { type: string, format: date }
+        student: { $ref: "#/components/schemas/StudentPanelRef" }
+        enrollment:
+          oneOf:
+            - $ref: "#/components/schemas/StudentPanelEnrollment"
+            - type: "null"
+        attendance_month: { $ref: "#/components/schemas/StudentPanelSummary" }
+        attendance_year: { $ref: "#/components/schemas/StudentPanelSummary" }
+        today_classes: { type: array, items: { $ref: "#/components/schemas/TimetableEntry" } }
+        next_class:
+          oneOf:
+            - $ref: "#/components/schemas/StudentPanelNextClass"
+            - type: "null"
+        notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+        upcoming_events: { type: array, items: { $ref: "#/components/schemas/Event" } }
 
     Enrollment:
       type: object

@@ -37,6 +37,14 @@ func (h *Handler) Routes(r chi.Router, authn func(http.Handler) http.Handler) {
 				r.With(write).Delete("/guardians/{guardianId}", h.unlinkGuardian)
 				r.With(write).Put("/guardians/{guardianId}/primary", h.setPrimaryGuardian)
 
+				// Student panel S1: the student's login and photo. GET photo has no
+				// permission middleware: a student may read their own (the
+				// service checks; everyone else needs students:read).
+				r.With(write).Post("/account", h.createAccount)
+				r.Get("/photo", h.photo)
+				r.With(write).Put("/photo", h.setPhoto)
+				r.With(write).Delete("/photo", h.deletePhoto)
+
 				r.With(write).Post("/documents", h.uploadDocument)
 				r.With(read).Get("/documents/{docId}", h.downloadDocument)
 				r.With(write).Delete("/documents/{docId}", h.deleteDocument)

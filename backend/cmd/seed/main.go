@@ -95,7 +95,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	studentsSvc := students.NewService(pool, academicsSvc, store)
+	studentsSvc := students.NewService(pool, academicsSvc, store, students.WithAccounts(svc))
 	staffSvc := staff.NewService(pool, academicsSvc, svc)
 	attendanceSvc := attendance.NewService(pool, academicsSvc, studentsSvc, staffSvc)
 	examsSvc := exams.NewService(exams.Deps{Pool: pool, Academics: academicsSvc, Students: studentsSvc, Scope: staffSvc})
@@ -132,6 +132,9 @@ func run() error {
 			}
 			if err := seedStudents(ctx, academicsSvc, studentsSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed students: %w", err)
+			}
+			if err := seedStudentLogin(ctx, studentsSvc, schoolID, log); err != nil {
+				return fmt.Errorf("seed student login: %w", err)
 			}
 			if err := seedStaff(ctx, academicsSvc, svc, staffSvc, schoolID, log); err != nil {
 				return fmt.Errorf("seed staff: %w", err)

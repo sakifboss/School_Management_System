@@ -43,6 +43,8 @@ type Student struct {
 	Status              string
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
+	UserID              *uuid.UUID // the student's login (student panel), if any
+	PhotoKey            *string    // storage key of the photo, if any
 }
 
 // Guardian is a parent or other responsible adult.

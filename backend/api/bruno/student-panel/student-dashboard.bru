@@ -1,0 +1,19 @@
+meta {
+  name: student-dashboard
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/student/dashboard
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Student home: who they are, attendance this month and this year, today's classes, next class, notices for them (school-wide + their class/section) and upcoming events.
+}

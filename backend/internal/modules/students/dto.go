@@ -163,6 +163,8 @@ type studentResponse struct {
 	PermanentAddress    string      `json:"permanent_address"`
 	AdmissionDate       httpx.Date  `json:"admission_date"`
 	Status              string      `json:"status"`
+	HasLogin            bool        `json:"has_login"`
+	HasPhoto            bool        `json:"has_photo"`
 	CreatedAt           time.Time   `json:"created_at"`
 	UpdatedAt           time.Time   `json:"updated_at"`
 }
@@ -173,6 +175,7 @@ func toStudentResponse(s Student) studentResponse {
 		Gender: s.Gender, BloodGroup: s.BloodGroup, Religion: s.Religion, BirthRegistrationNo: s.BirthRegistrationNo,
 		Phone: s.Phone, Email: s.Email, PresentAddress: s.PresentAddress, PermanentAddress: s.PermanentAddress,
 		AdmissionDate: httpx.NewDate(s.AdmissionDate), Status: s.Status, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
+		HasLogin: s.UserID != nil, HasPhoto: s.PhotoKey != nil,
 	}
 	if s.DateOfBirth != nil {
 		d := httpx.NewDate(*s.DateOfBirth)

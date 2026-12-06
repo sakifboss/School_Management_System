@@ -22,6 +22,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/studentportal"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/timetable"
 	"github.com/sakifboss/School_Management_System/backend/internal/platform/auth"
@@ -85,7 +86,19 @@ func NewRouter(o Options) http.Handler {
 	}))
 	staffSvc = staff.NewService(pool, academicsSvc, authSvc, staff.WithStore(o.Store))
 	// Teachers only see students of their own sections (staff decides which).
-	studentsSvc = students.NewService(pool, academicsSvc, o.Store, students.WithSectionScope(staffSvc))
+	// Sections a caller works with: staff from their duties, a student their
+	// own section (Student panel). The students service is resolved when
+	// the scope is asked, because it is built with this scope.
+	scope := studentportal.Scope{
+		Staff: staffSvc,
+		Students: func() interface {
+			MyEnrollment(ctx context.Context) (students.Enrollment, error)
+		} {
+			return studentsSvc
+		},
+	}
+	studentsSvc = students.NewService(pool, academicsSvc, o.Store,
+		students.WithSectionScope(scope), students.WithAccounts(authSvc))
 
 	var attOpts []attendance.Option
 	if o.Clock != nil {
@@ -122,13 +135,18 @@ func NewRouter(o Options) http.Handler {
 			return timetable.SchoolInfo{Name: sc.Name, Address: sc.Address, Phone: sc.Phone}, err
 		},
 	})
-	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: staffSvc, Store: o.Store, Now: o.Clock})
+	noticesSvc := notices.NewService(notices.Deps{Pool: pool, Academics: academicsSvc, Scope: scope, Store: o.Store, Now: o.Clock})
 	eventsSvc := events.NewService(events.Deps{Pool: pool, Now: o.Clock})
 	activitySvc := activity.NewService(pool, authSvc)
 	dashboardSvc := dashboard.NewService(dashboard.Deps{
 		Academics: academicsSvc, Events: eventsSvc, Activity: activitySvc,
 		Students: studentsSvc, Staff: staffSvc, Attendance: attendanceSvc, Exams: examsSvc, Fees: feesSvc, Notices: noticesSvc,
 		Timetable: timetableSvc, Now: o.Clock,
+	})
+
+	studentPortalSvc := studentportal.NewService(studentportal.Deps{
+		Students: studentsSvc, Academics: academicsSvc, Attendance: attendanceSvc,
+		Timetable: timetableSvc, Notices: noticesSvc, Events: eventsSvc, Now: o.Clock,
 	})
 
 	authHandler := authmod.NewHandler(authSvc, authmod.CookieConfig{Secure: o.CookieSecure})
@@ -143,6 +161,7 @@ func NewRouter(o Options) http.Handler {
 	dashboardHandler := dashboard.NewHandler(dashboardSvc)
 	eventsHandler := events.NewHandler(eventsSvc)
 	activityHandler := activity.NewHandler(activitySvc)
+	studentPortalHandler := studentportal.NewHandler(studentPortalSvc)
 
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(o.Tokens, authSvc)
@@ -165,6 +184,7 @@ func NewRouter(o Options) http.Handler {
 			func(r chi.Router) { dashboardHandler.Routes(r, authn) },
 			func(r chi.Router) { eventsHandler.Routes(r, authn) },
 			func(r chi.Router) { activityHandler.Routes(r, authn) },
+			func(r chi.Router) { studentPortalHandler.Routes(r, authn) },
 		},
 	})
 }

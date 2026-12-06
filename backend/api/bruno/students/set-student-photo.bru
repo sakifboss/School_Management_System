@@ -1,0 +1,23 @@
+meta {
+  name: set-student-photo
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/api/v1/students/{{studentId}}/photo
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  file: @file(photo.jpg)
+}
+
+docs {
+  Office (students:write): JPEG/PNG/WebP up to 2 MB, type sniffed from the bytes. DELETE on the same URL removes it.
+}

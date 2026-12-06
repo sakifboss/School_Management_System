@@ -1,0 +1,23 @@
+meta {
+  name: create-student-account
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/students/{{studentId}}/account
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"email": "ayesha@dms.edu.bd", "password": "Student@12345"}
+}
+
+docs {
+  Office (students:write): give an active student a login with the "student" role. 409 account_exists if they already have one; 409 email_taken if the email is used.
+}

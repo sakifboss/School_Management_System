@@ -62,3 +62,19 @@ WHERE s.school_id = sqlc.arg(school_id) AND s.deleted_at IS NULL
 -- name: ListExistingStudentCodes :many
 SELECT student_code FROM students
 WHERE student_code = ANY(sqlc.arg(codes)::text[]) AND school_id = sqlc.arg(school_id) AND deleted_at IS NULL;
+
+-- Student panel S1 ---------------------------------------------------------
+
+-- name: GetStudentByUser :one
+SELECT * FROM students
+WHERE user_id = $1 AND school_id = $2 AND deleted_at IS NULL;
+
+-- name: SetStudentUser :one
+UPDATE students SET user_id = $3
+WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
+RETURNING *;
+
+-- name: SetStudentPhoto :one
+UPDATE students SET photo_key = sqlc.narg(photo_key)
+WHERE id = sqlc.arg(id) AND school_id = sqlc.arg(school_id) AND deleted_at IS NULL
+RETURNING *;

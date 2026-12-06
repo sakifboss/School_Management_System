@@ -51,6 +51,17 @@ type Service interface {
 	OpenDocument(ctx context.Context, studentID, docID uuid.UUID) (Document, io.ReadCloser, error)
 	DeleteDocument(ctx context.Context, studentID, docID uuid.UUID) error
 
+	// Student panel S1 (self.go). CreateAccount gives a student a login;
+	// the "My" methods find the student from the login, never from an id.
+	CreateAccount(ctx context.Context, studentID uuid.UUID, in AccountInput) (Student, error)
+	CurrentStudent(ctx context.Context) (Student, error)
+	MyProfile(ctx context.Context) (Profile, error)
+	MyEnrollment(ctx context.Context) (Enrollment, error)
+	SetPhoto(ctx context.Context, studentID uuid.UUID, up PhotoUpload) (Student, error)
+	DeletePhoto(ctx context.Context, studentID uuid.UUID) (Student, error)
+	// OpenPhoto returns the photo's content type and bytes; the caller closes it.
+	OpenPhoto(ctx context.Context, studentID uuid.UUID) (string, io.ReadCloser, error)
+
 	// Usage checks used by the academics module before deletes.
 	SectionInUse(ctx context.Context, sectionID uuid.UUID) (bool, error)
 	AcademicYearInUse(ctx context.Context, yearID uuid.UUID) (bool, error)
@@ -63,6 +74,7 @@ type service struct {
 	academics Academics
 	store     storage.Storage
 	scope     SectionScope
+	accounts  Accounts
 	now       func() time.Time
 }
 
@@ -257,6 +269,7 @@ func (s *service) ListStudents(ctx context.Context, f ListFilter, p httpx.Page) 
 				BirthRegistrationNo: r.BirthRegistrationNo, Phone: r.Phone, Email: r.Email,
 				PresentAddress: r.PresentAddress, PermanentAddress: r.PermanentAddress,
 				AdmissionDate: r.AdmissionDate, Status: r.Status, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+				UserID: r.UserID, PhotoKey: r.PhotoKey,
 			}),
 			Enrollment: e,
 		}
@@ -505,6 +518,7 @@ func toStudent(r studentsdb.Student) Student {
 		BirthRegistrationNo: r.BirthRegistrationNo, Phone: r.Phone, Email: r.Email,
 		PresentAddress: r.PresentAddress, PermanentAddress: r.PermanentAddress,
 		AdmissionDate: r.AdmissionDate, Status: r.Status, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		UserID: r.UserID, PhotoKey: r.PhotoKey,
 	}
 }
 

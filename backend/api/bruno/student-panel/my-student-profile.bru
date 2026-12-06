@@ -1,0 +1,19 @@
+meta {
+  name: my-student-profile
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/student/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Log in as student@dms.edu.bd / Student@12345 first. The logged-in student's own record, current enrollment and guardians. No id: query parameters are ignored.
+}
