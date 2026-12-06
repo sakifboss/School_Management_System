@@ -60,4 +60,11 @@ afterEach(() => {
   server.resetHandlers()
   cleanup()
 })
-afterAll(() => server.close())
+afterAll(async () => {
+  server.close()
+  // A closing toast (sonner) removes itself 200 ms later with a timer that
+  // unmounting doesn't cancel. If a test file ends inside that window the
+  // timer fires after jsdom is gone and React throws "window is not defined"
+  // as an unhandled error, failing the run. Let pending timers fire first.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+})
