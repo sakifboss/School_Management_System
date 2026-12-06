@@ -1,0 +1,19 @@
+meta {
+  name: my-child-routine
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}/routine
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  A linked child's class routine with today's classes and the next class.
+}

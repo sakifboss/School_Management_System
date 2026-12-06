@@ -13,6 +13,7 @@ Code: `backend/internal/modules/students/`.
 | `student_guardians` | `relation`, `is_primary`. A partial unique index allows exactly one primary per student (the SMS contact). |
 | `enrollments` | **The only link between a student and a class** (student + year + class + section + roll). Unique per (student, year) and roll unique per (year, section). `promoted_from_id` chains years together. Attendance, results and fees will reference `enrollments.id`. |
 | `students.user_id`, `students.photo_key` | Student panel S1 (migration 15): the student's login (unique per school) and their photo's storage key. |
+| `guardians.user_id` | Parents panel P1 (migration 16): the guardian's login (unique per school). |
 | `student_documents` | Metadata of uploaded files; bytes live in `platform/storage` (local disk under `STORAGE_DIR`). |
 
 ## Endpoints (all under `/api/v1`)
@@ -34,11 +35,12 @@ Code: `backend/internal/modules/students/`.
 | PUT / DELETE | `/students/{id}/photo` | write | multipart `file`; JPEG/PNG/WebP ≤ 2 MB, type sniffed from the bytes; a new key per upload. |
 | GET | `/guardians` (`?q=`) | read | Search by name or phone |
 | GET / PUT | `/guardians/{id}` | read / write | GET includes linked students |
+| POST | `/guardians/{id}/account` | write | Parents panel P1: a login with the `guardian` role. 409 `account_exists` / `email_taken`. Audit `guardian.account_create`. |
 | GET / PUT | `/enrollments/{id}` | read / write | PUT changes section (same class) and roll |
 | POST | `/enrollments/promote` | write | See below |
 
 Permissions: `students:read` (school_admin, teacher, accountant, librarian), `students:write` (school_admin).
-Student responses carry `has_login` and `has_photo`.
+Student responses carry `has_login` and `has_photo`; guardian responses carry `has_login`.
 
 ## Admission
 
@@ -92,8 +94,17 @@ never from an id in the request. `MyEnrollment` is the active year's enrollment 
 login without a student record gets 404 `not_student`. These back the `studentportal` module
 ([studentportal.md](studentportal.md)).
 
+## Guardian self-service (Parents panel P1)
+
+`CurrentGuardian` finds the guardian from the login (404 `not_guardian`); `MyChildren` lists the students linked to
+them in `student_guardians`, with this year's enrollment. `ChildProfile` and `ChildEnrollment` take a child id but
+first check the link (`IsGuardianOf`): a student who isn't theirs gets 404 `student_not_found`, the same as one that
+doesn't exist. `OpenPhoto` also lets a guardian see their children's photos. These back the `parentportal` module
+([parentportal.md](parentportal.md)).
+
 ## Seed (Dhaka Model School)
 
 7 students: Class 6-A rolls 1–3, Class 6-B rolls 1–2, Class 9-A rolls 1–2. Rafiq (6-A) and Sumaiya (9-A) are siblings sharing guardian Jamal Islam (01711000101).
 
 Rafiq Islam (6-A roll 1) has the demo student login `student@dms.edu.bd` / `Student@12345` (Student panel).
+Jamal Islam (father of Rafiq and Sumaiya) has the demo parent login `parent@dms.edu.bd` / `Parent@12345` (Parents panel).

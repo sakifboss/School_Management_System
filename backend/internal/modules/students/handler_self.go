@@ -118,3 +118,23 @@ func (h *Handler) photo(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	_, _ = io.Copy(w, rc)
 }
+
+// createGuardianAccount: POST /guardians/{id}/account (Parents panel login).
+func (h *Handler) createGuardianAccount(w http.ResponseWriter, r *http.Request) {
+	id, err := httpx.PathUUID(r, "id")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	var req accountRequest
+	if err := httpx.Decode(w, r, &req); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	g, err := h.svc.CreateGuardianAccount(r.Context(), id, AccountInput{Email: req.Email, Password: req.Password})
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, toGuardianResponse(g))
+}

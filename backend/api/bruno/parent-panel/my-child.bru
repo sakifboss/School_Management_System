@@ -1,0 +1,19 @@
+meta {
+  name: my-child
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/children/{{studentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  A linked child's profile. Any other student id gets 404 student_not_found.
+}

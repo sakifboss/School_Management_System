@@ -263,7 +263,7 @@ func (s *service) listLinkedGuardians(ctx context.Context, q *studentsdb.Queries
 		out[i] = LinkedGuardian{
 			Guardian: Guardian{
 				ID: r.ID, FullName: r.FullName, FullNameBn: r.FullNameBn, Phone: r.Phone, Email: r.Email,
-				Occupation: r.Occupation, NID: r.Nid, Address: r.Address, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+				Occupation: r.Occupation, NID: r.Nid, Address: r.Address, UserID: r.UserID, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 			},
 			Relation:  r.Relation,
 			IsPrimary: r.IsPrimary,

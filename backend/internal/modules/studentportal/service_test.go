@@ -76,11 +76,7 @@ func newEnv(t *testing.T) *env {
 	})
 	e.ac = academics.NewService(pool)
 	e.sf = staff.NewService(pool, e.ac, e.auth)
-	scope := studentportal.Scope{Staff: e.sf, Students: func() interface {
-		MyEnrollment(ctx context.Context) (students.Enrollment, error)
-	} {
-		return e.st
-	}}
+	scope := studentportal.Scope{Staff: e.sf, Students: func() studentportal.ScopeStudents { return e.st }}
 	e.st = students.NewService(pool, e.ac, storage.NewDB(pool), students.WithSectionScope(scope), students.WithAccounts(e.auth))
 	e.att = attendance.NewService(pool, e.ac, e.st, e.sf, attendance.WithClock(clock))
 	e.tt = timetable.NewService(timetable.Deps{Pool: pool, Academics: e.ac, Staff: e.sf})
@@ -374,6 +370,7 @@ func TestStudentPanel(t *testing.T) {
 		assert.Equal(t, 1, d.Enrollment.Roll)
 		assert.Equal(t, attendance.Counts{Present: 2, Absent: 1, Late: 1}, d.Month.Counts)
 		assert.Equal(t, attendance.Counts{Present: 3, Absent: 1, Late: 1}, d.Year.Counts)
+		assert.Equal(t, "late", d.TodayStatus, "marked late today")
 		assert.Len(t, d.TodayClasses, 2)
 		require.NotNil(t, d.NextClass)
 

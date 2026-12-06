@@ -66,7 +66,7 @@ func (q *Queries) CountStudentGuardians(ctx context.Context, arg CountStudentGua
 const createGuardian = `-- name: CreateGuardian :one
 INSERT INTO guardians (id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at
+RETURNING id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id
 `
 
 type CreateGuardianParams struct {
@@ -107,12 +107,13 @@ func (q *Queries) CreateGuardian(ctx context.Context, arg CreateGuardianParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
 	)
 	return i, err
 }
 
 const getGuardian = `-- name: GetGuardian :one
-SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at FROM guardians
+SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id FROM guardians
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
 `
 
@@ -137,12 +138,13 @@ func (q *Queries) GetGuardian(ctx context.Context, arg GetGuardianParams) (Guard
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
 	)
 	return i, err
 }
 
 const getGuardianByPhone = `-- name: GetGuardianByPhone :one
-SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at FROM guardians
+SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id FROM guardians
 WHERE phone = $1 AND school_id = $2 AND deleted_at IS NULL
 `
 
@@ -167,8 +169,61 @@ func (q *Queries) GetGuardianByPhone(ctx context.Context, arg GetGuardianByPhone
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
 	)
 	return i, err
+}
+
+const getGuardianByUser = `-- name: GetGuardianByUser :one
+SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id FROM guardians
+WHERE user_id = $1 AND school_id = $2 AND deleted_at IS NULL
+`
+
+type GetGuardianByUserParams struct {
+	UserID   *uuid.UUID `json:"user_id"`
+	SchoolID uuid.UUID  `json:"school_id"`
+}
+
+func (q *Queries) GetGuardianByUser(ctx context.Context, arg GetGuardianByUserParams) (Guardian, error) {
+	row := q.db.QueryRow(ctx, getGuardianByUser, arg.UserID, arg.SchoolID)
+	var i Guardian
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.Phone,
+		&i.Email,
+		&i.Occupation,
+		&i.Nid,
+		&i.Address,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.UserID,
+	)
+	return i, err
+}
+
+const isGuardianOf = `-- name: IsGuardianOf :one
+SELECT EXISTS (
+    SELECT 1 FROM student_guardians sg
+    JOIN students s ON s.id = sg.student_id AND s.deleted_at IS NULL
+    WHERE sg.guardian_id = $1 AND sg.student_id = $2 AND sg.school_id = $3
+)
+`
+
+type IsGuardianOfParams struct {
+	GuardianID uuid.UUID `json:"guardian_id"`
+	StudentID  uuid.UUID `json:"student_id"`
+	SchoolID   uuid.UUID `json:"school_id"`
+}
+
+func (q *Queries) IsGuardianOf(ctx context.Context, arg IsGuardianOfParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isGuardianOf, arg.GuardianID, arg.StudentID, arg.SchoolID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const linkGuardian = `-- name: LinkGuardian :exec
@@ -245,7 +300,7 @@ func (q *Queries) ListGuardianStudents(ctx context.Context, arg ListGuardianStud
 }
 
 const listGuardians = `-- name: ListGuardians :many
-SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at FROM guardians
+SELECT id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id FROM guardians
 WHERE school_id = $1 AND deleted_at IS NULL
   AND ($2::text = '' OR full_name ILIKE '%' || $2 || '%'
        OR full_name_bn ILIKE '%' || $2 || '%' OR phone LIKE '%' || $2 || '%')
@@ -287,6 +342,7 @@ func (q *Queries) ListGuardians(ctx context.Context, arg ListGuardiansParams) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -299,7 +355,7 @@ func (q *Queries) ListGuardians(ctx context.Context, arg ListGuardiansParams) ([
 }
 
 const listStudentGuardians = `-- name: ListStudentGuardians :many
-SELECT g.id, g.school_id, g.full_name, g.full_name_bn, g.phone, g.email, g.occupation, g.nid, g.address, g.created_at, g.updated_at, g.deleted_at, sg.relation, sg.is_primary
+SELECT g.id, g.school_id, g.full_name, g.full_name_bn, g.phone, g.email, g.occupation, g.nid, g.address, g.created_at, g.updated_at, g.deleted_at, g.user_id, sg.relation, sg.is_primary
 FROM student_guardians sg
 JOIN guardians g ON g.id = sg.guardian_id AND g.deleted_at IS NULL
 WHERE sg.student_id = $1 AND sg.school_id = $2
@@ -324,6 +380,7 @@ type ListStudentGuardiansRow struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 	DeletedAt  *time.Time `json:"deleted_at"`
+	UserID     *uuid.UUID `json:"user_id"`
 	Relation   string     `json:"relation"`
 	IsPrimary  bool       `json:"is_primary"`
 }
@@ -350,6 +407,7 @@ func (q *Queries) ListStudentGuardians(ctx context.Context, arg ListStudentGuard
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.UserID,
 			&i.Relation,
 			&i.IsPrimary,
 		); err != nil {
@@ -361,6 +419,39 @@ func (q *Queries) ListStudentGuardians(ctx context.Context, arg ListStudentGuard
 		return nil, err
 	}
 	return items, nil
+}
+
+const setGuardianUser = `-- name: SetGuardianUser :one
+UPDATE guardians SET user_id = $3
+WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
+RETURNING id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id
+`
+
+type SetGuardianUserParams struct {
+	ID       uuid.UUID  `json:"id"`
+	SchoolID uuid.UUID  `json:"school_id"`
+	UserID   *uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) SetGuardianUser(ctx context.Context, arg SetGuardianUserParams) (Guardian, error) {
+	row := q.db.QueryRow(ctx, setGuardianUser, arg.ID, arg.SchoolID, arg.UserID)
+	var i Guardian
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.FullName,
+		&i.FullNameBn,
+		&i.Phone,
+		&i.Email,
+		&i.Occupation,
+		&i.Nid,
+		&i.Address,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.UserID,
+	)
+	return i, err
 }
 
 const setPrimaryGuardian = `-- name: SetPrimaryGuardian :execrows
@@ -404,7 +495,7 @@ func (q *Queries) UnlinkGuardian(ctx context.Context, arg UnlinkGuardianParams) 
 const updateGuardian = `-- name: UpdateGuardian :one
 UPDATE guardians SET full_name = $3, full_name_bn = $4, phone = $5, email = $6, occupation = $7, nid = $8, address = $9
 WHERE id = $1 AND school_id = $2 AND deleted_at IS NULL
-RETURNING id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at
+RETURNING id, school_id, full_name, full_name_bn, phone, email, occupation, nid, address, created_at, updated_at, deleted_at, user_id
 `
 
 type UpdateGuardianParams struct {
@@ -445,6 +536,7 @@ func (q *Queries) UpdateGuardian(ctx context.Context, arg UpdateGuardianParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.UserID,
 	)
 	return i, err
 }

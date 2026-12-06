@@ -38,26 +38,35 @@ func (h *Handler) profile(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toProfileResponse(p))
+	httpx.JSON(w, http.StatusOK, ToProfileResponse(p))
 }
 
 func (h *Handler) attendance(w http.ResponseWriter, r *http.Request) {
-	var month time.Time
-	if v := r.URL.Query().Get("month"); v != "" {
-		m, err := time.Parse("2006-01", v)
-		if err != nil {
-			httpx.Error(w, r, httpx.NewError(http.StatusUnprocessableEntity, httpx.CodeValidation, "some fields are invalid").
-				WithDetails(map[string]any{"month": "must be YYYY-MM"}))
-			return
-		}
-		month = m
+	month, err := ParseMonth(r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
 	}
 	a, err := h.svc.Attendance(r.Context(), month)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toAttendanceResponse(a))
+	httpx.JSON(w, http.StatusOK, ToAttendanceResponse(a))
+}
+
+// ParseMonth reads ?month=YYYY-MM (zero time when absent; 422 when malformed).
+func ParseMonth(r *http.Request) (time.Time, error) {
+	v := r.URL.Query().Get("month")
+	if v == "" {
+		return time.Time{}, nil
+	}
+	m, err := time.Parse("2006-01", v)
+	if err != nil {
+		return time.Time{}, httpx.NewError(http.StatusUnprocessableEntity, httpx.CodeValidation, "some fields are invalid").
+			WithDetails(map[string]any{"month": "must be YYYY-MM"})
+	}
+	return m, nil
 }
 
 func (h *Handler) routine(w http.ResponseWriter, r *http.Request) {
@@ -66,7 +75,7 @@ func (h *Handler) routine(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toRoutineResponse(rt))
+	httpx.JSON(w, http.StatusOK, ToRoutineResponse(rt))
 }
 
 func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
@@ -75,12 +84,14 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toDashboardResponse(d))
+	httpx.JSON(w, http.StatusOK, ToDashboardResponse(d))
 }
 
 // ------------------------------------------------------------------ DTOs
+//
+// Exported so the Parents panel (parentportal) answers with the same shapes.
 
-type enrollmentResponse struct {
+type EnrollmentResponse struct {
 	ID               uuid.UUID `json:"id"`
 	AcademicYearID   uuid.UUID `json:"academic_year_id"`
 	AcademicYearName string    `json:"academic_year_name"`
@@ -91,17 +102,17 @@ type enrollmentResponse struct {
 	Roll             int       `json:"roll"`
 }
 
-func toEnrollment(e *students.Enrollment) *enrollmentResponse {
+func ToEnrollment(e *students.Enrollment) *EnrollmentResponse {
 	if e == nil {
 		return nil
 	}
-	return &enrollmentResponse{
+	return &EnrollmentResponse{
 		ID: e.ID, AcademicYearID: e.AcademicYearID, AcademicYearName: e.AcademicYearName,
 		ClassID: e.ClassID, ClassName: e.ClassName, SectionID: e.SectionID, SectionName: e.SectionName, Roll: e.Roll,
 	}
 }
 
-type guardianResponse struct {
+type GuardianResponse struct {
 	FullName   string `json:"full_name"`
 	FullNameBn string `json:"full_name_bn"`
 	Relation   string `json:"relation"`
@@ -109,8 +120,8 @@ type guardianResponse struct {
 	IsPrimary  bool   `json:"is_primary"`
 }
 
-// studentRef is who the student is (dashboard header).
-type studentRef struct {
+// StudentRef is who the student is (dashboard header).
+type StudentRef struct {
 	ID          uuid.UUID `json:"id"`
 	StudentCode string    `json:"student_code"`
 	FullName    string    `json:"full_name"`
@@ -118,14 +129,14 @@ type studentRef struct {
 	HasPhoto    bool      `json:"has_photo"`
 }
 
-func toStudentRef(s students.Student) studentRef {
-	return studentRef{ID: s.ID, StudentCode: s.StudentCode, FullName: s.FullName, FullNameBn: s.FullNameBn, HasPhoto: s.PhotoKey != nil}
+func ToStudentRef(s students.Student) StudentRef {
+	return StudentRef{ID: s.ID, StudentCode: s.StudentCode, FullName: s.FullName, FullNameBn: s.FullNameBn, HasPhoto: s.PhotoKey != nil}
 }
 
-// profileResponse is the student's own record. Office-only data (birth
+// ProfileResponse is the student's own record. Office-only data (birth
 // registration number, documents, guardians' NID) is left out.
-type profileResponse struct {
-	studentRef
+type ProfileResponse struct {
+	StudentRef
 	DateOfBirth      *httpx.Date          `json:"date_of_birth"`
 	Gender           string               `json:"gender"`
 	BloodGroup       string               `json:"blood_group"`
@@ -136,33 +147,33 @@ type profileResponse struct {
 	PermanentAddress string               `json:"permanent_address"`
 	AdmissionDate    httpx.Date           `json:"admission_date"`
 	Status           string               `json:"status"`
-	Enrollment       *enrollmentResponse  `json:"enrollment"`
-	Guardians        []guardianResponse   `json:"guardians"`
-	Enrollments      []enrollmentResponse `json:"enrollments"`
+	Enrollment       *EnrollmentResponse  `json:"enrollment"`
+	Guardians        []GuardianResponse   `json:"guardians"`
+	Enrollments      []EnrollmentResponse `json:"enrollments"`
 }
 
-func toProfileResponse(p Profile) profileResponse {
+func ToProfileResponse(p Profile) ProfileResponse {
 	s := p.Student
-	out := profileResponse{
-		studentRef: toStudentRef(s), Gender: s.Gender, BloodGroup: s.BloodGroup, Religion: s.Religion,
+	out := ProfileResponse{
+		StudentRef: ToStudentRef(s), Gender: s.Gender, BloodGroup: s.BloodGroup, Religion: s.Religion,
 		Phone: s.Phone, Email: s.Email, PresentAddress: s.PresentAddress, PermanentAddress: s.PermanentAddress,
-		AdmissionDate: httpx.NewDate(s.AdmissionDate), Status: s.Status, Enrollment: toEnrollment(p.Enrollment),
-		Guardians: make([]guardianResponse, len(p.Guardians)), Enrollments: make([]enrollmentResponse, len(p.Enrollments)),
+		AdmissionDate: httpx.NewDate(s.AdmissionDate), Status: s.Status, Enrollment: ToEnrollment(p.Enrollment),
+		Guardians: make([]GuardianResponse, len(p.Guardians)), Enrollments: make([]EnrollmentResponse, len(p.Enrollments)),
 	}
 	if s.DateOfBirth != nil {
 		d := httpx.NewDate(*s.DateOfBirth)
 		out.DateOfBirth = &d
 	}
 	for i, g := range p.Guardians {
-		out.Guardians[i] = guardianResponse{FullName: g.FullName, FullNameBn: g.FullNameBn, Relation: g.Relation, Phone: g.Phone, IsPrimary: g.IsPrimary}
+		out.Guardians[i] = GuardianResponse{FullName: g.FullName, FullNameBn: g.FullNameBn, Relation: g.Relation, Phone: g.Phone, IsPrimary: g.IsPrimary}
 	}
 	for i := range p.Enrollments {
-		out.Enrollments[i] = *toEnrollment(&p.Enrollments[i])
+		out.Enrollments[i] = *ToEnrollment(&p.Enrollments[i])
 	}
 	return out
 }
 
-type countsResponse struct {
+type CountsResponse struct {
 	Present    int      `json:"present"`
 	Absent     int      `json:"absent"`
 	Late       int      `json:"late"`
@@ -171,22 +182,22 @@ type countsResponse struct {
 	Percentage *float64 `json:"percentage"`
 }
 
-func toCounts(c attendance.Counts) countsResponse {
-	out := countsResponse{Present: c.Present, Absent: c.Absent, Late: c.Late, Leave: c.Leave, Marked: c.Marked()}
+func toCounts(c attendance.Counts) CountsResponse {
+	out := CountsResponse{Present: c.Present, Absent: c.Absent, Late: c.Late, Leave: c.Leave, Marked: c.Marked()}
 	if pct, ok := attendance.Percentage(c); ok {
 		out.Percentage = &pct
 	}
 	return out
 }
 
-type summaryResponse struct {
+type SummaryResponse struct {
 	From   *httpx.Date    `json:"from"` // null: nothing to count yet
 	To     *httpx.Date    `json:"to"`
-	Counts countsResponse `json:"counts"`
+	Counts CountsResponse `json:"counts"`
 }
 
-func toSummary(s Summary) summaryResponse {
-	out := summaryResponse{Counts: toCounts(s.Counts)}
+func toSummary(s Summary) SummaryResponse {
+	out := SummaryResponse{Counts: toCounts(s.Counts)}
 	if !s.From.IsZero() {
 		f, t := httpx.NewDate(s.From), httpx.NewDate(s.To)
 		out.From, out.To = &f, &t
@@ -194,44 +205,44 @@ func toSummary(s Summary) summaryResponse {
 	return out
 }
 
-type dayResponse struct {
+type DayResponse struct {
 	Date    httpx.Date `json:"date"`
 	Status  string     `json:"status"`
 	Remarks string     `json:"remarks"`
 }
 
-type attendanceResponse struct {
+type AttendanceResponse struct {
 	Month      string              `json:"month"` // YYYY-MM
-	Enrollment *enrollmentResponse `json:"enrollment"`
-	Days       []dayResponse       `json:"days"`
-	Summary    summaryResponse     `json:"summary"`
-	Year       summaryResponse     `json:"year"`
+	Enrollment *EnrollmentResponse `json:"enrollment"`
+	Days       []DayResponse       `json:"days"`
+	Summary    SummaryResponse     `json:"summary"`
+	Year       SummaryResponse     `json:"year"`
 	YearName   string              `json:"academic_year_name"`
 }
 
-func toAttendanceResponse(a Attendance) attendanceResponse {
-	out := attendanceResponse{
-		Month: a.Month.Format("2006-01"), Enrollment: toEnrollment(&a.Enrollment),
-		Days:    make([]dayResponse, len(a.Days)),
+func ToAttendanceResponse(a Attendance) AttendanceResponse {
+	out := AttendanceResponse{
+		Month: a.Month.Format("2006-01"), Enrollment: ToEnrollment(&a.Enrollment),
+		Days:    make([]DayResponse, len(a.Days)),
 		Summary: toSummary(Summary{From: a.From, To: a.To, Counts: a.Counts}),
 		Year:    toSummary(a.Year), YearName: a.YearName,
 	}
 	for i, d := range a.Days {
-		out.Days[i] = dayResponse{Date: httpx.NewDate(d.Date), Status: d.Status, Remarks: d.Remarks}
+		out.Days[i] = DayResponse{Date: httpx.NewDate(d.Date), Status: d.Status, Remarks: d.Remarks}
 	}
 	return out
 }
 
-type nextClassResponse struct {
+type NextClassResponse struct {
 	Date  httpx.Date              `json:"date"`
 	Entry timetable.EntryResponse `json:"entry"`
 }
 
-func toNext(n *timetable.NextClass) *nextClassResponse {
+func toNext(n *timetable.NextClass) *NextClassResponse {
 	if n == nil {
 		return nil
 	}
-	return &nextClassResponse{Date: httpx.NewDate(n.Date), Entry: timetable.ToEntryResponse(n.Entry)}
+	return &NextClassResponse{Date: httpx.NewDate(n.Date), Entry: timetable.ToEntryResponse(n.Entry)}
 }
 
 func toEntries(list []timetable.Entry) []timetable.EntryResponse {
@@ -242,21 +253,21 @@ func toEntries(list []timetable.Entry) []timetable.EntryResponse {
 	return out
 }
 
-type routineResponse struct {
+type RoutineResponse struct {
 	Date         httpx.Date                 `json:"date"`
 	Today        string                     `json:"today"` // day code: sat..fri
 	Name         string                     `json:"name"`  // "Class 6 · A"
-	Enrollment   *enrollmentResponse        `json:"enrollment"`
+	Enrollment   *EnrollmentResponse        `json:"enrollment"`
 	Days         []string                   `json:"days"`
 	Periods      []timetable.PeriodResponse `json:"periods"`
 	Entries      []timetable.EntryResponse  `json:"entries"`
 	TodayClasses []timetable.EntryResponse  `json:"today_classes"`
-	NextClass    *nextClassResponse         `json:"next_class"`
+	NextClass    *NextClassResponse         `json:"next_class"`
 }
 
-func toRoutineResponse(r Routine) routineResponse {
-	out := routineResponse{
-		Date: httpx.NewDate(r.Date), Today: timetable.DayCode(r.Date), Name: r.View.Name, Enrollment: toEnrollment(&r.Enrollment),
+func ToRoutineResponse(r Routine) RoutineResponse {
+	out := RoutineResponse{
+		Date: httpx.NewDate(r.Date), Today: timetable.DayCode(r.Date), Name: r.View.Name, Enrollment: ToEnrollment(&r.Enrollment),
 		Days: r.View.Days, Periods: make([]timetable.PeriodResponse, len(r.View.Periods)),
 		Entries: toEntries(r.View.Entries), TodayClasses: toEntries(r.TodayClasses), NextClass: toNext(r.NextClass),
 	}
@@ -269,24 +280,29 @@ func toRoutineResponse(r Routine) routineResponse {
 	return out
 }
 
-type dashboardResponse struct {
+type DashboardResponse struct {
 	Date         httpx.Date                `json:"date"`
-	Student      studentRef                `json:"student"`
-	Enrollment   *enrollmentResponse       `json:"enrollment"`
-	Month        summaryResponse           `json:"attendance_month"`
-	Year         summaryResponse           `json:"attendance_year"`
+	Student      StudentRef                `json:"student"`
+	Enrollment   *EnrollmentResponse       `json:"enrollment"`
+	TodayStatus  *string                   `json:"today_status"` // null: not marked today
+	Month        SummaryResponse           `json:"attendance_month"`
+	Year         SummaryResponse           `json:"attendance_year"`
 	TodayClasses []timetable.EntryResponse `json:"today_classes"`
-	NextClass    *nextClassResponse        `json:"next_class"`
+	NextClass    *NextClassResponse        `json:"next_class"`
 	Notices      []notices.NoticeResponse  `json:"notices"`
 	Events       []events.EventResponse    `json:"upcoming_events"`
 }
 
-func toDashboardResponse(d Dashboard) dashboardResponse {
-	out := dashboardResponse{
-		Date: httpx.NewDate(d.Date), Student: toStudentRef(d.Profile.Student), Enrollment: toEnrollment(d.Enrollment),
+func ToDashboardResponse(d Dashboard) DashboardResponse {
+	out := DashboardResponse{
+		Date: httpx.NewDate(d.Date), Student: ToStudentRef(d.Profile.Student), Enrollment: ToEnrollment(d.Enrollment),
 		Month: toSummary(d.Month), Year: toSummary(d.Year),
 		TodayClasses: toEntries(d.TodayClasses), NextClass: toNext(d.NextClass),
 		Notices: make([]notices.NoticeResponse, len(d.Notices)), Events: events.ToResponses(d.Events),
+	}
+	if d.TodayStatus != "" {
+		st := d.TodayStatus
+		out.TodayStatus = &st
 	}
 	for i, n := range d.Notices {
 		out.Notices[i] = notices.ToResponse(n)

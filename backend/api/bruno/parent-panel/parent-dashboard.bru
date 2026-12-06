@@ -1,0 +1,19 @@
+meta {
+  name: parent-dashboard
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/parent/dashboard
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Guardian, children and the first child's day. Add ?student_id={{studentId}} for another child; someone else's child gets 404 student_not_found.
+}

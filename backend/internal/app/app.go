@@ -21,6 +21,7 @@ import (
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/exams"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/fees"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/notices"
+	"github.com/sakifboss/School_Management_System/backend/internal/modules/parentportal"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/staff"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/studentportal"
 	"github.com/sakifboss/School_Management_System/backend/internal/modules/students"
@@ -87,15 +88,12 @@ func NewRouter(o Options) http.Handler {
 	staffSvc = staff.NewService(pool, academicsSvc, authSvc, staff.WithStore(o.Store))
 	// Teachers only see students of their own sections (staff decides which).
 	// Sections a caller works with: staff from their duties, a student their
-	// own section (Student panel). The students service is resolved when
+	// own section (Student panel), a guardian their children's sections
+	// (Parents panel). The students service is resolved when
 	// the scope is asked, because it is built with this scope.
 	scope := studentportal.Scope{
-		Staff: staffSvc,
-		Students: func() interface {
-			MyEnrollment(ctx context.Context) (students.Enrollment, error)
-		} {
-			return studentsSvc
-		},
+		Staff:    staffSvc,
+		Students: func() studentportal.ScopeStudents { return studentsSvc },
 	}
 	studentsSvc = students.NewService(pool, academicsSvc, o.Store,
 		students.WithSectionScope(scope), students.WithAccounts(authSvc))
@@ -162,6 +160,10 @@ func NewRouter(o Options) http.Handler {
 	eventsHandler := events.NewHandler(eventsSvc)
 	activityHandler := activity.NewHandler(activitySvc)
 	studentPortalHandler := studentportal.NewHandler(studentPortalSvc)
+	// The Parents panel shows a linked child the same pages the Student panel builds.
+	parentPortalHandler := parentportal.NewHandler(parentportal.NewService(parentportal.Deps{
+		Students: studentsSvc, Pages: studentPortalSvc, Now: o.Clock,
+	}))
 
 	// authn verifies the access token and loads the caller's permissions.
 	authn := auth.Authenticate(o.Tokens, authSvc)
@@ -185,6 +187,7 @@ func NewRouter(o Options) http.Handler {
 			func(r chi.Router) { eventsHandler.Routes(r, authn) },
 			func(r chi.Router) { activityHandler.Routes(r, authn) },
 			func(r chi.Router) { studentPortalHandler.Routes(r, authn) },
+			func(r chi.Router) { parentPortalHandler.Routes(r, authn) },
 		},
 	})
 }

@@ -825,6 +825,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/guardians/{id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a Parents panel login for a guardian
+         * @description Permission: `students:write`. The login gets the `guardian` role (and
+         *     with it `portal:guardian`); its phone is the guardian's phone. One
+         *     login per guardian. Audited as `guardian.account_create`.
+         */
+        post: operations["createGuardianAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/enrollments/promote": {
         parameters: {
             query?: never;
@@ -2085,6 +2109,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parents panel "My profile" and "My children"
+         * @description Permission: `portal:guardian`. The logged-in guardian's own contact
+         *     details (no NID) and every child linked to them, by name, with this
+         *     year's class / section / roll (`enrollment`, null when not enrolled).
+         */
+        get: operations["getMyGuardianProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parents panel dashboard
+         * @description Permission: `portal:guardian`. The guardian, their children (for a
+         *     child switcher) and one child's day: the same block the Student panel
+         *     dashboard shows (today's attendance status, this month and this year,
+         *     today's classes and the next one, notices and upcoming events). The
+         *     notices are the ones the guardian may see: school-wide, guardian-only
+         *     and those of their children's classes and sections. `child` is null
+         *     when no child is linked.
+         */
+        get: operations["getParentDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's profile
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. Same shape as the Student panel "My profile" (no birth
+         *     registration number, documents or guardians' NID).
+         */
+        get: operations["getMyChild"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's attendance for one month
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. Same shape as the Student panel attendance. 404
+         *     `not_enrolled` when the child has no enrollment this year.
+         */
+        get: operations["getMyChildAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/routine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A linked child's class routine
+         * @description Permission: `portal:guardian`, and the child must be linked to the
+         *     guardian. Same shape as the Student panel routine. 404 `not_enrolled`
+         *     when the child has no enrollment this year.
+         */
+        get: operations["getMyChildRoutine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/teacher": {
         parameters: {
             query?: never;
@@ -2781,12 +2925,50 @@ export interface components {
             date: string;
             student: components["schemas"]["StudentPanelRef"];
             enrollment: components["schemas"]["StudentPanelEnrollment"] | null;
+            /**
+             * @description Today's attendance; null when not marked yet (or not enrolled)
+             * @enum {string|null}
+             */
+            today_status: "present" | "absent" | "late" | "leave" | null;
             attendance_month: components["schemas"]["StudentPanelSummary"];
             attendance_year: components["schemas"]["StudentPanelSummary"];
             today_classes: components["schemas"]["TimetableEntry"][];
             next_class: components["schemas"]["StudentPanelNextClass"] | null;
             notices: components["schemas"]["Notice"][];
             upcoming_events: components["schemas"]["Event"][];
+        };
+        ParentPanelGuardian: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+            full_name_bn: string;
+            phone: string;
+            email: string | null;
+            occupation: string;
+            address: string;
+        };
+        ParentPanelChild: components["schemas"]["StudentPanelRef"] & {
+            /** @enum {string} */
+            status: "active" | "transferred" | "graduated" | "dropped";
+            relation: string;
+            /** @description This guardian is the child's primary contact */
+            is_primary: boolean;
+            enrollment: components["schemas"]["StudentPanelEnrollment"] | null;
+        };
+        ParentPanelMe: components["schemas"]["ParentPanelGuardian"] & {
+            children: components["schemas"]["ParentPanelChild"][];
+        };
+        ParentPanelDashboard: {
+            /** Format: date */
+            date: string;
+            guardian: components["schemas"]["ParentPanelGuardian"];
+            children: components["schemas"]["ParentPanelChild"][];
+            /**
+             * Format: uuid
+             * @description The child shown
+             */
+            student_id: string | null;
+            child: components["schemas"]["StudentPanelDashboard"] | null;
         };
         Enrollment: {
             /** Format: uuid */
@@ -2832,6 +3014,8 @@ export interface components {
             occupation: string;
             nid: string;
             address: string;
+            /** @description The guardian has a Parents panel login */
+            has_login: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -5641,6 +5825,7 @@ export interface operations {
                      *           "occupation": "",
                      *           "nid": "",
                      *           "address": "",
+                     *           "has_login": false,
                      *           "created_at": "2026-10-05T10:00:00Z",
                      *           "updated_at": "2026-10-05T10:00:00Z",
                      *           "relation": "father",
@@ -6410,6 +6595,74 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Duplicate"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createGuardianAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "parent@dms.edu.bd",
+                 *       "password": "Parent@12345"
+                 *     }
+                 */
+                "application/json": components["schemas"]["StudentAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description The guardian (has_login is now true) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000201",
+                     *       "full_name": "Jamal Islam",
+                     *       "full_name_bn": "",
+                     *       "phone": "01711000101",
+                     *       "email": null,
+                     *       "occupation": "",
+                     *       "nid": "",
+                     *       "address": "",
+                     *       "has_login": true,
+                     *       "created_at": "2026-10-05T10:00:00Z",
+                     *       "updated_at": "2026-12-06T10:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Guardian"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The guardian already has a login, or the email is used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "account_exists",
+                     *         "message": "this guardian already has a login",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             422: components["responses"]["ValidationFailed"];
         };
     };
@@ -10118,6 +10371,7 @@ export interface operations {
                      *         "section_name": "A",
                      *         "roll": 1
                      *       },
+                     *       "today_status": "present",
                      *       "attendance_month": {
                      *         "from": "2026-03-01",
                      *         "to": "2026-03-15",
@@ -10206,6 +10460,544 @@ export interface operations {
                      *       "error": {
                      *         "code": "not_student",
                      *         "message": "your login is not linked to a student record",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyGuardianProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Me and my children */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000201",
+                     *       "full_name": "Jamal Islam",
+                     *       "full_name_bn": "",
+                     *       "phone": "01711000101",
+                     *       "email": "parent@dms.edu.bd",
+                     *       "occupation": "Businessman",
+                     *       "address": "Mirpur 10, Dhaka",
+                     *       "children": [
+                     *         {
+                     *           "id": "01927b00-0000-7000-8000-000000000001",
+                     *           "student_code": "20260001",
+                     *           "full_name": "Rafiq Islam",
+                     *           "full_name_bn": "রফিক ইসলাম",
+                     *           "has_photo": true,
+                     *           "status": "active",
+                     *           "relation": "father",
+                     *           "is_primary": true,
+                     *           "enrollment": {
+                     *             "id": "01927b00-0000-7000-8000-000000000101",
+                     *             "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *             "academic_year_name": "2026",
+                     *             "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *             "class_name": "Class 6",
+                     *             "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *             "section_name": "A",
+                     *             "roll": 1
+                     *           }
+                     *         },
+                     *         {
+                     *           "id": "01927b00-0000-7000-8000-000000000006",
+                     *           "student_code": "20260006",
+                     *           "full_name": "Sumaiya Islam",
+                     *           "full_name_bn": "সুমাইয়া ইসলাম",
+                     *           "has_photo": false,
+                     *           "status": "active",
+                     *           "relation": "father",
+                     *           "is_primary": true,
+                     *           "enrollment": {
+                     *             "id": "01927b00-0000-7000-8000-000000000106",
+                     *             "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *             "academic_year_name": "2026",
+                     *             "class_id": "01927a00-0000-7000-8000-000000000013",
+                     *             "class_name": "Class 9",
+                     *             "section_id": "01927a00-0000-7000-8000-000000000025",
+                     *             "section_name": "A",
+                     *             "roll": 1
+                     *           }
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ParentPanelMe"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description The login is not linked to a guardian */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_guardian",
+                     *         "message": "your login is not linked to a guardian record",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getParentDashboard: {
+        parameters: {
+            query?: {
+                /** @description Which child (default the first, by name). Must be one of the guardian's children. */
+                student_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2026-03-15",
+                     *       "guardian": {
+                     *         "id": "01927b00-0000-7000-8000-000000000201",
+                     *         "full_name": "Jamal Islam",
+                     *         "full_name_bn": "",
+                     *         "phone": "01711000101",
+                     *         "email": "parent@dms.edu.bd",
+                     *         "occupation": "Businessman",
+                     *         "address": "Mirpur 10",
+                     *         "Dhaka": null
+                     *       },
+                     *       "children": [
+                     *         {
+                     *           "id": "01927b00-0000-7000-8000-000000000001",
+                     *           "student_code": "20260001",
+                     *           "full_name": "Rafiq Islam",
+                     *           "full_name_bn": "রফিক ইসলাম",
+                     *           "has_photo": true,
+                     *           "status": "active",
+                     *           "relation": "father",
+                     *           "is_primary": true,
+                     *           "enrollment": {
+                     *             "id": "01927b00-0000-7000-8000-000000000101",
+                     *             "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *             "academic_year_name": "2026",
+                     *             "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *             "class_name": "Class 6",
+                     *             "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *             "section_name": "A",
+                     *             "roll": 1
+                     *           }
+                     *         },
+                     *         {
+                     *           "id": "01927b00-0000-7000-8000-000000000006",
+                     *           "student_code": "20260006",
+                     *           "full_name": "Sumaiya Islam",
+                     *           "full_name_bn": "সুমাইয়া ইসলাম",
+                     *           "has_photo": false,
+                     *           "status": "active",
+                     *           "relation": "father",
+                     *           "is_primary": true,
+                     *           "enrollment": {
+                     *             "id": "01927b00-0000-7000-8000-000000000106",
+                     *             "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *             "academic_year_name": "2026",
+                     *             "class_id": "01927a00-0000-7000-8000-000000000013",
+                     *             "class_name": "Class 9",
+                     *             "section_id": "01927a00-0000-7000-8000-000000000025",
+                     *             "section_name": "A",
+                     *             "roll": 1
+                     *           }
+                     *         }
+                     *       ],
+                     *       "student_id": "01927b00-0000-7000-8000-000000000001",
+                     *       "child": {
+                     *         "date": "2026-03-15",
+                     *         "student": {
+                     *           "id": "01927b00-0000-7000-8000-000000000001",
+                     *           "student_code": "20260001",
+                     *           "full_name": "Rafiq Islam",
+                     *           "full_name_bn": "রফিক ইসলাম",
+                     *           "has_photo": true
+                     *         },
+                     *         "enrollment": {
+                     *           "id": "01927b00-0000-7000-8000-000000000101",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "academic_year_name": "2026",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "roll": 1
+                     *         },
+                     *         "today_status": "late",
+                     *         "attendance_month": {
+                     *           "from": "2026-03-01",
+                     *           "to": "2026-03-15",
+                     *           "counts": {
+                     *             "present": 10,
+                     *             "absent": 1,
+                     *             "late": 1,
+                     *             "leave": 0,
+                     *             "marked": 12,
+                     *             "percentage": 91.67
+                     *           }
+                     *         },
+                     *         "attendance_year": {
+                     *           "from": "2026-01-01",
+                     *           "to": "2026-03-15",
+                     *           "counts": {
+                     *             "present": 50,
+                     *             "absent": 3,
+                     *             "late": 2,
+                     *             "leave": 1,
+                     *             "marked": 56,
+                     *             "percentage": 92.86
+                     *           }
+                     *         },
+                     *         "today_classes": [],
+                     *         "next_class": null,
+                     *         "notices": [],
+                     *         "upcoming_events": []
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ParentPanelDashboard"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children (or no such student) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "student_not_found",
+                     *         "message": "student not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description student_id is not a UUID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "student_id": "must be a UUID"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The child */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01927b00-0000-7000-8000-000000000001",
+                     *       "student_code": "20260001",
+                     *       "full_name": "Rafiq Islam",
+                     *       "full_name_bn": "রফিক ইসলাম",
+                     *       "has_photo": true,
+                     *       "date_of_birth": "2014-02-01",
+                     *       "gender": "male",
+                     *       "blood_group": "B+",
+                     *       "religion": "Islam",
+                     *       "phone": "",
+                     *       "email": null,
+                     *       "present_address": "Mirpur 10, Dhaka",
+                     *       "permanent_address": "",
+                     *       "admission_date": "2026-01-05",
+                     *       "status": "active",
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "enrollments": [
+                     *         {
+                     *           "id": "01927b00-0000-7000-8000-000000000101",
+                     *           "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *           "academic_year_name": "2026",
+                     *           "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *           "class_name": "Class 6",
+                     *           "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *           "section_name": "A",
+                     *           "roll": 1
+                     *         }
+                     *       ],
+                     *       "guardians": [
+                     *         {
+                     *           "full_name": "Jamal Islam",
+                     *           "full_name_bn": "",
+                     *           "relation": "father",
+                     *           "phone": "01711000101",
+                     *           "is_primary": true
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelProfile"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children (or no such student) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "student_not_found",
+                     *         "message": "student not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChildAttendance: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM (default this month) */
+                month?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "month": "2026-03",
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "days": [
+                     *         {
+                     *           "date": "2026-03-01",
+                     *           "status": "present",
+                     *           "remarks": ""
+                     *         },
+                     *         {
+                     *           "date": "2026-03-02",
+                     *           "status": "absent",
+                     *           "remarks": "Fever"
+                     *         }
+                     *       ],
+                     *       "summary": {
+                     *         "from": "2026-03-01",
+                     *         "to": "2026-03-15",
+                     *         "counts": {
+                     *           "present": 1,
+                     *           "absent": 1,
+                     *           "late": 0,
+                     *           "leave": 0,
+                     *           "marked": 2,
+                     *           "percentage": 50
+                     *         }
+                     *       },
+                     *       "year": {
+                     *         "from": "2026-01-01",
+                     *         "to": "2026-03-15",
+                     *         "counts": {
+                     *           "present": 50,
+                     *           "absent": 3,
+                     *           "late": 2,
+                     *           "leave": 1,
+                     *           "marked": 56,
+                     *           "percentage": 92.86
+                     *         }
+                     *       },
+                     *       "academic_year_name": "2026"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelAttendance"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children (or no such student) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "student_not_found",
+                     *         "message": "student not found",
+                     *         "details": {}
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description month is not YYYY-MM */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "validation_failed",
+                     *         "message": "some fields are invalid",
+                     *         "details": {
+                     *           "month": "must be YYYY-MM"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyChildRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2026-03-15",
+                     *       "today": "sun",
+                     *       "name": "Class 6 · A",
+                     *       "enrollment": {
+                     *         "id": "01927b00-0000-7000-8000-000000000101",
+                     *         "academic_year_id": "01927a00-0000-7000-8000-000000000001",
+                     *         "academic_year_name": "2026",
+                     *         "class_id": "01927a00-0000-7000-8000-000000000010",
+                     *         "class_name": "Class 6",
+                     *         "section_id": "01927a00-0000-7000-8000-000000000020",
+                     *         "section_name": "A",
+                     *         "roll": 1
+                     *       },
+                     *       "days": [
+                     *         "sat",
+                     *         "sun",
+                     *         "mon",
+                     *         "tue",
+                     *         "wed",
+                     *         "thu"
+                     *       ],
+                     *       "periods": [],
+                     *       "entries": [],
+                     *       "today_classes": [],
+                     *       "next_class": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudentPanelRoutine"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of your children (or no such student) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "student_not_found",
+                     *         "message": "student not found",
                      *         "details": {}
                      *       }
                      *     }

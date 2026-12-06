@@ -226,6 +226,7 @@ type guardianResponse struct {
 	Occupation string    `json:"occupation"`
 	NID        string    `json:"nid"`
 	Address    string    `json:"address"`
+	HasLogin   bool      `json:"has_login"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }
@@ -233,7 +234,7 @@ type guardianResponse struct {
 func toGuardianResponse(g Guardian) guardianResponse {
 	return guardianResponse{
 		ID: g.ID, FullName: g.FullName, FullNameBn: g.FullNameBn, Phone: g.Phone, Email: g.Email,
-		Occupation: g.Occupation, NID: g.NID, Address: g.Address, CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt,
+		Occupation: g.Occupation, NID: g.NID, Address: g.Address, HasLogin: g.UserID != nil, CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt,
 	}
 }
 

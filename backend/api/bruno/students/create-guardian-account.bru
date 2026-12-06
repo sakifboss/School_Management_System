@@ -1,0 +1,23 @@
+meta {
+  name: create-guardian-account
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/v1/guardians/{{guardianId}}/account
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {"email": "rahima@dms.edu.bd", "password": "Parent@12345"}
+}
+
+docs {
+  Office (students:write): give a guardian a Parents panel login (role "guardian"). 409 account_exists if they already have one; 409 email_taken if the email is used.
+}
