@@ -72,6 +72,8 @@ Adding permissions for a new module: write a migration that inserts into
 | Dhaka Model School (`dms`) | admin@dms.edu.bd | Admin@12345 | school_admin |
 | | teacher@dms.edu.bd | Teacher@12345 | teacher |
 | | accountant@dms.edu.bd | Accountant@12345 | accountant |
+| | student@dms.edu.bd | Student@12345 | student (Rafiq Islam, 6-A) |
+| | parent@dms.edu.bd | Parent@12345 | guardian (Jamal Islam: Rafiq 6-A, Sumaiya 9-A) |
 | Chattogram Ideal School (`cis`) | admin@cis.edu.bd | Admin@12345 | school_admin |
 
 ## Config

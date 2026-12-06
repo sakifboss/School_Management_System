@@ -12,6 +12,8 @@ const CODES = [
   'already_enrolled',
   'section_not_assigned',
   'import_failed',
+  'account_exists',
+  'email_taken',
 ] as const
 
 /** bn/en messages for the students API's error codes (openapi.yaml). */

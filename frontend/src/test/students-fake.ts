@@ -32,6 +32,8 @@ export function fakeStudentsApi() {
     enrollments: [] as Enrollment[],
     guardians: [] as Guardian[],
     links: [] as { student_id: string; guardian_id: string; relation: string; is_primary: boolean }[],
+    /** Emails already used by a login (POST /guardians/{id}/account answers 409 email_taken). */
+    takenEmails: ['admin@dms.edu.bd'] as string[],
     docs: new Map<string, Doc[]>(),
     calls: [] as string[],
     /** Sections the caller may see; null = all (sections:all). */
@@ -266,6 +268,17 @@ export function fakeStudentsApi() {
           }
         })
       return HttpResponse.json({ ...g, students })
+    }),
+    // Parents panel login: once per guardian; emails are unique across logins.
+    http.post(apiUrl('/api/v1/guardians/:id/account'), async ({ request, params }) => {
+      const g = db.guardians.find((x) => x.id === params.id)
+      if (!g) return apiError(404, 'guardian_not_found')
+      if (g.has_login) return apiError(409, 'account_exists')
+      const body = (await request.json()) as { email: string; password: string }
+      if (db.takenEmails.includes(body.email)) return apiError(409, 'email_taken')
+      db.takenEmails.push(body.email)
+      g.has_login = true
+      return HttpResponse.json(g, { status: 201 })
     }),
     http.post(apiUrl('/api/v1/students/:id/guardians'), async ({ request, params }) => {
       const b = (await request.json()) as {

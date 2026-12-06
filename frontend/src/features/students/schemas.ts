@@ -8,6 +8,13 @@ import type { GuardianInput, StudentInput } from './api'
 export const GENDERS = ['male', 'female', 'other'] as const
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
 export const STUDENT_STATUSES = ['active', 'transferred', 'graduated', 'dropped'] as const
+/** A Parents panel login for a guardian (POST /guardians/{id}/account). */
+export const accountSchema = z.object({
+  email: z.string().trim().min(1, 'validation.required').email('validation.email').max(254),
+  password: z.string().min(8, 'validation.passwordMin').max(72, 'validation.passwordMax'),
+})
+export type AccountValues = z.infer<typeof accountSchema>
+
 export const RELATIONS = [
   'father',
   'mother',

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Phone, Plus, Star, Trash2 } from 'lucide-react'
+import { KeyRound, Phone, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch, type FieldErrors } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +28,7 @@ import {
 } from '../api'
 import { useStudentsError } from '../errors'
 import { emptyGuardian, RELATIONS, toGuardianInput, type GuardianValues } from '../schemas'
+import { GuardianAccountDialog } from './guardian-account-dialog'
 import { GuardianFields } from './guardian-fields'
 import { GuardianPicker } from './guardian-picker'
 
@@ -40,6 +41,7 @@ export function GuardiansTab({ student }: { student: StudentProfile }) {
   const errs = useStudentsError()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<LinkedGuardian | null>(null)
+  const [login, setLogin] = useState<LinkedGuardian | null>(null)
 
   return (
     <section className="space-y-4">
@@ -61,6 +63,7 @@ export function GuardiansTab({ student }: { student: StudentProfile }) {
                   <h3 className="font-medium">{g.full_name}</h3>
                   <Badge variant="outline">{t(`students.relation.${g.relation as (typeof RELATIONS)[number]}`)}</Badge>
                   {g.is_primary && <Badge>{t('students.profile.primary')}</Badge>}
+                  {g.has_login && <Badge variant="secondary">{t('students.profile.hasLogin')}</Badge>}
                 </div>
                 {g.full_name_bn && (
                   <p className="text-sm text-muted-foreground" lang="bn">
@@ -92,6 +95,17 @@ export function GuardiansTab({ student }: { student: StudentProfile }) {
                         {t('students.profile.makePrimary')}
                       </Button>
                     )}
+                    {!g.has_login && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setLogin(g)}
+                        aria-label={`${t('students.profile.createLogin')}: ${g.full_name}`}
+                      >
+                        <KeyRound className="size-4" aria-hidden />
+                        {t('students.profile.createLogin')}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
@@ -111,6 +125,14 @@ export function GuardiansTab({ student }: { student: StudentProfile }) {
       </ul>
 
       <LinkGuardianDialog open={adding} onOpenChange={setAdding} studentId={student.id} />
+      {login && (
+        <GuardianAccountDialog
+          open
+          onOpenChange={(o) => !o && setLogin(null)}
+          studentId={student.id}
+          guardian={login}
+        />
+      )}
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}

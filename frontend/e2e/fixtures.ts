@@ -1339,3 +1339,167 @@ export const test = base.extend<{ noConsoleErrors: void }>({
 })
 
 export { expect }
+
+/**
+ * Parents panel API for e2e: guardian Jamal with Rafiq (6-A, has a photo)
+ * and Sumaiya (9-A). Any other child id gets 404 like the real API.
+ */
+export async function mockParentApi(page: Page) {
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const year = '00000000-0000-4000-8000-0000000000a1'
+  const ids = { rafiq: '00000000-0000-4000-8000-0000000000f1', sumaiya: '00000000-0000-4000-8000-0000000000f2' }
+  const enrollment = (n: number, cls: string, roll: number) => ({
+    id: `00000000-0000-4000-8000-00000000010${n}`,
+    academic_year_id: year,
+    academic_year_name: '2026',
+    class_id: `00000000-0000-4000-8000-00000000020${n}`,
+    class_name: cls,
+    section_id: `00000000-0000-4000-8000-00000000030${n}`,
+    section_name: 'A',
+    roll,
+  })
+  const e = { [ids.rafiq]: enrollment(1, 'Class 6', 1), [ids.sumaiya]: enrollment(2, 'Class 9', 3) }
+  const kid = (id: string, code: string, name: string, photo: boolean) => ({
+    id,
+    student_code: code,
+    full_name: name,
+    full_name_bn: '',
+    has_photo: photo,
+    status: 'active',
+    relation: 'father',
+    is_primary: true,
+    enrollment: e[id],
+  })
+  const children = [
+    kid(ids.rafiq, '20260001', 'Rafiq Islam', true),
+    kid(ids.sumaiya, '20260006', 'Sumaiya Islam', false),
+  ]
+  const guardian = {
+    id: '00000000-0000-4000-8000-0000000000e9',
+    full_name: 'Jamal Islam',
+    full_name_bn: '',
+    phone: '01711000101',
+    email: 'parent@dms.edu.bd',
+    occupation: 'Businessman',
+    address: 'Mirpur 10, Dhaka',
+  }
+  const period = {
+    id: '00000000-0000-4000-8000-000000000401',
+    name: '3rd period',
+    start_time: '11:30',
+    end_time: '12:15',
+    is_break: false,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  }
+  const entry = (id: string, subject: string) => ({
+    id: `00000000-0000-4000-8000-0000000005${id === ids.rafiq ? '01' : '02'}`,
+    academic_year_id: year,
+    day: 'sun',
+    period_id: period.id,
+    period_name: period.name,
+    start_time: period.start_time,
+    end_time: period.end_time,
+    class_id: e[id]!.class_id,
+    class_name: e[id]!.class_name,
+    section_id: e[id]!.section_id,
+    section_name: 'A',
+    subject_id: '00000000-0000-4000-8000-000000000601',
+    subject_code: '109',
+    subject_name: subject,
+    staff_id: '00000000-0000-4000-8000-0000000000e1',
+    staff_name: 'Karim Hossain',
+    room_id: null,
+    room_name: '',
+  })
+  const subjectOf = (id: string) => (id === ids.rafiq ? 'Mathematics' : 'Physics')
+  const counts = (present: number, absent: number, pct: number) => ({
+    present,
+    absent,
+    late: 0,
+    leave: 0,
+    marked: present + absent,
+    percentage: pct,
+  })
+  const dashboard = (id: string) => {
+    const c = children.find((k) => k.id === id)!
+    return {
+      date: '2026-03-15',
+      student: { id, student_code: c.student_code, full_name: c.full_name, full_name_bn: '', has_photo: c.has_photo },
+      enrollment: e[id],
+      today_status: id === ids.rafiq ? 'present' : 'absent',
+      attendance_month: {
+        from: '2026-03-01',
+        to: '2026-03-15',
+        counts: id === ids.rafiq ? counts(11, 1, 91.67) : counts(9, 3, 75),
+      },
+      attendance_year: { from: '2026-01-01', to: '2026-03-15', counts: counts(50, 4, 92.59) },
+      today_classes: [entry(id, subjectOf(id))],
+      next_class: { date: '2026-03-15', entry: entry(id, subjectOf(id)) },
+      notices: [],
+      upcoming_events: [],
+    }
+  }
+  const attendance = (id: string, month: string) => ({
+    month,
+    enrollment: e[id],
+    days:
+      month === '2026-03'
+        ? [
+            { date: '2026-03-01', status: 'present', remarks: '' },
+            { date: '2026-03-02', status: 'absent', remarks: 'Fever' },
+          ]
+        : [],
+    summary:
+      month === '2026-03'
+        ? { from: '2026-03-01', to: '2026-03-15', counts: counts(1, 1, 50) }
+        : { from: null, to: null, counts: { ...counts(0, 0, 0), percentage: null } },
+    year: { from: '2026-01-01', to: '2026-03-15', counts: counts(50, 4, 92.59) },
+    academic_year_name: '2026',
+  })
+  const notFound = json(404, { error: { code: 'student_not_found', message: 'student not found', details: {} } })
+  const mine = (id: string) => children.some((c) => c.id === id)
+
+  await page.route('**/api/v1/**', async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname
+    if (path === '/api/v1/parent/me') return route.fulfill(json(200, { ...guardian, children }))
+    if (path === '/api/v1/parent/dashboard') {
+      const id = url.searchParams.get('student_id') ?? ids.rafiq
+      if (!mine(id)) return route.fulfill(notFound)
+      return route.fulfill(json(200, { date: '2026-03-15', guardian, children, student_id: id, child: dashboard(id) }))
+    }
+    let m = /^\/api\/v1\/parent\/children\/([^/]+)\/attendance$/.exec(path)
+    if (m)
+      return route.fulfill(
+        mine(m[1]!) ? json(200, attendance(m[1]!, url.searchParams.get('month') ?? '2026-03')) : notFound,
+      )
+    m = /^\/api\/v1\/parent\/children\/([^/]+)\/routine$/.exec(path)
+    if (m) {
+      const id = m[1]!
+      if (!mine(id)) return route.fulfill(notFound)
+      return route.fulfill(
+        json(200, {
+          date: '2026-03-15',
+          today: 'sun',
+          name: `${e[id]!.class_name} · A`,
+          enrollment: e[id],
+          days: ['sat', 'sun', 'mon', 'tue', 'wed', 'thu'],
+          periods: [period],
+          entries: [entry(id, subjectOf(id))],
+          today_classes: [entry(id, subjectOf(id))],
+          next_class: { date: '2026-03-15', entry: entry(id, subjectOf(id)) },
+        }),
+      )
+    }
+    m = /^\/api\/v1\/students\/([^/]+)\/photo$/.exec(path)
+    if (m)
+      return route.fulfill(m[1] === ids.rafiq ? { status: 200, contentType: 'image/png', body: PNG_1PX } : notFound)
+    return route.fallback()
+  })
+  return { ids }
+}

@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { initials } from '@/lib/format/initials'
-import { isPortalOnly } from '@/lib/auth/permissions'
+import { hasPermission, isPortalOnly } from '@/lib/auth/permissions'
 
 import { useLogout, useMe } from '../api'
 
@@ -24,6 +24,7 @@ export function UserMenu() {
   const { data: me } = useMe()
   const logout = useLogout()
   if (!me) return null
+  const portal = isPortalOnly(me)
 
   return (
     <DropdownMenu>
@@ -41,7 +42,7 @@ export function UserMenu() {
           {me.school && <p className="truncate text-xs text-muted-foreground">{me.school.name}</p>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {!isPortalOnly(me) && (
+        {!portal && (
           <DropdownMenuItem asChild>
             <Link to="/profile">
               <UserRound className="size-4" aria-hidden />
@@ -49,8 +50,17 @@ export function UserMenu() {
             </Link>
           </DropdownMenuItem>
         )}
+        {hasPermission(me, 'portal:guardian') && (
+          <DropdownMenuItem asChild>
+            <Link to="/portal/profile">
+              <UserRound className="size-4" aria-hidden />
+              {t('profile.title')}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
-          <Link to="/account/password">
+          {/* Portal users stay in the portal layout. */}
+          <Link to={portal ? '/portal/password' : '/account/password'}>
             <KeyRound className="size-4" aria-hidden />
             {t('auth.changeTitle')}
           </Link>

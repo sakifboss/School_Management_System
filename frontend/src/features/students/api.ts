@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
+import { toDataUrl } from '@/lib/api/data-url'
 import { unwrap } from '@/lib/api/errors'
 import type { components, paths } from '@/lib/api/schema'
 import { saveResponse } from '@/lib/api/download'
@@ -29,6 +30,46 @@ export const studentKeys = {
   list: (params: StudentListParams) => [...studentKeys.lists(), params] as const,
   detail: (id: string) => [...studentKeys.all, 'detail', id] as const,
   guardianSearch: (q: string) => [...studentKeys.all, 'guardians', q] as const,
+  photo: (id: string) => [...studentKeys.all, 'photo', id] as const,
+}
+
+export type AccountInput = NonNullable<
+  paths['/api/v1/guardians/{id}/account']['post']['requestBody']
+>['content']['application/json']
+
+/**
+ * A student photo as a data: URL. GET /students/{id}/photo needs the Bearer
+ * token, so an <img src> can't point at the API directly. The API answers
+ * the office (in scope), the student themself and their guardians.
+ */
+export function studentPhotoQuery(id: string) {
+  return queryOptions({
+    queryKey: studentKeys.photo(id),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/students/{id}/photo', {
+        params: { path: { id } },
+        parseAs: 'blob',
+      })
+      unwrap({ data, error, response })
+      return toDataUrl(data as Blob)
+    },
+    staleTime: 5 * 60_000, // the API caches it for 5 minutes too
+    retry: false,
+  })
+}
+
+/** Office: give a guardian a Parents panel login; the student's guardian cards show it. */
+export function useCreateGuardianAccount(studentId: string, guardianId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: AccountInput) =>
+      unwrap(await api.POST('/api/v1/guardians/{id}/account', { params: { path: { id: guardianId } }, body })),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: studentKeys.detail(studentId) }),
+        qc.invalidateQueries({ queryKey: [...studentKeys.all, 'guardian', guardianId] }),
+      ]),
+  })
 }
 
 // ---------------------------------------------------------------- queries

@@ -24,6 +24,26 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // React, react-dom and scheduler always share one chunk. Left to
+          // itself rolldown sometimes put a copy of React in two chunks
+          // (with the Parents panel routes); hooks from one copy then ran
+          // under the other's renderer and every page crashed
+          // ("Cannot read properties of null (reading 'useRef')").
+          groups: [
+            {
+              name: 'react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
