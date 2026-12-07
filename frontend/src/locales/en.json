@@ -30,7 +30,8 @@
     "myStudents": "My students",
     "examsResults": "Exams & results",
     "settings": "Settings",
-    "myChildren": "My children"
+    "myChildren": "My children",
+    "emergency": "Emergency contacts"
   },
   "theme": {
     "label": "Theme",
@@ -238,7 +239,9 @@
     "rollRange": "Enter a roll from 1 to 9999.",
     "needGuardian": "Add at least one guardian.",
     "duplicateGuardianPhone": "Two guardians can't have the same phone.",
-    "endNotBeforeStart": "The end date can’t be before the start date."
+    "endNotBeforeStart": "The end date can’t be before the start date.",
+    "phoneNumber": "Enter a phone number: 3 to 15 digits (spaces, dashes and a leading + are fine).",
+    "maxChars": "Use at most {{max}} characters."
   },
   "academics": {
     "title": "Academic settings",
@@ -1442,7 +1445,8 @@
       "invoice": "Invoices",
       "payment": "Payments",
       "notice": "Notices",
-      "event": "Events"
+      "event": "Events",
+      "emergency_contact": "Emergency contacts"
     },
     "actions": {
       "student_admit": "admitted a student",
@@ -1468,7 +1472,11 @@
       "event_create": "added an event",
       "event_update": "changed an event",
       "event_delete": "deleted an event",
-      "other": "did {{action}}"
+      "other": "did {{action}}",
+      "emergency_contact_create": "added an emergency number",
+      "emergency_contact_update": "changed an emergency number",
+      "emergency_contact_delete": "removed an emergency number",
+      "emergency_contact_reorder": "reordered the emergency numbers"
     }
   },
   "profile": {
@@ -1577,6 +1585,50 @@
     "noChildren": {
       "title": "No children linked yet",
       "hint": "Ask the school office to link your child to your account."
+    }
+  },
+  "emergency": {
+    "button": "Emergency",
+    "open": "Emergency numbers",
+    "title": "Emergency numbers",
+    "hint": "Tap a number to call. In danger, call 999 first.",
+    "national": "National numbers",
+    "school": "School numbers",
+    "nationalHint": "Built in for every school; free and open 24 hours.",
+    "noSchoolNumbers": "The school hasn't added its own numbers yet.",
+    "callLabel": "Call {{name}}: {{phone}}",
+    "seeAll": "See all",
+    "pageTitle": "Emergency contacts",
+    "pageHint": "The school's own numbers, shown on every panel in this order. Check each number before saving.",
+    "add": "Add number",
+    "edit": "Edit number",
+    "name": "Name",
+    "nameBn": "Name in Bangla",
+    "phone": "Phone",
+    "phoneHint": "For example 999, 02-9555555 or 01711-000000.",
+    "category": "Type",
+    "notes": "Notes",
+    "notesHint": "For example opening hours or a desk to ask for.",
+    "order": "Order",
+    "moveUp": "Move up: {{name}}",
+    "moveDown": "Move down: {{name}}",
+    "emptyTitle": "No school numbers yet",
+    "emptyHint": "Add the office, the principal, the nearest thana, hospital and fire station.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteHint": "It disappears from every panel.",
+    "categories": {
+      "school": "School",
+      "police": "Police",
+      "fire": "Fire service",
+      "hospital": "Hospital",
+      "ambulance": "Ambulance",
+      "helpline": "Helpline",
+      "emergency": "Emergency",
+      "other": "Other"
+    },
+    "errors": {
+      "tooMany": "A school can have at most 50 emergency numbers.",
+      "notFound": "This number was already removed."
     }
   }
 }

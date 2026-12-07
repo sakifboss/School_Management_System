@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { EmptyState } from '@/components/common/empty-state'
 import { isParentPanel } from '@/components/layout/nav'
+import { EmergencyCard } from '@/features/emergency/components/emergency-card'
 import { parentDashboardQuery } from '@/features/parent/api'
 import { ParentDashboardView } from '@/features/parent/components/parent-dashboard'
 import { studentSearch } from '@/features/parent/search'
@@ -23,11 +24,17 @@ export const Route = createFileRoute('/_portal/portal/')({
 function PortalHome() {
   const { t } = useTranslation()
   const { me } = Route.useRouteContext()
-  if (isParentPanel(me)) return <ParentDashboardView />
   return (
-    <>
-      <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
-      <EmptyState icon={House} title={t('portal.emptyTitle')} description={t('portal.emptyHint')} />
-    </>
+    <div className="space-y-6">
+      {isParentPanel(me) ? (
+        <ParentDashboardView />
+      ) : (
+        <>
+          <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
+          <EmptyState icon={House} title={t('portal.emptyTitle')} description={t('portal.emptyHint')} />
+        </>
+      )}
+      <EmergencyCard />
+    </div>
   )
 }

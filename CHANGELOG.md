@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ## [Unreleased]
 
+### Added — WEB Emergency contacts (every panel)
+- Topbar "Emergency" button on every panel (icon only on phones) opens a sheet: the school's numbers in the office's order, then the national numbers (999, 1098, 109). Every number is a `tel:` link, so one tap calls on a phone.
+- Dashboard card on the office dashboard and the Parents / Students portal home: the first school numbers plus 999, with "See all".
+- Admin page `/emergency-contacts` (`emergency:write`, menu "Emergency contacts"): add, edit and delete numbers (name, Bangla name, phone, type, notes; API errors on the fields), move up / down buttons to set the order (keyboard friendly), the national numbers shown read only.
+- Activity log wording for add, edit, delete and reorder. Bangla and English text; Bangla digits in Bangla.
+- Tests: component tests against an in-memory emergency API fake; a Playwright test (add, reorder, call link in the sheet; student portal at 360px without horizontal scroll).
+
 ### Added — Emergency contacts (API)
 - `GET /emergency-contacts` for every role (`emergency:read`): the built-in country-wide numbers (999 national emergency, 1098 child helpline, 109 violence against women and children helpline) and the school's own numbers in the office's order.
 - Office (`emergency:write`, admin): `POST /emergency-contacts`, `PUT/DELETE /emergency-contacts/{id}`, `PUT /emergency-contacts/order`. Name, Bangla name, phone (3–15 digits), category (school, police, fire, hospital, ambulance, helpline, ...), notes; at most 50 per school; every change audited.

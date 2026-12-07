@@ -1503,3 +1503,93 @@ export async function mockParentApi(page: Page) {
   })
   return { ids }
 }
+
+/**
+ * Emergency contacts API: the three national numbers and the school's own
+ * list (starting with the office), with add / delete / reorder.
+ */
+export async function mockEmergencyApi(page: Page) {
+  let n = 0
+  const id = () => `00000000-0000-4000-8000-0000000e${String(++n).padStart(4, '0')}`
+  const json = (status: number, body: unknown) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  })
+  const national = [
+    {
+      name: 'National Emergency Service (police, fire, ambulance)',
+      name_bn: 'জাতীয় জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)',
+      phone: '999',
+      category: 'emergency',
+      notes: 'Free, 24 hours',
+    },
+    {
+      name: 'Child Helpline',
+      name_bn: 'চাইল্ড হেল্পলাইন',
+      phone: '1098',
+      category: 'helpline',
+      notes: 'Free, 24 hours',
+    },
+    {
+      name: 'Helpline for violence against women and children',
+      name_bn: 'নারী ও শিশু নির্যাতন প্রতিরোধ হেল্পলাইন',
+      phone: '109',
+      category: 'helpline',
+      notes: 'Free, 24 hours',
+    },
+  ]
+  type Contact = {
+    id: string
+    name: string
+    name_bn: string
+    phone: string
+    category: string
+    notes: string
+    sort_order: number
+  }
+  const row = (b: Partial<Contact> & { name: string; phone: string }, order: number) => ({
+    id: id(),
+    name_bn: '',
+    category: 'other',
+    notes: '',
+    ...b,
+    sort_order: order,
+    created_at: '2026-03-01T04:00:00Z',
+    updated_at: '2026-03-01T04:00:00Z',
+  })
+  const db = {
+    school: [row({ name: 'School office', name_bn: 'স্কুল অফিস', phone: '+8801700000001', category: 'school' }, 0)],
+    posts: [] as unknown[],
+  }
+  const renumber = () => db.school.forEach((c, i) => (c.sort_order = i))
+
+  await page.route('**/api/v1/emergency-contacts**', async (route) => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    const method = req.method()
+    if (path === '/api/v1/emergency-contacts' && method === 'GET')
+      return route.fulfill(json(200, { national, school: db.school }))
+    if (path === '/api/v1/emergency-contacts' && method === 'POST') {
+      const b = req.postDataJSON() as Contact
+      db.posts.push(b)
+      const c = row(b, db.school.length)
+      db.school.push(c)
+      return route.fulfill(json(201, c))
+    }
+    if (path === '/api/v1/emergency-contacts/order' && method === 'PUT') {
+      const { ids } = req.postDataJSON() as { ids: string[] }
+      db.school = ids.map((i) => db.school.find((c) => c.id === i)!)
+      renumber()
+      return route.fulfill(json(200, { data: db.school }))
+    }
+    const target = db.school.find((c) => path === `/api/v1/emergency-contacts/${c.id}`)
+    if (target && method === 'DELETE') {
+      db.school.splice(db.school.indexOf(target), 1)
+      renumber()
+      return route.fulfill({ status: 204 })
+    }
+    return route.fallback()
+  })
+  return { db }
+}
