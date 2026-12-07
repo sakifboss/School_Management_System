@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActivityList } from '@/features/activity/components/activity-bits'
 import { useMe } from '@/features/auth/api'
+import { EmergencyCard } from '@/features/emergency/components/emergency-card'
 import { noticesQuery } from '@/features/notices/api'
 import { NoticeList } from '@/features/notices/components/notice-bits'
 import { hasPermission } from '@/lib/auth/permissions'
@@ -75,6 +76,10 @@ export function DashboardPage() {
       {kind === 'none' && (
         <EmptyState icon={LayoutDashboard} title={t('dashboard.emptyTitle')} description={t('dashboard.emptyHint')} />
       )}
+      {/* Every role's dashboard ends with the emergency numbers (hidden without emergency:read). */}
+      <div className="mt-8 max-w-2xl">
+        <EmergencyCard />
+      </div>
     </>
   )
 }

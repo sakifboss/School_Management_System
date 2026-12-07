@@ -25,6 +25,10 @@ export const KNOWN_ACTIONS = [
   'event_create',
   'event_update',
   'event_delete',
+  'emergency_contact_create',
+  'emergency_contact_update',
+  'emergency_contact_delete',
+  'emergency_contact_reorder',
 ] as const
 export type ActionKey = (typeof KNOWN_ACTIONS)[number]
 
@@ -41,7 +45,7 @@ export function actionKey(item: Pick<ActivityItem, 'action' | 'entity'>): Action
 
 /** What the change was about: a title, a name or a number from the details. */
 export function subjectOf(item: Pick<ActivityItem, 'details'>): string | null {
-  for (const k of ['title', 'full_name', 'receipt_no', 'invoice_no', 'email', 'period', 'date'] as const) {
+  for (const k of ['title', 'full_name', 'name', 'receipt_no', 'invoice_no', 'email', 'period', 'date'] as const) {
     const v = item.details[k]
     if (typeof v === 'string' && v !== '') return v
   }

@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   School,
   Settings,
+  Siren,
   UserRound,
   Wallet,
   GraduationCap,
@@ -51,6 +52,7 @@ export const appNav: NavItem[] = [
   { to: '/calendar', labelKey: 'nav.calendar', icon: CalendarRange, permission: 'events:read' },
   { to: '/notices', labelKey: 'nav.notices', icon: Megaphone, permission: 'notices:read' },
   { to: '/academics', labelKey: 'nav.academics', icon: GraduationCap, permission: 'academics:read' },
+  { to: '/emergency-contacts', labelKey: 'nav.emergency', icon: Siren, permission: 'emergency:write' },
   { to: '/activity', labelKey: 'nav.activity', icon: History, permission: 'audit:read' },
 ]
 
