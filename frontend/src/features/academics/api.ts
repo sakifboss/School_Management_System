@@ -18,7 +18,7 @@ export type ClassSubjectsInput = components['schemas']['ClassSubjectsRequest']
 // A school has a handful of years and classes: load them all in one page.
 const ALL = { page: 1, page_size: 100 }
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const academicsKeys = {
   all: ['academics'] as const,
   years: () => [...academicsKeys.all, 'years'] as const,

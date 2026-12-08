@@ -11,7 +11,7 @@ type Props = {
   onRetry?: () => void
 }
 
-/** Shown when loading failed (CLAUDE.md rule 5: error state with retry). */
+/** Shown when loading failed (sakib.md rule 5: error state with retry). */
 export function ErrorState({ title, description, onRetry }: Props) {
   const { t } = useTranslation()
 

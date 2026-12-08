@@ -12,7 +12,7 @@ type Props = {
 }
 
 /**
- * Shows its children only to users with the permission (CLAUDE.md rule 4):
+ * Shows its children only to users with the permission (sakib.md rule 4):
  *
  *   <Can permission="students:write"><Button>Add student</Button></Can>
  *

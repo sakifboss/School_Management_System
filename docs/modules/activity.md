@@ -3,7 +3,7 @@
 "Who did what, when": the read side of the audit log, for the admin dashboard's Recent activities and the
 activity log page. Code: `backend/internal/modules/activity/`.
 
-The module owns no table. The rows are written by `platform/audit` inside each module's own transaction (CLAUDE.md
+The module owns no table. The rows are written by `platform/audit` inside each module's own transaction (sakib.md
 rule 7); this module only reads `audit_logs`. Actor names come from the auth module (`UserNames`), not from a join
 on `users`.
 

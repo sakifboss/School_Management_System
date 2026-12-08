@@ -12,7 +12,7 @@ import { meQueryOptions, type Me } from './api'
 let probed = false
 
 /**
- * Who is signed in, for the root route's beforeLoad (CLAUDE.md rule 4).
+ * Who is signed in, for the root route's beforeLoad (sakib.md rule 4).
  * Returns null when signed out. /me is cached in TanStack Query, so running
  * this on every navigation costs nothing after the first time.
  */

@@ -18,7 +18,7 @@ type Props = {
 } & Omit<ComponentProps<'input'>, 'id' | 'name' | 'onChange' | 'onBlur' | 'ref'>
 
 /**
- * A labelled input wired to React Hook Form (CLAUDE.md rules 6 and 8): the
+ * A labelled input wired to React Hook Form (sakib.md rules 6 and 8): the
  * label is linked to the input, the error is announced (role="alert") and
  * tied to the input with aria-describedby. Error messages may be i18n keys
  * (from the Zod schemas) or plain text (from the API); keys are translated.

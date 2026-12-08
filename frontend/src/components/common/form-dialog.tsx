@@ -32,7 +32,7 @@ type Props = {
 
 /**
  * A create / edit dialog around a form. Radix moves focus into the dialog,
- * traps it there and returns it on close (CLAUDE.md rule 8); while saving,
+ * traps it there and returns it on close (sakib.md rule 8); while saving,
  * the dialog can't be closed and the buttons are disabled (rule 6).
  */
 export function FormDialog({

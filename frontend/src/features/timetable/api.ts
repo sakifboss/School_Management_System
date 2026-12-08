@@ -25,7 +25,7 @@ export function conflictsOf(err: unknown): Conflict[] {
   return Array.isArray(list) ? (list as Conflict[]) : []
 }
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const timetableKeys = {
   all: ['timetable'] as const,
   periods: () => [...timetableKeys.all, 'periods'] as const,

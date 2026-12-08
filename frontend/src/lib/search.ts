@@ -4,7 +4,7 @@ export const PAGE_SIZES = [10, 20, 50, 100] as const
 export const DEFAULT_PAGE_SIZE = 20
 
 /**
- * URL search params shared by every list page (CLAUDE.md rule 5): the page,
+ * URL search params shared by every list page (sakib.md rule 5): the page,
  * page size and search box live in the URL, so reload / back / a shared
  * link shows the same list. Use it in a route:
  *

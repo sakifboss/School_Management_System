@@ -10,7 +10,7 @@ export type NoticeInput = components['schemas']['NoticeRequest']
 export type NoticeAttachment = components['schemas']['NoticeAttachment']
 export type NoticeListParams = NonNullable<paths['/api/v1/notices']['get']['parameters']['query']>
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const noticeKeys = {
   all: ['notices'] as const,
   lists: () => [...noticeKeys.all, 'list'] as const,

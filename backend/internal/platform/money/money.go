@@ -1,5 +1,5 @@
 // Package money formats amounts stored as integer poisha (1 BDT = 100
-// poisha). Money is never a float anywhere in the system (CLAUDE.md rule 6);
+// poisha). Money is never a float anywhere in the system (sakib.md rule 6);
 // this package only turns integers into text for receipts and reports.
 package money
 

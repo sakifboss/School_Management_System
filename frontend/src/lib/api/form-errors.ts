@@ -16,7 +16,7 @@ type Options = {
 }
 
 /**
- * Puts a failed request's errors on the form (CLAUDE.md rule 6):
+ * Puts a failed request's errors on the form (sakib.md rule 6):
  *  - error.details {"email": "..."} -> that field's error;
  *  - known error codes -> the message you map them to (shown on the form);
  *  - anything else -> `fallback` on the form.

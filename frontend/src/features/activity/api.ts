@@ -23,7 +23,7 @@ export const ENTITIES = [
   'event',
 ] as const satisfies readonly ActivityEntity[]
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). Read-only: nothing here invalidates. */
+/** Query keys: [module, entity, params] (sakib.md rule 1). Read-only: nothing here invalidates. */
 export const activityKeys = {
   all: ['activity'] as const,
   list: (params: ActivityListParams) => [...activityKeys.all, 'list', params] as const,

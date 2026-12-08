@@ -77,7 +77,7 @@ CREATE INDEX idx_student_guardians_school ON student_guardians (school_id);
 CREATE TRIGGER trg_student_guardians_updated_at BEFORE UPDATE ON student_guardians
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- The only link between a student and a class (CLAUDE.md rule 5).
+-- The only link between a student and a class (sakib.md rule 5).
 -- Attendance, results and fees reference enrollments.id.
 CREATE TABLE enrollments (
     id                uuid PRIMARY KEY,

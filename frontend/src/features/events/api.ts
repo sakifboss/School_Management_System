@@ -9,7 +9,7 @@ export type EventInput = components['schemas']['EventRequest']
 export type EventCategory = components['schemas']['EventCategory']
 export type EventListParams = paths['/api/v1/events']['get']['parameters']['query']
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const eventKeys = {
   all: ['events'] as const,
   lists: () => [...eventKeys.all, 'list'] as const,

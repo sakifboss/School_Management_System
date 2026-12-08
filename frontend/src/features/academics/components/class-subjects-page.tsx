@@ -23,7 +23,7 @@ import { useAcademicsError } from '../errors'
  * "O" (or click "Optional") for a class's 4th / optional subject. Changes are
  * collected and saved together, one PUT per changed class.
  *
- * Keyboard (CLAUDE.md rule 8): the grid is ONE tab stop; arrow keys move
+ * Keyboard (sakib.md rule 8): the grid is ONE tab stop; arrow keys move
  * between cells, Home/End jump to the row ends, Space ticks, O = optional.
  */
 export function ClassSubjectsPage() {

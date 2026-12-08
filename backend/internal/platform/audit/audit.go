@@ -1,4 +1,4 @@
-// Package audit writes rows to audit_logs (CLAUDE.md rule 7).
+// Package audit writes rows to audit_logs (sakib.md rule 7).
 //
 // Call Record with the SAME transaction that performs the change, so the
 // change and its audit row are committed (or rolled back) together:

@@ -9,7 +9,7 @@ import (
 )
 
 // All amounts in the API are integer poisha (1 BDT = 100 poisha); the
-// frontend formats them (CLAUDE.md frontend rule 7).
+// frontend formats them (sakib.md frontend rule 7).
 
 type feeHeadRequest struct {
 	Name   string `json:"name" validate:"required,max=100"`

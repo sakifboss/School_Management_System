@@ -26,7 +26,7 @@ export type Collections = paths['/api/v1/fees/collections']['get']['responses'][
 export type Statement =
   paths['/api/v1/fees/statements/{enrollmentId}']['get']['responses']['200']['content']['application/json']
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const feeKeys = {
   all: ['fees'] as const,
   heads: () => [...feeKeys.all, 'heads'] as const,

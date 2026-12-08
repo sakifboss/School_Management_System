@@ -9,7 +9,7 @@ type Props = {
   action?: ReactNode
 }
 
-/** Shown when a list or page has nothing to display (CLAUDE.md rule 5). */
+/** Shown when a list or page has nothing to display (sakib.md rule 5). */
 export function EmptyState({ title, description, icon: Icon = Inbox, action }: Props) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-10 text-center">

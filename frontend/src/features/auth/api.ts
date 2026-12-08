@@ -17,7 +17,7 @@ export const authKeys = {
   me: () => [...authKeys.all, 'me'] as const,
 }
 
-/** GET /me: the user, school, roles and flat permission list (CLAUDE.md rule 4). */
+/** GET /me: the user, school, roles and flat permission list (sakib.md rule 4). */
 export const meQueryOptions = queryOptions({
   queryKey: authKeys.me(),
   queryFn: async () => unwrap(await api.GET('/api/v1/me')),

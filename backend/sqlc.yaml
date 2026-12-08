@@ -36,7 +36,7 @@ overrides:
 
 sql:
   # Each module gets its own generated package so modules can't call each
-  # other's queries (CLAUDE.md rule 1).
+  # other's queries (sakib.md rule 1).
   - engine: postgresql
     schema: migrations
     queries: internal/modules/auth/queries

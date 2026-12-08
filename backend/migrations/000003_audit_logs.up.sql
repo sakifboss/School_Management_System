@@ -1,4 +1,4 @@
--- Append-only audit trail written by platform/audit (CLAUDE.md rule 7).
+-- Append-only audit trail written by platform/audit (sakib.md rule 7).
 CREATE TABLE audit_logs (
     id          uuid PRIMARY KEY,
     school_id   uuid REFERENCES schools (id),

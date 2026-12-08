@@ -2,7 +2,7 @@
 CREATE TABLE student_attendance (
     id                uuid PRIMARY KEY,
     school_id         uuid        NOT NULL REFERENCES schools (id),
-    -- Attendance belongs to the enrollment, not the student (CLAUDE.md rule 5).
+    -- Attendance belongs to the enrollment, not the student (sakib.md rule 5).
     enrollment_id     uuid        NOT NULL REFERENCES enrollments (id),
     -- Copied from the enrollment so reports can group by section/year without
     -- reading another module's tables.

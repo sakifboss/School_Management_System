@@ -5,7 +5,7 @@ type ErrorBody = components['schemas']['Error']
 /**
  * Every failed API call becomes an ApiError, so components and queries deal
  * with one shape: the backend's {"error": {code, message, details}} envelope
- * (CLAUDE.md backend rule 8), plus status 0 for "could not reach the server".
+ * (sakib.md backend rule 8), plus status 0 for "could not reach the server".
  */
 export class ApiError extends Error {
   readonly status: number

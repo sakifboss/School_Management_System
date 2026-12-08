@@ -1,7 +1,7 @@
 /**
  * File downloads (marksheet / receipt PDFs, CSV) are fetched as blobs and
  * saved under the filename the API sends in Content-Disposition
- * (CLAUDE.md rule 10). Fetching (not a plain <a href>) lets the request
+ * (sakib.md rule 10). Fetching (not a plain <a href>) lets the request
  * carry the Bearer token.
  */
 

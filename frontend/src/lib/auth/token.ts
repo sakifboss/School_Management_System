@@ -1,5 +1,5 @@
 /**
- * The access token lives ONLY in this module's memory (CLAUDE.md rule 3):
+ * The access token lives ONLY in this module's memory (sakib.md rule 3):
  * never localStorage / sessionStorage, where any injected script could read
  * it. A page reload forgets it; the httpOnly refresh cookie (which JS can't
  * read at all) gets a new one from POST /auth/refresh.

@@ -99,7 +99,7 @@ func NewService(pool *pgxpool.Pool, ac Academics, store storage.Storage, opts ..
 // ------------------------------------------------------------ admission
 
 // Admit creates the student, their guardians and their first enrollment in
-// ONE transaction (CLAUDE.md rule 10): if any step fails, nothing is saved.
+// ONE transaction (sakib.md rule 10): if any step fails, nothing is saved.
 func (s *service) Admit(ctx context.Context, in AdmissionInput) (Profile, error) {
 	sid, err := tenant.SchoolID(ctx)
 	if err != nil {

@@ -18,7 +18,7 @@ export type AccountantDashboard = Ok<'/api/v1/dashboard/accountant'>
 export type FeesSnapshot = components['schemas']['FeesSnapshot']
 export type AttendanceToday = components['schemas']['AttendanceToday']
 
-/** Query keys: [module, entity] (CLAUDE.md rule 1). Notices and payments invalidate ['dashboard']. */
+/** Query keys: [module, entity] (sakib.md rule 1). Notices and payments invalidate ['dashboard']. */
 export const dashboardKeys = {
   all: ['dashboard'] as const,
   admin: (params: AdminDashboardParams) => [...dashboardKeys.all, 'admin', params] as const,

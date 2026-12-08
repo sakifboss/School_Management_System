@@ -32,7 +32,7 @@ type Props = {
 /**
  * "Are you sure?" before deleting, publishing or cancelling. Built on the
  * Radix AlertDialog: focus moves into the dialog, Esc cancels, and focus
- * returns to the button that opened it (CLAUDE.md rule 8).
+ * returns to the button that opened it (sakib.md rule 8).
  */
 export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, destructive, onConfirm }: Props) {
   const { t } = useTranslation()
