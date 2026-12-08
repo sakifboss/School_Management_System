@@ -22,7 +22,7 @@ func newRepository(pool *pgxpool.Pool) *repository {
 	return &repository{pool: pool, q: authdb.New(pool)}
 }
 
-// inTx runs fn inside one transaction (CLAUDE.md rule 10). If fn returns an
+// inTx runs fn inside one transaction (sakib.md rule 10). If fn returns an
 // error everything is rolled back; otherwise it is committed.
 // fn receives both the typed queries and the raw tx (for audit.Record).
 func (r *repository) inTx(ctx context.Context, fn func(q *authdb.Queries, tx pgx.Tx) error) error {

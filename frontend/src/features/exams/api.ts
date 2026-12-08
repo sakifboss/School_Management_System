@@ -26,7 +26,7 @@ export type PublishSummary =
 export type StudentResult =
   paths['/api/v1/student-results/{enrollmentId}']['get']['responses']['200']['content']['application/json']['data'][number]
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const examKeys = {
   all: ['exams'] as const,
   lists: () => [...examKeys.all, 'list'] as const,

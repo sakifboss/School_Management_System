@@ -46,7 +46,7 @@ type Props<T> = {
 
 /**
  * The list table for every module. Loading shows skeleton rows, no rows
- * shows EmptyState, a failure shows ErrorState with retry (CLAUDE.md rule 5).
+ * shows EmptyState, a failure shows ErrorState with retry (sakib.md rule 5).
  * Pagination is server-side: TanStack Table only renders the current page.
  */
 export function DataTable<T>({

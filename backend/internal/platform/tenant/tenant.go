@@ -2,7 +2,7 @@
 //
 // The school ID is put into the context by the auth middleware from the
 // verified access token. It must NEVER be read from a request body or query
-// string (CLAUDE.md rule 3); services get it only via SchoolID(ctx).
+// string (sakib.md rule 3); services get it only via SchoolID(ctx).
 package tenant
 
 import (

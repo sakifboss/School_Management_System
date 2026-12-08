@@ -103,7 +103,7 @@ func canWriteMarks(ctx context.Context) bool {
 //   - Published exams are locked.
 //   - Each part must be between 0 and its full marks; parts the subject
 //     doesn't have must be empty.
-//   - Every change is audited (CLAUDE.md rule 7) in the same transaction.
+//   - Every change is audited (sakib.md rule 7) in the same transaction.
 func (s *service) SaveMarks(ctx context.Context, examID, examSubjectID, sectionID uuid.UUID, rows []MarkInput) (MarksGrid, error) {
 	sid, err := tenant.SchoolID(ctx)
 	if err != nil {

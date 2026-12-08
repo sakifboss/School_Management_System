@@ -9,7 +9,7 @@ import pkg from './package.json' with { type: 'json' }
 
 // The API runs on :8080. Proxying /api through the dev server keeps the
 // browser on one origin, so the httpOnly refresh cookie (path /api/v1/auth)
-// is sent without any CORS setup (CLAUDE.md rule 9).
+// is sent without any CORS setup (sakib.md rule 9).
 const apiTarget = process.env.VITE_API_PROXY ?? 'http://localhost:8080'
 
 export default defineConfig({

@@ -4,7 +4,7 @@ type WithPermissions = { roles: string[]; permissions: string[] } | null | undef
 
 /**
  * Permission checks for the UI. They are UX only (hide a button, skip a
- * menu item); the API enforces the real rules (CLAUDE.md rule 4).
+ * menu item); the API enforces the real rules (sakib.md rule 4).
  * `permission` may be a list: any one of them is enough.
  */
 export function hasPermission(me: WithPermissions, permission: string | readonly string[]): boolean {

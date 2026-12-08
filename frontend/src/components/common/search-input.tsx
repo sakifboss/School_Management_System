@@ -17,7 +17,7 @@ type Props = {
 /**
  * A search box for list pages. What the user types is local UI state; the
  * search itself lives in the URL (?q=), set after a short pause so we don't
- * fire a request per keystroke (CLAUDE.md rule 5).
+ * fire a request per keystroke (sakib.md rule 5).
  */
 export function SearchInput({ value, onChange, placeholder, label, delayMs = 300 }: Props) {
   const { t } = useTranslation()

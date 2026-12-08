@@ -17,7 +17,7 @@ export type MonthlyReport = components['schemas']['MonthlyAttendanceReport']
 export type StudentAttendance = components['schemas']['StudentAttendance']
 export type DailyParams = NonNullable<paths['/api/v1/attendance/reports/daily']['get']['parameters']['query']>
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const attendanceKeys = {
   all: ['attendance'] as const,
   register: (sectionId: string, date: string) => [...attendanceKeys.all, 'register', sectionId, date] as const,

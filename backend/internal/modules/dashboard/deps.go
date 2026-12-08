@@ -1,6 +1,6 @@
 // Package dashboard builds the per-role home screens (admin, teacher,
 // accountant). It owns no tables: everything is read through the other
-// modules' Service interfaces (CLAUDE.md rule 1), so the usual permission
+// modules' Service interfaces (sakib.md rule 1), so the usual permission
 // and section-scope rules of those modules apply to what each user sees.
 package dashboard
 

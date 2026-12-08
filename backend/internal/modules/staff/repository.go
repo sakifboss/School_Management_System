@@ -28,7 +28,7 @@ func (r *repository) inTx(ctx context.Context, fn func(q *staffdb.Queries) error
 }
 
 // inTxAudit is inTx that also hands fn the transaction, for audit.Record
-// (the change and its audit row must commit together, CLAUDE.md rule 7).
+// (the change and its audit row must commit together, sakib.md rule 7).
 func (r *repository) inTxAudit(ctx context.Context, fn func(q *staffdb.Queries, tx pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		return fn(r.q.WithTx(tx), tx)

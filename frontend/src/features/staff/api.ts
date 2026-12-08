@@ -23,7 +23,7 @@ export type SectionAssignmentsInput = NonNullable<
   paths['/api/v1/teacher-assignments/sections/{sectionId}']['put']['requestBody']
 >['content']['application/json']
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const staffKeys = {
   all: ['staff'] as const,
   lists: () => [...staffKeys.all, 'list'] as const,

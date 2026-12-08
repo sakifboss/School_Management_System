@@ -1,6 +1,6 @@
 # Backend (Go API)
 
-Read [CLAUDE.md](CLAUDE.md) for the architecture rules. Module notes live in [`../docs/modules/`](../docs/modules/).
+Read [sakib.md](sakib.md) for the architecture rules. Module notes live in [`../docs/modules/`](../docs/modules/).
 
 ## Prerequisites
 

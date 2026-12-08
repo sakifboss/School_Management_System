@@ -19,7 +19,7 @@ type CookieConfig struct {
 	Secure bool
 }
 
-// Handler turns HTTP requests into service calls (CLAUDE.md rule 2):
+// Handler turns HTTP requests into service calls (sakib.md rule 2):
 // parse + validate -> call service -> map to DTO. No business logic here.
 type Handler struct {
 	svc    Service

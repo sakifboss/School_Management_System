@@ -22,7 +22,7 @@ var validMethods = map[string]bool{MethodCash: true, MethodBank: true}
 // CollectPayment records money received against an invoice and issues a
 // receipt number. Partial payments are fine; paying more than is due is not.
 // The invoice row is locked (FOR UPDATE) so two cashiers taking money for
-// the same invoice at once can't overpay it. Audited (CLAUDE.md rule 7).
+// the same invoice at once can't overpay it. Audited (sakib.md rule 7).
 func (s *service) CollectPayment(ctx context.Context, in PaymentInput) (Payment, error) {
 	sid, err := tenant.SchoolID(ctx)
 	if err != nil {

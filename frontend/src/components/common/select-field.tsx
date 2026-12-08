@@ -38,7 +38,7 @@ type Props = {
   hint?: string
 } & Omit<ComponentProps<'select'>, 'id' | 'children'>
 
-/** A labelled select (CLAUDE.md rule 8). Works with register() or as a controlled filter. */
+/** A labelled select (sakib.md rule 8). Works with register() or as a controlled filter. */
 export function SelectField({ label, options, placeholder, error, hint, ...rest }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()

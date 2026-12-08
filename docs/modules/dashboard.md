@@ -2,7 +2,7 @@
 
 Home screens per role. Code: `backend/internal/modules/dashboard/`.
 
-The module **owns no tables**. It reads everything through the other modules' Service interfaces (CLAUDE.md
+The module **owns no tables**. It reads everything through the other modules' Service interfaces (sakib.md
 rule 1), declared on the consumer side in `deps.go`. Because the calls run with the caller's context, every
 module's own scope rules apply: a teacher's attendance numbers only cover their sections, the notice list is their
 board, and so on.

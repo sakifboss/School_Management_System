@@ -22,7 +22,7 @@ export const CATEGORIES: EmergencyCategory[] = [
   'other',
 ]
 
-/** Query keys: [module, entity, params] (CLAUDE.md rule 1). */
+/** Query keys: [module, entity, params] (sakib.md rule 1). */
 export const emergencyKeys = {
   all: ['emergency'] as const,
   list: () => [...emergencyKeys.all, 'list'] as const,

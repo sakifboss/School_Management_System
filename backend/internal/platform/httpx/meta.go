@@ -9,7 +9,7 @@ import (
 )
 
 // RequestMeta is client information that services may need (for audit logs
-// and session records) without depending on net/http (CLAUDE.md rule 2).
+// and session records) without depending on net/http (sakib.md rule 2).
 type RequestMeta struct {
 	IP        string
 	UserAgent string

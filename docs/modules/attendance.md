@@ -4,7 +4,7 @@ Daily student attendance. Code: `backend/internal/modules/attendance/`.
 
 ## Table
 
-`student_attendance`: `enrollment_id` (never `student_id`, CLAUDE.md rule 5), `date`,
+`student_attendance`: `enrollment_id` (never `student_id`, sakib.md rule 5), `date`,
 `status` (present / absent / late / leave), `remarks`, `marked_by`.
 **One row per enrollment per day** (unique index). `academic_year_id` and
 `section_id` are copied from the enrollment so reports group by section without

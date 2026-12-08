@@ -220,7 +220,7 @@ func (s *service) CreateFeeStructure(ctx context.Context, in FeeStructureInput) 
 		if err != nil {
 			return wrap("create fee structure", err)
 		}
-		// Fee changes are audited (CLAUDE.md rule 7).
+		// Fee changes are audited (sakib.md rule 7).
 		return audit.Record(ctx, tx, audit.Entry{Action: "create", Entity: "fee_structure", EntityID: &r.ID,
 			After: map[string]any{"class_id": r.ClassID, "fee_head_id": r.FeeHeadID, "amount_poisha": r.AmountPoisha, "frequency": r.Frequency}})
 	})

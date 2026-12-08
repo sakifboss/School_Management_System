@@ -18,7 +18,7 @@ export const api = createClient<paths>({
   // The dev server proxies /api to the Go API, so the API is same-origin.
   // An explicit origin (instead of "") also works under jsdom in tests.
   baseUrl: import.meta.env.VITE_API_BASE_URL ?? window.location.origin,
-  // Send the httpOnly refresh cookie (CLAUDE.md rule 3).
+  // Send the httpOnly refresh cookie (sakib.md rule 3).
   credentials: 'include',
   // Look fetch up on every call instead of capturing it now, so tools that
   // patch window.fetch later (MSW in tests) are seen.
@@ -39,7 +39,7 @@ function isPublicAuthPath(schemaPath: string) {
 const pending = new Map<string, { copy: Request; token: string | null }>()
 
 /**
- * Bearer token + one silent refresh (CLAUDE.md rule 3):
+ * Bearer token + one silent refresh (sakib.md rule 3):
  *  1. every request gets Authorization: Bearer <in-memory token>;
  *  2. on 401: if another request already refreshed meanwhile, just retry
  *     with the new token; otherwise refresh (one shared call) and retry once;

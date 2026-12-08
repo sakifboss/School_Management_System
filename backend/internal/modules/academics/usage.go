@@ -7,7 +7,7 @@ import (
 )
 
 // UsageChecker tells academics whether other modules still reference a row,
-// so it can refuse deletes without querying their tables (CLAUDE.md rule 1).
+// so it can refuse deletes without querying their tables (sakib.md rule 1).
 // The students module implements it; main.go wires them together.
 type UsageChecker interface {
 	SectionInUse(ctx context.Context, sectionID uuid.UUID) (bool, error)

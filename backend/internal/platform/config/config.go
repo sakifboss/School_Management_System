@@ -10,7 +10,7 @@ import (
 )
 
 // Config holds every runtime setting. Values come only from env vars
-// (CLAUDE.md rule 11); a local .env file is loaded for convenience in dev.
+// (sakib.md rule 11); a local .env file is loaded for convenience in dev.
 type Config struct {
 	AppEnv   string `env:"APP_ENV" envDefault:"dev"`
 	HTTPAddr string `env:"HTTP_ADDR" envDefault:":8080"`

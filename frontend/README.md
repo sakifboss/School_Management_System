@@ -1,7 +1,7 @@
 # School Management System — Web
 
 React frontend for the School Management System. It talks only to the Go API described in
-[`../backend/api/openapi.yaml`](../backend/api/openapi.yaml). Rules for working here: [`CLAUDE.md`](CLAUDE.md).
+[`../backend/api/openapi.yaml`](../backend/api/openapi.yaml). Rules for working here: [`sakib.md`](sakib.md).
 
 **Stack:** Vite 8 · React 19 · TypeScript 5.9 (strict, `noUncheckedIndexedAccess`) · TanStack Router (file-based) +
 Query + Table · Tailwind CSS v4 + shadcn/ui (Radix) · react-i18next (bn/en) · openapi-fetch · Zod · Vitest + MSW ·
